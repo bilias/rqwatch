@@ -1,0 +1,14 @@
+From: a@example.org
+Subject: hi
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b"
+
+--b
+Content-Type: text/plain; charset=utf-8
+
+<b>"x" & y</b>
+--b
+Content-Type: text/html; charset=utf-8
+
+<html><head><link rel=preconnect href=//t.example><META http-equiv=x-dns-prefetch-control content=on></head><body><p>hi</p></body></html>
+--b--

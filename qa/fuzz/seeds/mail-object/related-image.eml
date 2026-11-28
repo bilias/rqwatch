@@ -1,0 +1,14 @@
+From: a@example.org
+Content-Type: multipart/related; boundary="r"
+
+--r
+Content-Type: text/html
+
+<img src="cid:logo@x"><img src=cid:missing>
+--r
+Content-Type: image/png
+Content-ID: <logo@x>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgpmYWtl
+--r--

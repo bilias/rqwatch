@@ -1,0 +1,13 @@
+# Words the fuzzer splices into inputs for qa/fuzz/notify-text.php: line
+# breaks of every kind, as valid UTF-8 and as stray bytes, and a fake link.
+"\x0d\x0a"
+"\x0a"
+"\x0b"
+"\x0c"
+"\xc2\x85"
+"\xe2\x80\xa8"
+"\xe2\x80\xa9"
+"\x85"
+"\xff"
+"\xc3"
+"Release: https://"
