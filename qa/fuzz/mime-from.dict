@@ -1,0 +1,19 @@
+# Words the fuzzer splices into inputs for qa/fuzz/mime-from.php: RFC 5322
+# address syntax (display names, quoting, comments, groups, routes) and
+# RFC 2047 encoded words.
+"\""
+"\\"
+"<"
+">"
+"("
+")"
+","
+":"
+";"
+"@"
+"<>"
+"=?utf-8?B?"
+"=?iso-8859-1?Q?"
+"?="
+"undisclosed-recipients:;"
+"@relay.example.net:"

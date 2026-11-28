@@ -99,5 +99,9 @@ if grep -q 'CORPUS CRASH' "${work}/fuzz.log"; then
 	echo "=== a corpus input crashes (fuzz.log): fixed code, or remove that file" >&2
 	exit 1
 fi
+# PHP itself died (a C extension's segfault): no crash file, and the input is lost
+if [[ ${status} -ne 0 ]]; then
+	echo "=== the fuzzer stopped early (exit ${status}): see ${work}/fuzz.log" >&2
+	exit 1
+fi
 echo "=== ${name}: no crash in ${minutes} minute(s)"
-exit "${status}"
