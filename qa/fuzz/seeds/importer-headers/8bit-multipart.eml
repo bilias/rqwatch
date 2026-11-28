@@ -1,0 +1,16 @@
+From: Иван <ivan@example.org>
+Subject: Привет
+X-Rspamd-Queue-Id: AAA
+X-Rspamd-Queue-Id: BBB
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b"
+
+--b
+Content-Type: text/plain; charset=koi8-r
+
+Привет
+--b
+Content-Type: text/html; charset="utf-7"
+
+<p>+AA0ACg-</p>
+--b--
