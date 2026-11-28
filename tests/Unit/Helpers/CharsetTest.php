@@ -17,7 +17,9 @@ namespace Tests\Unit\Helpers;
 
 use App\Configuration\Config;
 use App\Utils\Helper;
+use PhpMimeMailParser\Charset as MimeCharset;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionProperty;
 use RuntimeException;
 use Tests\Unit\UnitTestCase;
 
@@ -50,6 +52,41 @@ final class CharsetTest extends UnitTestCase
 	#[DataProvider('charsetCases')]
 	public function testMailCharset(string $declared, ?string $expected): void {
 		$this->assertSame($expected, Helper::mailCharset($declared));
+	}
+
+	/*
+	 Every charset mailCharset() accepts, over the MIME parser's whole alias
+	 table, keeps ASCII as is. A new alias in a parser update that decodes
+	 ASCII into other characters fails here. One probe per kind, as iconv
+	 refuses a whole text it finds invalid (and toUtf8() then falls back past
+	 the charset): ASCII with line breaks (EBCDIC-like), UTF-7's shift for
+	 CR LF, two bytes as UTF-16 reads them, an ISO-2022-JP shift. Not probed:
+	 HZ's ~{ (named in charsetCases) and the bytes these charsets define
+	 otherwise, harmless in a header or HTML: shift_jis \ and ~, ibm864 %,
+	 six VISCII control bytes. A bare + is invalid UTF-7, so it is only in
+	 the UTF-7 probe.
+	*/
+	public function testAcceptedCharsetsKeepAscii(): void {
+		$aliases = (new ReflectionProperty(MimeCharset::class, 'charsetAlias'))->getValue(new MimeCharset());
+		$this->assertIsArray($aliases);
+		$printable = str_replace(['\\', '~', '%', '+'], '', implode('', array_map(chr(...), range(0x20, 0x7E))));
+		$probes = ["\t" . $printable . "\r\n", '+AA0ACg-', "a\r\nb", "\x1B\$B\$\"\x1B(B"];
+		$decoded = 0;
+		foreach (array_keys($aliases) as $name) {
+			$charset = Helper::mailCharset((string) $name);
+			if ($charset === null) {
+				continue;
+			}
+			foreach ($probes as $probe) {
+				$out = @iconv($charset, 'UTF-8', $probe);
+				if ($out !== false) {
+					$this->assertSame($probe, $out, "{$name} as {$charset}");
+					$decoded++;
+				}
+			}
+		}
+		// the table was read: 944 decodes when this was written
+		$this->assertGreaterThan(500, $decoded);
 	}
 
 	public function testValidUtf8Unchanged(): void {
