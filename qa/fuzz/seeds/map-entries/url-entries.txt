@@ -1,0 +1,6 @@
+[::ffff:d93c:ed72]
+# [192.0.2.1]
+example.org
+http://user@[::FFFF:C000:0201]:8080/path?q=1
+https://[2001:db8::1]/x
+  [2001:DB8:0::1]
