@@ -47,6 +47,7 @@ final class IdActionIndex extends AbstractMigration {
 		 Deliberately ignores $force -- a forced run would otherwise rebuild
 		 it under TOI every time.
 		*/
+		/** @psalm-suppress RedundantCondition superseded: always set while Migrations::SUPERSEDED lists this migration */
 		// @phpstan-ignore isset.offset (superseded: always set while Migrations::SUPERSEDED lists this migration)
 		if (isset(Migrations::SUPERSEDED[self::MIGRATION_NAME])) {
 			$superseded_by = Migrations::SUPERSEDED[self::MIGRATION_NAME];
@@ -114,6 +115,7 @@ final class IdActionIndex extends AbstractMigration {
 
 	#[\Override]
 	protected function verifySchema(): bool {
+		/** @psalm-suppress RedundantCondition superseded: always set while Migrations::SUPERSEDED lists this migration */
 		// @phpstan-ignore isset.offset (superseded: always set while Migrations::SUPERSEDED lists this migration)
 		if (isset(Migrations::SUPERSEDED[self::MIGRATION_NAME])) {
 			return true;
