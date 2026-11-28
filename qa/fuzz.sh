@@ -21,11 +21,13 @@
 # A crash becomes a unit test case with its fix; the corpus is not committed.
 #
 # The tool is installed on first use into .php-fuzzer/ (ignored) from git,
-# at FUZZER_COMMIT: v0.0.11 plus the PHP 8.5 fix (42a80bf; v0.0.11's own
-# mutator raises a warning on 8.5 that stops the run). Not the release phar,
-# which is v0.0.11; not composer.json, whose nikic/php-parser it would
-# share (its own dependencies resolve when it is installed). To update: change FUZZER_COMMIT and rm -rf .php-fuzzer. Runs with
-# $PHP (default php); needs pcntl for the timeout. Run from the project root.
+# at FUZZER_COMMIT: v0.0.11 plus upstream's PHP 8.5 change (42a80bf, a cast
+# in its mutator silenced; v0.0.11 ran clean on PHP 8.5.13 too, Nov 28
+# 2026). Not the release phar, which is v0.0.11; not composer.json, whose
+# nikic/php-parser it would share (its own dependencies resolve when it is
+# installed). To update: change FUZZER_COMMIT and rm -rf .php-fuzzer. Runs
+# with $PHP (default php); needs pcntl for the timeout. Run from the
+# project root.
 set -euo pipefail
 . qa/lib.sh
 
