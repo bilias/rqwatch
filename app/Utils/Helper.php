@@ -869,8 +869,8 @@ final class Helper {
 			return '';
 		}
 		return preg_replace('/[\p{Cc}\p{Zl}\p{Zp}]+/u', ' ', $value)
-			// not valid UTF-8: the ASCII controls at least
-			?? (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value);
+			// not valid UTF-8: ASCII controls, and NEL and U+2028/U+2029 as their UTF-8 bytes
+			?? (string) preg_replace('/(?:[\x00-\x1F\x7F]|\xC2\x85|\xE2\x80[\xA8\xA9])+/', ' ', $value);
 	}
 
 	/** @param ReleaseMailVars $ar */

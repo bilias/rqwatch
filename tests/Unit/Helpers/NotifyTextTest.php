@@ -63,6 +63,13 @@ final class NotifyTextTest extends UnitTestCase
 		$this->assertStringContainsString("\nSubject: Inv\xFFoice " . self::FAKE . "\n", $text);
 	}
 
+	// found by qa/fuzz/notify-text.php: with an invalid byte, the Unicode breaks passed as their bytes
+	#[DataProvider('breakCases')]
+	public function testInvalidUtf8LosesItsBreaks(string $break): void {
+		$text = Helper::getNotifyText(self::vars("Inv\xFFoice{$break}" . self::FAKE));
+		$this->assertStringContainsString("\nSubject: Inv\xFFoice " . self::FAKE . "\n", $text);
+	}
+
 	// a virus without a name: no trailing blank after Yes
 	public function testVirusWithoutName(): void {
 		$vars = self::vars('x');
