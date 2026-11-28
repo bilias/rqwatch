@@ -249,6 +249,11 @@ final class MapInventoryTest extends UnitTestCase
 			'full URL, a domain, kept' => ['https://Example.org/[x]', 'https://Example.org/[x]'],
 			'full URL, not an address, kept' => ['http://[zz]/x', 'http://[zz]/x'],
 			'full URL and more, kept' => ['http://[::FFFF:d93c:ed72]/x note', 'http://[::FFFF:d93c:ed72]/x note'],
+			// found by qa/fuzz/map-entries.php: the user part took the bracket, a second pass the other one
+			'full URL, a bracket before @ is no user, kept' => ['h://[7.0.2.2]@[0.7.2.2]', 'h://[7.0.2.2]@[0.7.2.2]'],
+			'full URL, after the host no port or path, kept' => ['http://[192.0.2.1]x/', 'http://[192.0.2.1]x/'],
+			'full URL, an empty port' => ['http://[192.0.2.1]:/x', 'http://192.0.2.1:/x'],
+			'full URL, a query right after the host' => ['http://[::1]?q', 'http://[::1]?q'],
 			'IPv4, kept' => ['1.2.3.4', '1.2.3.4'],
 			'IPv4 in brackets, as rspamd reads it' => ['[1.2.3.4]', '1.2.3.4'],
 			'unbalanced bracket, kept' => ['[::ffff:d93c:ed72', '[::ffff:d93c:ed72'],
@@ -262,6 +267,12 @@ final class MapInventoryTest extends UnitTestCase
 	#[DataProvider('urlHostCases')]
 	public function testCanonicalUrlHostEntries(string $value, string $expected): void {
 		$this->assertSame($expected, MapInventory::canonicalUrlHostEntries($value));
+	}
+
+	// a canonical form: a second pass changes nothing
+	#[DataProvider('urlHostCases')]
+	public function testCanonicalUrlHostEntriesStable(string $value, string $expected): void {
+		$this->assertSame($expected, MapInventory::canonicalUrlHostEntries($expected));
 	}
 
 	/** @param array<string, array<string, mixed>> $configs */

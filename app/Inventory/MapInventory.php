@@ -486,8 +486,8 @@ final class MapInventory
 			return $canonical === null ? $line : $m[1] . $canonical . $m[4];
 		}
 
-		// a full URL whose host is a [bracketed] address: scheme://[user@][host][:port][/path...]
-		if (preg_match('~^(\s*#?\s*[A-Za-z][A-Za-z0-9+.\-]*://(?:[^/?#@\s]*@)?)\[([^\[\]\s/]+)\](\S*\s*)$~D', $line, $m) === 1) {
+		// a full URL whose host is a [bracketed] address: scheme://[user@][host][:port][/path...] (RFC 3986: no brackets in user)
+		if (preg_match('~^(\s*#?\s*[A-Za-z][A-Za-z0-9+.\-]*://(?:[^/?#@\[\]\s]*@)?)\[([^\[\]\s/]+)\]((?::\d*)?(?:[/?#]\S*)?\s*)$~D', $line, $m) === 1) {
 			$canonical = self::canonicalIp($m[2]);
 			if ($canonical !== null) {
 				return $m[1] . (str_contains($canonical, ':') ? "[{$canonical}]" : $canonical) . $m[3];
