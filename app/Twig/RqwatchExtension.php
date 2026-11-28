@@ -148,7 +148,8 @@ final class RqwatchExtension extends AbstractExtension
 	 * {{ message|linkify|nl2br }} opens links in a new tab (the default).
 	 * {{ message|linkify(false)|nl2br }} opens them in the same tab.
 	 *
-	 * Every part of $text goes through htmlspecialchars(ENT_QUOTES), and only
+	 * Every part of $text goes through htmlspecialchars(ENT_QUOTES; ENT_SUBSTITUTE
+	 * shows an invalid byte as U+FFFD instead of dropping the part), and only
 	 * http(s) URLs become links:
 	 * @psalm-taint-escape html
 	 * @psalm-taint-escape has_quotes
@@ -158,19 +159,19 @@ final class RqwatchExtension extends AbstractExtension
 		$parts = preg_split('~(https?://[^\s<>"\']+)~i', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
 		// on a PCRE failure show the text without links; still escaped, the filter is is_safe
 		if ($parts === false) {
-			return htmlspecialchars($text, ENT_QUOTES);
+			return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE);
 		}
 		$out = '';
 		foreach ($parts as $i => $part) {
 			// even indexes: plain text, odd indexes: captured URLs
 			if ($i % 2 === 0) {
-				$out .= htmlspecialchars($part, ENT_QUOTES);
+				$out .= htmlspecialchars($part, ENT_QUOTES | ENT_SUBSTITUTE);
 				continue;
 			}
 			$url = rtrim($part, '.,;:!?)');
 			// the split captures only http(s):// URLs: no other scheme reaches the href
 			/** @psalm-taint-escape url_scheme */
-			$e = htmlspecialchars($url, ENT_QUOTES);
+			$e = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE);
 			$out .= '<a href="' . $e . '"' . $target . '>' . $e . '</a>'
 				. htmlspecialchars(substr($part, strlen($url)), ENT_QUOTES);
 		}
@@ -185,14 +186,14 @@ final class RqwatchExtension extends AbstractExtension
 	 * A format char becomes an empty <mark class="homoglyph invisible">:
 	 * the CSS draws its dot, so copied text has neither the dot nor the
 	 * char (a kept U+202E would reorder the line it is meant to expose).
-	 *
+	 * An invalid byte is ? first: on it /u would fail and nothing be marked.
 	 * Every character of $text goes through htmlspecialchars(ENT_QUOTES);
 	 * the only other output is the markup and U+XXXX titles built here:
 	 * @psalm-taint-escape html
 	 * @psalm-taint-escape has_quotes
 	 */
 	public static function markHomoglyphs(?string $text): string {
-		$parts = preg_split('/([\p{L}\p{M}\p{Cf}]+)/u', (string) $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+		$parts = preg_split('/([\p{L}\p{M}\p{Cf}]+)/u', mb_scrub((string) $text, 'UTF-8'), -1, PREG_SPLIT_DELIM_CAPTURE);
 		if ($parts === false) {
 			return htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE);
 		}

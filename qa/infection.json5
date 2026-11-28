@@ -82,8 +82,8 @@
 		"BitwiseOr": {
 			"ignore": [
 				// a word run holds only letters, marks and format chars: valid UTF-8, no quotes
-				"App\\Twig\\RqwatchExtension::markHomoglyphs::216",
-				"App\\Twig\\RqwatchExtension::markHomoglyphs::218",
+				"App\\Twig\\RqwatchExtension::markHomoglyphs::217",
+				"App\\Twig\\RqwatchExtension::markHomoglyphs::219",
 				// a reply json_decode() gave: valid UTF-8, nothing it cannot encode
 				"App\\Services\\FuzzyService::fuzzyAdd::783"
 			]
@@ -163,7 +163,7 @@
 				"App\\Services\\MapService::mapSymbols::272",
 				// json_encode() of a decoded value does not fail
 				"App\\Utils\\Helper::log_to_files::698",
-				// preg_replace() with this ASCII pattern does not fail
+				// preg_replace() with this byte pattern (no /u) does not fail
 				"App\\Utils\\Helper::oneLine::873",
 				// json_encode() with JSON_PARTIAL_OUTPUT_ON_ERROR does not fail
 				"App\\Services\\FuzzyService::flags::112",

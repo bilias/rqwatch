@@ -61,7 +61,9 @@ final class RqwatchExtensionTest extends UnitTestCase
 			'zero-width space on its own' => ["a \u{200B} b", 'a <mark class="homoglyph invisible" title="invisible U+200B"></mark> b'],
 			'isolate and RLO at the end' => ["invoice \u{2066}\u{202E}", 'invoice <mark class="homoglyph invisible" title="invisible U+2066"></mark><mark class="homoglyph invisible" title="invisible U+202E"></mark>'],
 			'Cyrillic word with a format char' => ["привет\u{200B}", '<mark class="homoglyph" title="U+043F">п</mark><mark class="homoglyph" title="U+0440">р</mark><mark class="homoglyph" title="U+0438">и</mark><mark class="homoglyph" title="U+0432">в</mark><mark class="homoglyph" title="U+0435">е</mark><mark class="homoglyph" title="U+0442">т</mark><mark class="homoglyph invisible" title="invisible U+200B"></mark>'],
-			'invalid UTF-8' => ["bad\xC3(", "bad\u{FFFD}("],
+			'invalid UTF-8' => ["bad\xC3(", 'bad?('],
+			// found by qa/fuzz/html-filters.php: an invalid byte made /u fail, and the RLO went out unmarked
+			'RLO and an invalid byte' => ["Invoice \u{202E}fdp.e\x81xe", 'Invoice <mark class="homoglyph invisible" title="invisible U+202E"></mark>fdp.e?xe'],
 			'empty' => ['', ''],
 			'null' => [null, ''],
 		];
@@ -110,6 +112,9 @@ final class RqwatchExtensionTest extends UnitTestCase
 			'tag ends the URL' => ['https://example.org/<script>', $a('https://example.org/') . '&lt;script&gt;'],
 			'scheme case-insensitive' => ['HTTP://Example.org', $a('HTTP://Example.org')],
 			'other schemes not linked' => ['javascript:alert(1) ftp://example.org', 'javascript:alert(1) ftp://example.org'],
+			// found by qa/fuzz/html-filters.php: htmlspecialchars() gave '' for invalid UTF-8, the text was lost
+			'invalid UTF-8 in text shows as U+FFFD' => ["caf\xE9 au lait", "caf\u{FFFD} au lait"],
+			'invalid UTF-8 in a URL shows as U+FFFD' => ["see https://example.org/\xFF", 'see ' . $a("https://example.org/\u{FFFD}")],
 			'empty' => ['', ''],
 		];
 	}
@@ -156,12 +161,12 @@ final class RqwatchExtensionTest extends UnitTestCase
 		RqwatchExtension::truncate(['a'], 10);
 	}
 
-	// still escaped, the filter is is_safe
+	// still escaped, the filter is is_safe; an invalid byte still shows as U+FFFD
 	public function testLinkifyPcreFailure(): void {
 		$limit = (string) ini_get('pcre.backtrack_limit');
 		ini_set('pcre.backtrack_limit', '1');
 		try {
-			$this->assertSame('&lt;b&gt; https://example.org/page', RqwatchExtension::linkify('<b> https://example.org/page'));
+			$this->assertSame("&lt;b&gt; caf\u{FFFD} https://example.org/page", RqwatchExtension::linkify("<b> caf\xE9 https://example.org/page"));
 		} finally {
 			ini_set('pcre.backtrack_limit', $limit);
 		}
