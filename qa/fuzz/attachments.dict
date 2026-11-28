@@ -1,0 +1,18 @@
+# Words the fuzzer splices into inputs for qa/fuzz/attachments.php: file
+# names and extensions, path separators, MIME types and their syntax.
+".pdf"
+".tar.gz"
+"/"
+"\\"
+"%"
+"\""
+";"
+"application/pdf"
+"text/html"
+"image/svg+xml"
+"text/plain"
+"; charset=utf-8"
+"\x0a"
+"\x0d"
+"\xc3\xa9"
+"\xff"
