@@ -1,0 +1,14 @@
+# Words the fuzzer splices into inputs for qa/fuzz/addresses.php: SRS and
+# PRVS prefixes and separators, address and list syntax.
+"SRS0="
+"srs1="
+"prvs="
+"="
+"=="
+"@"
+","
+", "
+"example.org"
+"\""
+"<"
+">"

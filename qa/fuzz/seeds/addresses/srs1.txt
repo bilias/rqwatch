@@ -1,0 +1,1 @@
+srs1=HHH=forwarder.example.net==HHH=TT=example.org=alice@relay.example.com
