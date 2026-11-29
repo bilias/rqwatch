@@ -1205,29 +1205,39 @@ Use `./bin/cli.php list cron` to see all available cron tools.
 
 In `contrib/cron` you will find a template that you can put in `/etc/cron.d/rqwatch`.
 
+The jobs run as the `rqwatch` user, not as root: it owns everything they write
+(the quarantine, `logs`, `web/maps`), and a job that removes old quarantine
+directories should not have more rights than the web application that fills them.
+
+If your cron file ran them as root until now, change the user in `/etc/cron.d/rqwatch`
+and give the files root may have created back to `rqwatch`, once:
+```
+chown -R rqwatch:rqwatch /var/www/html/rqwatch/logs /var/www/html/rqwatch/tmp /var/www/html/rqwatch/web/maps
+```
+
 It is recommended to enable the following cron jobs on all API servers,
 no matter if you run Rqwatch in Distributed or Local mode.
 
 The default cron template suggests:
 ```
 # send mail notifications for blocked/stored mails (local only) every 5 min
-*/5 * * * * root /var/www/html/rqwatch/bin/cli.php cron:notifications -m -l
+*/5 * * * * rqwatch /var/www/html/rqwatch/bin/cli.php cron:notifications -m -l
 
 # import mail metadata spooled by the API when database refused a write
 # (local only, so the raw file can be verified) every 5 min
-3-58/5 * * * * root /var/www/html/rqwatch/bin/cli.php cron:import_spool -i -l
+3-58/5 * * * * rqwatch /var/www/html/rqwatch/bin/cli.php cron:import_spool -i -l
 
 # update local map files if needed every 5 min
-*/5 * * * * root /var/www/html/rqwatch/bin/cli.php cron:updatemapfiles
+*/5 * * * * rqwatch /var/www/html/rqwatch/bin/cli.php cron:updatemapfiles
 
 # clean quarantine (local only) daily
-01 00 * * * root /var/www/html/rqwatch/bin/cli.php cron:quarantine -d -l -p
+01 00 * * * rqwatch /var/www/html/rqwatch/bin/cli.php cron:quarantine -d -l -p
 
 # clean database (local only) daily
-04 00 * * * root /var/www/html/rqwatch/bin/cli.php cron:cleanupdb -d -l
+04 00 * * * rqwatch /var/www/html/rqwatch/bin/cli.php cron:cleanupdb -d -l
 
 # delete fuzzy learn records whose hashes expired in rspamd (local only) daily
-07 00 * * * root /var/www/html/rqwatch/bin/cli.php cron:fuzzy_cleanup -d -l
+07 00 * * * rqwatch /var/www/html/rqwatch/bin/cli.php cron:fuzzy_cleanup -d -l
 ```
 - Sends notification every 5 minutes for mails stored locally (API servers)
 - Imports spooled mail metadata every 5 minutes (API servers)

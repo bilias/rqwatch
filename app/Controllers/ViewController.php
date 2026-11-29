@@ -81,7 +81,7 @@ class ViewController extends Controller
 		if (!isset($this->twig)) {
 			/** @psalm-suppress RedundantCondition CLI_MODE is defined per entry point */
 			if (defined('CLI_MODE') && CLI_MODE) {
-				// crons run as root: never create root-owned dirs in the shared web cache
+				// the CLI may be run as another user (root, by hand): never create its dirs in the shared web cache
 				$cache = false;
 			} else {
 				$cache = self::twigCacheDir(AppConfig::TWIG_CACHE_PATH);
