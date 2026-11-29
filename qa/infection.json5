@@ -300,8 +300,8 @@
 				"App\\Utils\\Helper::getRuntime::445",
 				"App\\Utils\\Helper::getRuntime::446",
 				// -1 is below 1 as 0 is: no limit, or the default
-				"App\\Services\\MailLogService::notificationCutoff::2246",
-				"App\\Services\\MailLogService::adminNotificationCutoff::2258",
+				"App\\Services\\MailLogService::notificationCutoff::2263",
+				"App\\Services\\MailLogService::adminNotificationCutoff::2275",
 				"App\\Services\\MapService::userMapQuotaReached::180",
 				// page 0 is page 1: paginate() and the paginator take a falsy page as the current one (1, with no resolver set), and forPage() starts at offset 0
 				"App\\Services\\MailLogService::getPaginatedDay::1294",
@@ -339,7 +339,7 @@
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
 				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
 				// the status is already 200: getContent(true) throws only for 3xx-5xx
-				"App\\Services\\MailLogService::releaseMailViaApi::1946"
+				"App\\Services\\MailLogService::releaseMailViaApi::1963"
 			]
 		},
 		"GreaterThan": {
@@ -720,8 +720,8 @@
 				"App\\Services\\MailLogService::getReports::1133",
 				"App\\Services\\MailLogService::getReports::1141",
 				// a column name or an address is no numeric string: == matches as === does
-				"App\\Services\\MailLogService::markNotificationsSkipped::2176",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2317",
+				"App\\Services\\MailLogService::markNotificationsSkipped::2193",
+				"App\\Services\\MailLogService::filterDisabledRecipients::2334",
 				// only the keys of $seen are read
 				"App\\Services\\MailLogService::getSymbolsReport::869",
 				// table names are no numeric strings: == matches as === does
@@ -818,9 +818,9 @@
 				// rsort() and array_chunk() renumber; the recipients are only iterated, or spread into to() by position
 				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1363",
 				"App\\Services\\MailLogService::releaseHtmlMail::1859",
-				"App\\Services\\MailLogService::notifyHtmlMail::1993",
-				"App\\Services\\MailLogService::markNotificationsSkipped::2179",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2293",
+				"App\\Services\\MailLogService::notifyHtmlMail::2010",
+				"App\\Services\\MailLogService::markNotificationsSkipped::2196",
+				"App\\Services\\MailLogService::filterDisabledRecipients::2310",
 				// pluck() gives the ids as a list already
 				"App\\Services\\FuzzyService::recordHits::471",
 				"App\\Services\\FuzzyService::getHitMailIds::497",

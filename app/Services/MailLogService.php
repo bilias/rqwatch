@@ -1864,24 +1864,41 @@ final class MailLogService
 			return false;
 		}
 
-		$send_mail = $mailer->sendTemplatedEmail(
-			from: $from,
-			recipients: $recipients,
-			subject: $subject,
-			template: 'mail/release.html.twig',
-			text: $text_part,
-			context: $vars,
-			attachmentPath: $maillog->mail_location,
-			attachmentName: 'Original Message.eml',
-		);
+		/*
+		 One mail per address: each sees only their own in its To: header.
+		 In one mail to all, the recipients an admin releases a mail to would
+		 see each other, those who were BCC on the original too.
+		*/
+		$failed = [];
+		foreach ($recipients as $recipient) {
+			$send_mail = $mailer->sendTemplatedEmail(
+				from: $from,
+				recipients: [$recipient],
+				subject: $subject,
+				template: 'mail/release.html.twig',
+				text: $text_part,
+				context: $vars,
+				attachmentPath: $maillog->mail_location,
+				attachmentName: 'Original Message.eml',
+			);
 
-		if ($send_mail) {
+			if (!$send_mail) {
+				$failed[] = $recipient;
+			}
+		}
+
+		// released once any address got it
+		if ($failed !== $recipients) {
 			$maillog->released = 1;
 			$maillog->setAttribute('release_date', date("Y-m-d H:i:s"));
 			$maillog->save();
-			return true;
 		}
-		return false;
+
+		if ($failed !== []) {
+			$this->logger->error("[releaseHtmlMail] {$maillog->qid}: release failed for: " . implode(', ', $failed));
+			return false;
+		}
+		return true;
 	}
 
 	/** @param array<array-key, string> $release_to */

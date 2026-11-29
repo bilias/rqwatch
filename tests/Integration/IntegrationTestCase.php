@@ -306,20 +306,24 @@ abstract class IntegrationTestCase extends TestCase
 	}
 
 	/**
-	 * Exactly one release message for the mail $qid, delivered to exactly
-	 * $recipients, with mail $id's quarantined file attached byte for byte.
-	 * @param list<string> $recipients
-	 * @return array{ID: string, Subject: string, ...} its Mailpit summary
+	 * Exactly one release message for the mail $qid to each of $recipients,
+	 * addressed to that recipient alone (nobody sees who else it was released
+	 * to), with mail $id's quarantined file attached byte for byte.
+	 * @param non-empty-list<string> $recipients
+	 * @return array{ID: string, Subject: string, ...} the Mailpit summary of the first recipient's
 	 */
 	protected function assertReleaseDelivered(string $qid, array $recipients, int $id): array {
-		$mails = array_values(array_filter(self::mailsFor($recipients[0], $qid),
-			fn($mail) => $mail['Subject'] === 'Message released from quarantine'));
-		$this->assertCount(1, $mails, "release messages for {$qid}");
-		sort($recipients);
-		$this->assertSame($recipients, self::recipientsOf($mails[0]));
-		$this->assertSame((string) file_get_contents(self::quarantineFile($id)), self::attachedMail($mails[0]['ID']),
-			'attached mail differs from the quarantined one');
-		return $mails[0];
+		$delivered = [];
+		foreach ($recipients as $recipient) {
+			$mails = array_values(array_filter(self::mailsFor($recipient, $qid),
+				fn($mail) => $mail['Subject'] === 'Message released from quarantine'));
+			$this->assertCount(1, $mails, "release messages for {$qid} to {$recipient}");
+			$this->assertSame([strtolower($recipient)], self::recipientsOf($mails[0]), "addressed to {$recipient} alone");
+			$this->assertSame((string) file_get_contents(self::quarantineFile($id)), self::attachedMail($mails[0]['ID']),
+				'attached mail differs from the quarantined one');
+			$delivered[] = $mails[0];
+		}
+		return $delivered[0];
 	}
 
 	protected function assertReleased(int $id): void {

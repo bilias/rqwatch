@@ -1438,10 +1438,14 @@ final class MailLogControllerTest extends ControllerTestCase
 		return $this->url($admin ? RouteName::ADMIN_DETAIL : RouteName::DETAIL, ['type' => 'id', 'value' => 41]);
 	}
 
-	/** @return list<string> */
+	/** @return list<string> the address of each release mail, in turn: one mail per address */
 	private function sentTo(): array {
-		$this->assertCount(1, $this->sent);
-		return array_values(array_map(fn (Address $a): string => $a->getAddress(), $this->sent[0]->getTo()));
+		$to = [];
+		foreach ($this->sent as $mail) {
+			$this->assertCount(1, $mail->getTo());
+			$to = [...$to, ...array_values(array_map(fn (Address $a): string => $a->getAddress(), $mail->getTo()))];
+		}
+		return $to;
 	}
 
 	public function testRelease(): void {

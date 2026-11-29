@@ -224,18 +224,20 @@ final class MailLogNotifyTest extends UnitTestCase
 		$this->assertTrue((new MailLogService())->releaseHtmlMail(['alice@example.org, bob@example.org', ' bob@example.org', '', 'carol@example.org '], $mail, self::twig()));
 		// To: the mail's own To: header; rcpt_to, which this template would print too, is not given: no envelope recipient is listed
 		$html = '2026-11-26 10:00|Invoice|Q7|<m1@example.net>|15.5|virus|[CLAM_VIRUS: Eicar-Signature]|a@example.net|team@example.org||reject|The postmaster';
+		// one mail per address: nobody sees who else it was released to
 		$mails = $this->sentMails();
-		$this->assertCount(1, $mails);
-		[$to, $from, $subject, $text, $sentHtml, $attached] = $mails[0];
-		$this->assertSame(
-			[['alice@example.org', 'bob@example.org', 'carol@example.org'], 'rqwatch@example.org', 'Released', $html, [['Original Message.eml', self::EML]]],
-			[$to, $from, $subject, $sentHtml, $attached]
-		);
-		foreach (['Invoice', 'Q7', 'a@example.net', "\nTo: team@example.org\n", '[CLAM_VIRUS: Eicar-Signature]', 'The postmaster'] as $part) {
-			$this->assertStringContainsString($part, $text);
-		}
-		foreach (['alice@example.org', 'bob@example.org', 'carol@example.org'] as $address) {
-			$this->assertStringNotContainsString($address, $text);
+		$this->assertSame([['alice@example.org'], ['bob@example.org'], ['carol@example.org']], array_column($mails, 0));
+		foreach ($mails as [, $from, $subject, $text, $sentHtml, $attached]) {
+			$this->assertSame(
+				['rqwatch@example.org', 'Released', $html, [['Original Message.eml', self::EML]]],
+				[$from, $subject, $sentHtml, $attached]
+			);
+			foreach (['Invoice', 'Q7', 'a@example.net', "\nTo: team@example.org\n", '[CLAM_VIRUS: Eicar-Signature]', 'The postmaster'] as $part) {
+				$this->assertStringContainsString($part, $text);
+			}
+			foreach (['alice@example.org', 'bob@example.org', 'carol@example.org'] as $address) {
+				$this->assertStringNotContainsString($address, $text);
+			}
 		}
 		$this->assertCount(1, $this->db->changes);
 		[$sql, $bindings] = $this->db->changes[0];
@@ -283,10 +285,36 @@ final class MailLogNotifyTest extends UnitTestCase
 		$this->assertSame([['error [releaseHtmlMail] Q7: no recipient'], [], []], [$this->log->lines, $this->sent, $this->db->changes]);
 	}
 
-	public function testReleaseNotSent(): void {
-		$this->failFor = ['alice@example.org'];
-		$this->assertFalse((new MailLogService())->releaseHtmlMail(['alice@example.org'], $this->mail(), self::twig()));
-		$this->assertSame([['error [MailerService] Email failed: 550 rejected alice@example.org'], []], [$this->log->lines, $this->db->changes]);
+	/** @return array<string, array{list<string>}> the addresses released to; a mail to alice or to bob fails */
+	public static function notSent(): array {
+		return ['the one address' => [['alice@example.org']], 'every address' => [['alice@example.org', 'bob@example.org']]];
+	}
+
+	/** sent to nobody: not released
+	 * @param list<string> $to
+	 */
+	#[DataProvider('notSent')]
+	public function testReleaseNotSent(array $to): void {
+		$this->failFor = ['alice@example.org', 'bob@example.org'];
+		$this->assertFalse((new MailLogService())->releaseHtmlMail($to, $this->mail(), self::twig()));
+		$this->assertSame([
+			[...array_map(fn (string $address): string => "error [MailerService] Email failed: 550 rejected {$address}", $to),
+				'error [releaseHtmlMail] Q7: release failed for: ' . implode(', ', $to)],
+			[], [],
+		], [$this->log->lines, $this->sent, $this->db->changes]);
+	}
+
+	// one address fails: the others still get it and the mail is released, but the release is reported as failed
+	public function testReleaseSentToSome(): void {
+		$this->failFor = ['bob@example.org'];
+		$this->assertFalse((new MailLogService())->releaseHtmlMail(['alice@example.org', 'bob@example.org', 'carol@example.org'], $this->mail(), self::twig()));
+		$this->assertSame([['alice@example.org'], ['carol@example.org']], array_column($this->sentMails(), 0));
+		$this->assertSame(
+			['error [MailerService] Email failed: 550 rejected bob@example.org', 'error [releaseHtmlMail] Q7: release failed for: bob@example.org'],
+			$this->log->lines
+		);
+		$this->assertCount(1, $this->db->changes);
+		$this->assertStringStartsWith('update `mail_logs` set `released` = ?', $this->db->changes[0][0]);
 	}
 
 	// each recipient alone, with their own address and a link to the mail

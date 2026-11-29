@@ -40,7 +40,7 @@ final class WebReleaseTest extends IntegrationTestCase
 		$this->assertReleased(9101);
 	}
 
-	#[TestDox('Local mail (mx1) to alice and an alternate address: both receive it')]
+	#[TestDox('Local mail (mx1) to alice and an alternate address: each receives it in a mail of their own')]
 	public function testLocalReleaseWithAlternate(): void {
 		$qid = $this->quarantined(9102, 'mx1');
 		$alternate = self::address('alternate');
@@ -64,7 +64,7 @@ final class WebReleaseTest extends IntegrationTestCase
 		$this->assertSame($count + 1, self::mailCount(), 'messages sent');
 	}
 
-	#[TestDox('Remote mail (mx2) to alice and an alternate address: sent through release_mail.php, both receive it')]
+	#[TestDox('Remote mail (mx2) to alice and an alternate address: sent through release_mail.php, each receives it in a mail of their own')]
 	public function testRemoteReleaseWithAlternate(): void {
 		$qid = $this->quarantined(9104, 'mx2');
 		$alternate = self::address('alternate');
@@ -73,7 +73,7 @@ final class WebReleaseTest extends IntegrationTestCase
 		$this->release(9104, ['release' => '1', 'release_alt' => '1', 'email_alt' => $alternate]);
 
 		$this->assertReleaseDelivered($qid, [self::ALICE, $alternate], 9104);
-		$this->assertSame($count + 1, self::mailCount(), 'messages sent');
+		$this->assertSame($count + 2, self::mailCount(), 'messages sent: one to each');
 		$this->assertReleased(9104);
 	}
 
@@ -121,7 +121,7 @@ final class WebReleaseTest extends IntegrationTestCase
 		$this->assertReleased(9109);
 	}
 
-	#[TestDox('Admin, alice\'s local mail (mx1) to her and an alternate address: both receive it')]
+	#[TestDox('Admin, alice\'s local mail (mx1) to her and an alternate address: each receives it in a mail of their own')]
 	public function testAdminReleaseWithAlternate(): void {
 		$qid = $this->quarantined(9105, 'mx1');
 		$alternate = self::address('alternate');
@@ -130,7 +130,7 @@ final class WebReleaseTest extends IntegrationTestCase
 		$this->release(9105, ['release' => '1', 'release_alt' => '1', 'email_alt' => $alternate], 'admin');
 
 		$this->assertReleaseDelivered($qid, [self::ALICE, $alternate], 9105);
-		$this->assertSame($count + 1, self::mailCount(), 'messages sent');
+		$this->assertSame($count + 2, self::mailCount(), 'messages sent: one to each');
 		$this->assertReleased(9105);
 	}
 

@@ -32,7 +32,7 @@ final class ApiReleaseTest extends IntegrationTestCase
 		$this->assertReleased(9401);
 	}
 
-	#[TestDox('Release to the original and an alternate recipient: both receive it')]
+	#[TestDox('Release to the original and an alternate recipient: each receives it in a mail of their own')]
 	public function testReleaseToAlternateRecipientToo(): void {
 		$rcpt = self::address('release');
 		$alternate = self::address('alternate');
