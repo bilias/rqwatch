@@ -46,7 +46,7 @@ final class SecurityHeadersTest extends UnitTestCase
 		(new ReflectionMethod(Router::class, 'applySecurityHeaders'))->invoke(null, $response);
 		$headers = [];
 		foreach ($response->headers->all() as $name => $values) {
-			if (!in_array($name, ['cache-control', 'date'], true)) {
+			if ($name !== 'date') {
 				$headers[$name] = implode(', ', array_map(strval(...), $values));
 			}
 		}
@@ -57,6 +57,8 @@ final class SecurityHeadersTest extends UnitTestCase
 	/** @return array<string, string> */
 	private static function expected(): array {
 		return [
+			// no page is kept by the browser: not Symfony's "no-cache, private"
+			'cache-control' => 'no-store, private',
 			'content-security-policy' => self::CSP,
 			'cross-origin-opener-policy' => 'same-origin',
 			'cross-origin-resource-policy' => 'same-origin',

@@ -276,6 +276,10 @@ final class Router
 		if (!$response->headers->has('Content-Security-Policy')) {
 			$response->headers->set('Content-Security-Policy', self::contentSecurityPolicy());
 		}
+		// every page holds mail data or leads to it: kept by no browser or proxy. Symfony's own
+		// default, "no-cache, private", lets the browser store a page (its disk cache, and the
+		// Back button showing it again after a logout)
+		$response->headers->set('Cache-Control', 'no-store');
 		$response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
 		$response->headers->set('Cross-Origin-Opener-Policy', 'same-origin');
 		$response->headers->set('Cross-Origin-Resource-Policy', 'same-origin');
