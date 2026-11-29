@@ -18,7 +18,7 @@ use Psr\Log\LogLevel;
  The warnings and notices the mail parsers raise on a sender's malformed mail
  and go on from, kept for the caller to log with the mail's qid instead of
  going to PHP's error log unattributed: mailparse past 300 parts or past its
- nesting depth (3.2), php-mime-mail-parser's iconv() on an encoded word with a
+ nesting depth (3.2.1), php-mime-mail-parser's iconv() on an encoded word with a
  byte its charset lacks. Run only the parser calls through run(): a warning
  from rqwatch's own code is caught too.
 */

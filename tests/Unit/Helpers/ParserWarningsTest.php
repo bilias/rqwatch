@@ -65,9 +65,9 @@ final class ParserWarningsTest extends UnitTestCase
 		$this->assertTrue($warnings->partsCutOff());
 	}
 
-	// mailparse 3.2 stops past its nesting depth too
+	// mailparse 3.2.1 stops past its nesting depth too (3.2.0 and older read on)
 	public function testTooDeep(): void {
-		if (version_compare((string) phpversion('mailparse'), '3.2.0', '<')) {
+		if (version_compare((string) phpversion('mailparse'), '3.2.1', '<')) {
 			$this->markTestSkipped('mailparse ' . (string) phpversion('mailparse') . ' has no nesting limit');
 		}
 		$mail = '';
