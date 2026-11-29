@@ -170,7 +170,7 @@ also discarded (and quarantined):
 cat contrib/rspamd/local.d/actions.conf >> /etc/rspamd/local.d/actions.conf
 ```
 
-Using predefined Basic Maps or choosing to use Custom Maps (see bellow) is up to you.
+Using predefined Basic Maps or choosing to use Custom Maps (see below) is up to you.
 
 ### Custom Maps
 Rqwatch also supports *Custom Maps* where definition and configuration is performed

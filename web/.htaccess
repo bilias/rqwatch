@@ -4,7 +4,7 @@ RewriteEngine On
 # must reflect WEB_BASE in .env
 #RewriteBase /sub
 
-# For subdir uncomment bellow
+# For subdir uncomment below
 #RewriteBase /rqwatch
 
 # Serve static files directly if they exist
