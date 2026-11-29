@@ -48,6 +48,8 @@ final class Kernel
 
 	// every entry point boots right after: (new Kernel())->boot()
 	public function __construct() {
+		$this->errorsToLog();
+
 		$this->startTime = microtime(true);
 		$this->startMemory = memory_get_usage();
 
@@ -367,6 +369,23 @@ final class Kernel
 				dbAvailable: $this->dbAvailable
 			)
 		);
+	}
+
+	/*
+	 A PHP error is logged, never shown: on a php.ini that displays errors (PHP's
+	 own default) a page or an API answer would carry paths and query text to
+	 whoever caused the error. The command line keeps php.ini's settings: there
+	 the reader is the operator. An error before this runs (one in the entry
+	 script) is covered only by display_errors in the PHP-FPM pool, see INSTALL.
+	*/
+	private function errorsToLog(): void {
+		/** @psalm-suppress RedundantCondition CLI_MODE is defined per entry point */
+		if (defined('CLI_MODE') && CLI_MODE) {
+			return;
+		}
+
+		ini_set('display_errors', '0');
+		ini_set('log_errors', '1');
 	}
 
 }

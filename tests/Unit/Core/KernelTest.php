@@ -105,6 +105,27 @@ final class KernelTest extends UnitTestCase
 		}
 	}
 
+	// a web or API request (CLI_MODE undefined): whatever php.ini says, errors are logged and not shown
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testErrorsToLog(): void {
+		ini_set('display_errors', '1');
+		ini_set('log_errors', '0');
+		$this->call('errorsToLog');
+		$this->assertSame(['0', '1'], [ini_get('display_errors'), ini_get('log_errors')]);
+	}
+
+	// the command line keeps php.ini's settings
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testErrorsToLogNotOnTheCommandLine(): void {
+		define('CLI_MODE', true);
+		ini_set('display_errors', '1');
+		ini_set('log_errors', '0');
+		$this->call('errorsToLog');
+		$this->assertSame(['1', '0'], [ini_get('display_errors'), ini_get('log_errors')]);
+	}
+
 	private function call(string $method): mixed {
 		$kernel = (new ReflectionClass(Kernel::class))->newInstanceWithoutConstructor();
 		return (new ReflectionMethod(Kernel::class, $method))->invoke($kernel);

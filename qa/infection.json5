@@ -422,7 +422,7 @@
 				// an empty user context sets nothing: each value read from it is null, as it was
 				"App\\Services\\MailLogService::__construct::87",
 				// without ALLOW_DEGRADED_DB the boot exits: no unit test sees the difference
-				"App\\Core\\Kernel::refuseOnErrors::180",
+				"App\\Core\\Kernel::refuseOnErrors::182",
 				// only a command line defines CLI_MODE; without it the view makes the web's cache
 				// dir in the checkout, which no unit test may
 				"App\\Controllers\\ViewController::twigView::83"
@@ -481,7 +481,7 @@
 				// every caller has checked the table already (mail_logs in verifySchema())
 				"App\\Core\\Database\\Database::requireColumn::240",
 				// a required migration pending ends the boot (exit): Integration's BootTest
-				"App\\Core\\Kernel::verifyRequiredMigrations::262",
+				"App\\Core\\Kernel::verifyRequiredMigrations::264",
 				// a new Response is 200
 				"App\\Api\\MetadataImporterMultipartApi::handle::578",
 				// with the API on it does nothing; off, it answers and exits (Integration's ApiAccessTest)

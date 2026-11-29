@@ -199,6 +199,9 @@ slowlog = /var/www/html/rqwatch/logs/php-slow.log
 request_slowlog_timeout = 3s
 php_admin_value[error_log] = /var/www/html/rqwatch/logs/php-error.log
 php_admin_flag[log_errors] = on
+; errors go to the log above, never into a page. Rqwatch turns this off itself
+; once it runs; here it also covers an error before that
+php_admin_flag[display_errors] = off
 php_value[session.save_handler] = files
 php_value[session.save_path]    = /var/www/html/rqwatch/fpm/session
 php_admin_flag[expose_php] = off
