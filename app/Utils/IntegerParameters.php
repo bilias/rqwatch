@@ -143,9 +143,10 @@ final class IntegerParameters
 	}
 
 	/**
-	 * mailparse's tokens of a header, each at the offset where its text
-	 * starts: its kind ('' a word, '"' a quoted string, '(' a comment, else the
-	 * character it is) and, of a word or quoted string, its text
+	 * mailparse's tokens of a header: for each its kind ('' a word, '"' a
+	 * quoted string, '(' a comment, else the character it is) and, of a word
+	 * or quoted string, its text; these two come at the offset where their
+	 * text starts, the others at no offset that means anything
 	 * @return \Generator<int, array{string, string}>
 	 */
 	private static function tokens(string $header): \Generator {
@@ -186,29 +187,29 @@ final class IntegerParameters
 				if ($close === null) {
 					return;
 				}
-				yield $at => ['(', ''];
+				yield ['(', ''];
 				$at = $close;
 			} elseif (substr($header, $at, 2) === '<>') {
 				// three tokens, the middle one an empty word; no bracket is opened
-				yield $at => ['<', ''];
-				yield $at => ['', ''];
-				yield $at => ['>', ''];
+				yield ['<', ''];
+				yield ['', ''];
+				yield ['>', ''];
 				$at++;
 			} elseif ($character === '<') {
 				// a token only when no '<' is open
 				if (!$inBracket) {
 					$inBracket = true;
-					yield $at => ['<', ''];
+					yield ['<', ''];
 				}
 			} elseif ($character === '>') {
 				// a token only when it closes a '<'
 				if ($inBracket) {
 					$inBracket = false;
-					yield $at => ['>', ''];
+					yield ['>', ''];
 				}
 			} elseif ($character !== ')') {
 				// the rest are tokens of their own: ! % , . / : ; = ? @ [ ]
-				yield $at => [$character, ''];
+				yield [$character, ''];
 			}
 
 			// past the token's last character, or one that is no token: a ')'

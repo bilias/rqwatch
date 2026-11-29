@@ -85,6 +85,9 @@ final class IntegerParametersTest extends UnitTestCase
 			// an attached mail's headers start after the blank line
 			'a folded line after a blank line' => ["Content-Type: message/rfc822\n\n Content-Type: a/b; ^1=x\n"],
 			'a folded line after a blank line, CRLF' => ["Content-Type: message/rfc822\r\n\r\n Content-Type: a/b; ^1=x\r\n"],
+			// the blank line is where the header starts, not the line before it
+			'a folded line after a blank line after another header' => ["Content-Type: message/rfc822\nSubject: s\n\n Content-Type: a/b; ^1=x\n"],
+			'a folded line after a blank line after another header, CRLF' => ["Content-Type: message/rfc822\r\nSubject: s\r\n\r\n Content-Type: a/b; ^1=x\r\n"],
 			'in an open bracket' => ["Content-Type: a/b; a=<b; ^1=x>\n"],
 			'after a second opening bracket, which is no token' => ["Content-Type: a/b; <a; <^1=x\n"],
 			'after a closing bracket that closes none' => ["Content-Type: a/b; >^1=x\n"],
