@@ -1026,6 +1026,17 @@ final class MailLogController extends ViewController
 					$this->flashbag->add('error', "Invalid alternate recipient address");
 					return $this->getDetailIdResponse($maillog->id);
 				}
+
+				// a user releases to a few addresses, not to a list; an admin as they see fit (null: users too)
+				$max = Config::getInt('release_alt_max');
+				if (!$this->is_admin && $max !== null && count($alt) > $max) {
+					$this->fileLogger->warning("Mail release of {$maillog->qid} refused: " . count($alt) . " alternate recipients, at most {$max}", [
+						'user' => $this->username,
+						'user_mail' => $this->email,
+					]);
+					$this->flashbag->add('error', "Too many alternate recipients: at most {$max}");
+					return $this->getDetailIdResponse($maillog->id);
+				}
 				$release_to = array_merge($release_to, $alt);
 			}
 			$release_to = array_values(array_unique($release_to));

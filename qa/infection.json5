@@ -691,7 +691,7 @@
 				// a column name is no numeric string: == matches as === does
 				"App\\Utils\\FormHelper::getFilters::254",
 				// a setting's text against three words, none numeric: in_array() matches loosely as strictly
-				"App\\Configuration\\ConfigValidator::errors::103",
+				"App\\Configuration\\ConfigValidator::errors::104",
 				// without a database warmCache() returns before it could replace the loaded state
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::211",
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::218",

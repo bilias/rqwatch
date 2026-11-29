@@ -1475,6 +1475,69 @@ final class MailLogControllerTest extends ControllerTestCase
 		$this->assertSame(['bob@example.org'], $this->sentTo());
 	}
 
+	private const string SIX = 'b1@example.net, b2@example.net, b3@example.net, b4@example.net, b5@example.net, b6@example.net';
+
+	// a user releases to as many alternate recipients as $release_alt_max; an address given twice counts once
+	public function testUserReleaseToAlternatesUpToTheLimit(): void {
+		Config::set('release_alt_max', 2);
+		[$response, $request] = $this->release(['email' => 'alice@example.org', 'release_alt' => '1', 'email_alt' => 'bob@example.org, carol@example.org, BOB@example.org'], self::USER);
+		$this->assertRedirect($this->detailUrl(false), $response);
+		$this->assertSame(['success' => ['Mail Q41 released to bob@example.org, carol@example.org']], self::flashes($request));
+		$this->assertSame(['bob@example.org', 'carol@example.org'], $this->sentTo());
+	}
+
+	// one more is refused, with nothing sent, and logged with who tried
+	public function testUserReleaseToTooManyAlternates(): void {
+		Config::set('release_alt_max', 2);
+		[$response, $request] = $this->release(['email' => 'alice@example.org', 'release' => '1', 'release_alt' => '1', 'email_alt' => 'bob@example.org, carol@example.org, dave@example.org'], self::USER);
+		$this->assertRedirect($this->detailUrl(false), $response);
+		$this->assertSame(['error' => ['Too many alternate recipients: at most 2']], self::flashes($request));
+		$this->assertSame([], $this->sent);
+		$this->assertSame(['warning Mail release of Q41 refused: 3 alternate recipients, at most 2'], $this->log->lines);
+		$this->assertSame(['user' => 'alice', 'user_mail' => 'alice@example.org'], $this->log->contexts[0] ?? null);
+	}
+
+	// config.php's default: 5
+	public function testUserReleaseAlternatesDefaultLimit(): void {
+		[, $request] = $this->release(['email' => 'alice@example.org', 'release_alt' => '1', 'email_alt' => substr(self::SIX, 0, -16)], self::USER);
+		$this->assertSame(['success' => ['Mail Q41 released to b1@example.net, b2@example.net, b3@example.net, b4@example.net, b5@example.net']], self::flashes($request));
+	}
+
+	public function testUserReleaseAlternatesPastTheDefaultLimit(): void {
+		[, $request] = $this->release(['email' => 'alice@example.org', 'release_alt' => '1', 'email_alt' => self::SIX], self::USER);
+		$this->assertSame(['error' => ['Too many alternate recipients: at most 5']], self::flashes($request));
+		$this->assertSame([], $this->sent);
+	}
+
+	// 0: a user releases to the original recipient only
+	public function testUserReleaseAlternatesOff(): void {
+		Config::set('release_alt_max', 0);
+		[, $request] = $this->release(['email' => 'alice@example.org', 'release_alt' => '1', 'email_alt' => 'bob@example.org'], self::USER);
+		$this->assertSame(['error' => ['Too many alternate recipients: at most 0']], self::flashes($request));
+		$this->assertSame([], $this->sent);
+	}
+
+	public function testUserReleaseToTheOriginalWithAlternatesOff(): void {
+		Config::set('release_alt_max', 0);
+		[, $request] = $this->release(['email' => 'alice@example.org', 'release' => '1'], self::USER);
+		$this->assertSame(['success' => ['Mail Q41 released to alice@example.org']], self::flashes($request));
+	}
+
+	// null: no limit for users either, as it was
+	public function testUserReleaseAlternatesWithoutLimit(): void {
+		Config::set('release_alt_max', null);
+		[, $request] = $this->release(['email' => 'alice@example.org', 'release_alt' => '1', 'email_alt' => self::SIX], self::USER);
+		$this->assertSame(['success' => ['Mail Q41 released to b1@example.net, b2@example.net, b3@example.net, b4@example.net, b5@example.net, b6@example.net']], self::flashes($request));
+	}
+
+	// an admin has no limit
+	public function testAdminReleaseToAnyNumberOfAlternates(): void {
+		Config::set('release_alt_max', 2);
+		[, $request] = $this->release(['email' => 'alice@example.org', 'release_alt' => '1', 'email_alt' => self::SIX]);
+		$this->assertSame(['success' => ['Mail Q41 released to b1@example.net, b2@example.net, b3@example.net, b4@example.net, b5@example.net, b6@example.net']], self::flashes($request));
+		$this->assertCount(6, $this->sentTo());
+	}
+
 	public function testUserRelease(): void {
 		[$response, $request] = $this->release(['email' => 'alice@example.org', 'release' => '1'], self::USER);
 		$this->assertRedirect($this->detailUrl(false), $response);

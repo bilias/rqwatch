@@ -210,6 +210,10 @@ $mail_fallback_charset = 'Windows-1252';
 # Default subject in release mail
 $release_mail_subject = "Message released from quarantine";
 
+# How many alternate recipients a user (not an admin) can release a mail to
+# at once. 0: users release to the original recipient only. null: no limit.
+$release_alt_max = 5;
+
 # Should notifications be enabled for users who have not chosen in their profile.
 # Needs db:migrate_user_notifications_default, otherwise always on.
 $user_notifications_default = true;

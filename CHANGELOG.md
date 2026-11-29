@@ -15,6 +15,8 @@
 - Security: the detail page looks up names (DNS) only for the `Received:` lines our own servers wrote, down to the one
   with the client's address. The lines below came with the mail: a lookup of a name or address the sender wrote there
   told whoever runs its DNS that the mail was opened, and when. They are shown as written
+- Security: a user can release a mail to at most 5 alternate recipients at once (it was any number, all in one
+  `To:` from `MAILER_FROM`). config `$release_alt_max`; admins have no limit
 - Login as: while an admin is logged in as a user, every log line of those requests names the admin too
   (`"impersonated_by":"admin"` in the line's context); a release or a map entry made then read as the user's own
 - contrib/cron: the cron jobs run as the `rqwatch` user instead of root. On an existing install change the user

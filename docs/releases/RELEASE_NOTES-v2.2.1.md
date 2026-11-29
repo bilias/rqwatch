@@ -60,6 +60,8 @@ Rqwatch 2.x+ contains updates to the database schema.
   lines. A sender can write such a line with a name whose DNS they run, and then sees a query when the mail is
   opened. Only the lines your own servers wrote are looked up now, down to the one with the client's address
   as Rspamd recorded it; the lines below it are shown as written.
+- A user could release one of their quarantined mails to any number of alternate recipients, all in one `To:`
+  from `MAILER_FROM`. The limit is 5 now (`$release_alt_max`); admins have none. See **Behaviour changes**.
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
   for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
 
@@ -71,6 +73,9 @@ Rqwatch 2.x+ contains updates to the database schema.
 - LDAP: .env LDAP_TIMEOUT (5 seconds by default)
 - `cron:updatemapfiles` exits with failure when a map file could not be written, `cron:cleanupdb` when it refuses an unsafe `DATABASE_DAYS`.
 - `contrib/cron` runs the cron jobs as `rqwatch` instead of root. See **Upgrade**.
+- Users (non-admins) can release a mail to at most 5 alternate recipients at once. Set `$release_alt_max`
+  in `config.local.php` for another limit, `null` for none as before
+  (see [$release_alt_max](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).
 - While an admin is logged in as a user (`Login as`), every log line of those requests carries
   `"impersonated_by":"<admin>"` in its context, in the log file and in syslog. Until now only the line of
   the switch itself named the admin, and what was done afterwards read as the user's own.

@@ -790,6 +790,10 @@ based on action taken by Rspamd\
 
 - `$release_mail_subject` - Default subject in release mail
 
+- `$release_alt_max` - How many alternate recipients a user (not an admin) can release a mail to at once.
+  With `0` users release to the original recipient only, with `null` to any number. Admins have no limit.\
+  Default is `5`
+
 - `$user_notifications_default` - Should notifications be enabled for users
   who have not chosen in their profile.\
   Needs db:migrate_user_notifications_default, otherwise always on.\

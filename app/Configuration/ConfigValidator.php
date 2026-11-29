@@ -51,6 +51,7 @@ final class ConfigValidator
 		'dns_resolv_redis_fail_cache_ttl' => 'int',
 		'import_spool' => 'bool', 'import_spool_redis_key' => 'string', 'import_spool_ttl' => 'int',
 		'import_spool_max' => 'int', 'migration_status_redis_key' => 'string',
+		'release_alt_max' => 'int',
 		'log_to_files' => 'bool', 'log_to_files_dir' => 'string',
 	];
 
