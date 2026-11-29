@@ -11,6 +11,7 @@
 - Security: users (non-admins) see a mail's Rspamd symbols by name and score only, without their options, and
   no longer have the `Rspamd symbols` search filter: an option can name other recipients of the mail, BCC ones too
   (`FORGED_RECIPIENTS`). config `$show_user_rspamd_symbols` (`'names'` by default, `'all'` as before, `'none'`)
+- Security: an attachment could be listed and saved under another file name than the one mail clients show.
 - contrib/cron: the cron jobs run as the `rqwatch` user instead of root. On an existing install change the user
   in `/etc/cron.d/rqwatch` and run the `chown` of CONFIGURE's Cron jobs section, once
 - Fix: a mail stored on the local server with more parts than the mail parser reads (over 300, or nested too deep)

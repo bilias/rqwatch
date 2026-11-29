@@ -17,7 +17,8 @@
  The text body is escaped with its line breaks kept; the attachments are
  listed by name and type, in order, and each becomes a MailAttachment with
  its content and size. The rest is what the detail page passed in, and the
- mail is read from a file as from text.
+ mail is read from a file as from text. A parameter named with a number does
+ not replace the file name before it, and is told for the log.
 */
 
 namespace Tests\Unit\Inventory;
@@ -25,6 +26,7 @@ namespace Tests\Unit\Inventory;
 use App\Inventory\MailAttachment;
 use App\Inventory\MailObject;
 use App\Models\MailLog;
+use App\Utils\IntegerParameters;
 use PhpMimeMailParser\Exception as ParserException;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Unit\Helpers\ParserWarningsTest;
@@ -264,6 +266,53 @@ final class MailObjectTest extends UnitTestCase
 		$this->assertSame(['iconv(): Detected an illegal character in input string'], $object->getParserWarnings());
 	}
 
+	/*
+	 A parameter named with a number after the file name: mailparse 3.0.0 to
+	 3.2.1 gives its value as the file name, mail clients the real one. Listed
+	 by the real one, and that is told for the log.
+	*/
+	public function testNumberedParameter(): void {
+		$object = self::object();
+		$object->setText(self::numberedMail());
+		$object->setMessageBody();
+		$object->setAttached();
+		$this->assertSame([['filename' => 'original.txt', 'filetype' => 'text/plain']], $object->getAttached());
+		$this->assertSame('the text', $object->getTextBody());
+		$this->assertSame([IntegerParameters::notice(2)], $object->getParserWarnings());
+		$this->assertFalse($object->partsCutOff());
+	}
+
+	// from a stored mail's file too, which is left as it is
+	public function testNumberedParameterInAFile(): void {
+		$file = sys_get_temp_dir() . '/rqwatch-mo-' . bin2hex(random_bytes(4));
+		file_put_contents($file, self::numberedMail());
+		try {
+			$object = self::object();
+			$object->setPath($file);
+			$object->setAttached();
+			$this->assertSame(self::numberedMail(), file_get_contents($file));
+		} finally {
+			unlink($file);
+		}
+		$this->assertSame([['filename' => 'original.txt', 'filetype' => 'text/plain']], $object->getAttached());
+		$this->assertSame([IntegerParameters::notice(2)], $object->getParserWarnings());
+	}
+
+	// past mailparse's limits as well: read again as text, the parameters hidden there too
+	public function testNumberedParameterPastTheLimits(): void {
+		$file = sys_get_temp_dir() . '/rqwatch-mo-' . bin2hex(random_bytes(4));
+		$mail = str_replace('boundary="b"', 'boundary="b"; 1=c', ParserWarningsTest::tooManyParts());
+		file_put_contents($file, $mail);
+		try {
+			$object = self::object();
+			$object->setPath($file);
+		} finally {
+			unlink($file);
+		}
+		$this->assertTrue($object->partsCutOff());
+		$this->assertSame(['mailparse_msg_parse(): MIME message too complex', IntegerParameters::notice(1)], $object->getParserWarnings());
+	}
+
 	public function testOneAttachment(): void {
 		$object = self::object();
 		$object->setText("From: a@example.net\r\nSubject: x\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"M\"\r\n\r\n"
@@ -297,6 +346,14 @@ final class MailObjectTest extends UnitTestCase
 
 	private static function object(): MailObject {
 		return new MailObject(['log' => new MailLog(['mail_stored' => true]), 'symbols' => [], 'virus_found' => null, 'received' => null]);
+	}
+
+	// a text part and an attachment whose file name is followed by a parameter named 1, in both of its headers
+	private static function numberedMail(): string {
+		return "From: sender@example.net\r\nSubject: files\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"M\"\r\n\r\n"
+			. "--M\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nthe text\r\n"
+			. "--M\r\nContent-Type: text/plain; name=\"original.txt\"; 1=\"injected.txt\"\r\n"
+			. "Content-Disposition: attachment; filename=\"original.txt\"; 1=\"injected.txt\"\r\n\r\nattached\r\n--M--\r\n";
 	}
 
 	// a text part and two attachments

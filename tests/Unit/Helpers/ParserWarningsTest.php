@@ -12,11 +12,13 @@
  ParserWarnings: the mail parsers' warnings and notices kept, each once, in
  place of PHP's error log; mailparse stopping past 300 parts or past its
  nesting depth told apart; the error handler before it back afterwards,
- also when the call throws.
+ also when the call throws. What Rqwatch adds of its own is kept with them,
+ the parameters hidden from mailparse as a warning.
 */
 
 namespace Tests\Unit\Helpers;
 
+use App\Utils\IntegerParameters;
 use App\Utils\ParserWarnings;
 use ArrayObject;
 use PhpMimeMailParser\Parser;
@@ -103,6 +105,25 @@ final class ParserWarningsTest extends UnitTestCase
 		$warnings->run(fn (): Parser => (new Parser())->setText(self::tooManyParts()));
 		$warnings->run(self::iconvNotice(...));
 		$this->assertSame([self::COMPLEX, self::ICONV], $warnings->all());
+	}
+
+	// what Rqwatch itself adds is kept with the parsers' own, once, in order, and is no sign of parts cut off
+	public function testAdded(): void {
+		$warnings = new ParserWarnings();
+		$warnings->run(self::iconvNotice(...));
+		$warnings->add(IntegerParameters::notice(2));
+		$warnings->add(IntegerParameters::notice(2));
+		$warnings->add('another');
+		$this->assertSame([self::ICONV, IntegerParameters::notice(2), 'another'], $warnings->all());
+		$this->assertFalse($warnings->partsCutOff());
+	}
+
+	// a parameter mailparse was kept from misreading is logged as a warning: no mailer writes one
+	public function testLevelOfHiddenParameters(): void {
+		$this->assertSame('warning', ParserWarnings::level(IntegerParameters::notice(1)));
+		$this->assertSame('warning', ParserWarnings::level(IntegerParameters::notice(12)));
+		// only at the end of the message
+		$this->assertSame('info', ParserWarnings::level(IntegerParameters::MISREAD . ' or not'));
 	}
 
 	// the handler before it gets what is raised after, also when the call threw

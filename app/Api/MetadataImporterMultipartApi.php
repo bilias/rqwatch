@@ -14,7 +14,10 @@ use App\Configuration\Config;
 
 use App\Core\App;
 
+use App\Inventory\MailParser;
+
 use App\Utils\Helper;
+use App\Utils\IntegerParameters;
 use App\Utils\ParserWarnings;
 
 use App\Models\MailLog;
@@ -364,8 +367,14 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 		// the parsers warn on a malformed mail and go on: logged below, with the qid
 		$parserWarnings = new ParserWarnings();
 		if ($rawEmail !== '') {
-			$parser = new Parser();
+			$parser = new MailParser();
 			$parserWarnings->run(fn () => $parser->setText($rawEmail));
+
+			// parameter names mailparse would misread, which the parser kept from it
+			$hidden = $parser->hiddenParameters();
+			if ($hidden > 0) {
+				$parserWarnings->add(IntegerParameters::notice($hidden));
+			}
 
 			// return all headers as a string, no charset conversion
 			$stringHeaders = trim($parserWarnings->run(fn (): string => $parser->getHeadersRaw()));

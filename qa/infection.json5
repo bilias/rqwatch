@@ -30,7 +30,7 @@
 		"Catch_": {
 			"ignore": [
 				// QueryException extends PDOException: catching PDOException alone catches both
-				"App\\Api\\MetadataImporterMultipartApi::save::127"
+				"App\\Api\\MetadataImporterMultipartApi::save::130"
 			]
 		},
 		"ArrayItemRemoval": {
@@ -155,8 +155,8 @@
 				// route parameter and default names are never digits: the key is already a string
 				"App\\Core\\Routing\\Router::dispatch::79",
 				// a form field is text, and an upload PHP stored is readable
-				"App\\Api\\MetadataImporterMultipartApi::handle::226",
-				"App\\Api\\MetadataImporterMultipartApi::handle::259",
+				"App\\Api\\MetadataImporterMultipartApi::handle::229",
+				"App\\Api\\MetadataImporterMultipartApi::handle::262",
 				// an int . 'B' is the same string
 				"App\\Utils\\Helper::formatSizeUnits::506",
 				// with partial output json_encode() returns text; false would concatenate as '' anyway
@@ -278,7 +278,7 @@
 				"App\\Services\\Import\\MailLogSpool::push::199",
 				"App\\Services\\Import\\MailLogSpool::push::200",
 				// no attachments leave the list empty either way
-				"App\\Inventory\\MailObject::setAttached::140",
+				"App\\Inventory\\MailObject::setAttached::150",
 				// a missing seen time expires the handle either way
 				"App\\Controllers\\QuarantineController::sessionToken::325",
 				// an empty password is refused by NotBlank before Length
@@ -321,8 +321,8 @@
 				"App\\Services\\MapService::delMapEntry::1358",
 				"App\\Services\\MapService::toggleMapEntry::1470",
 				// with a row id the reply is 'saved': spooled is read only without one
-				"App\\Api\\MetadataImporterMultipartApi::save::126",
-				"App\\Api\\MetadataImporterMultipartApi::save::143",
+				"App\\Api\\MetadataImporterMultipartApi::save::129",
+				"App\\Api\\MetadataImporterMultipartApi::save::146",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
 				"App\\Services\\MapService::addMapCombinedEntry::957",
 				"App\\Services\\MapService::addMapCustomEntry::1116",
@@ -345,7 +345,7 @@
 		"GreaterThan": {
 			"ignore": [
 				// no attachments leave the list empty either way
-				"App\\Inventory\\MailObject::setAttached::140",
+				"App\\Inventory\\MailObject::setAttached::150",
 				// no custom maps: the loop builds nothing and nothing is merged
 				"App\\Inventory\\MapInventory::getMapConfigs::243",
 				// no addresses matched leaves the loop empty either way
@@ -483,7 +483,7 @@
 				// a required migration pending ends the boot (exit): Integration's BootTest
 				"App\\Core\\Kernel::verifyRequiredMigrations::264",
 				// a new Response is 200
-				"App\\Api\\MetadataImporterMultipartApi::handle::584",
+				"App\\Api\\MetadataImporterMultipartApi::handle::593",
 				// with the API on it does nothing; off, it answers and exits (Integration's ApiAccessTest)
 				"App\\Api\\RqwatchApi::__construct::47"
 			]
@@ -519,7 +519,7 @@
 				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::484",
 				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::490",
 				// the parser gives header values without a trailing line feed
-				"App\\Api\\MetadataImporterMultipartApi::handle::395",
+				"App\\Api\\MetadataImporterMultipartApi::handle::404",
 				// the Y-m-d round trip refuses a trailing line feed
 				"App\\Utils\\Helper::check_date::651",
 				// the D flag: mailparse drops a trailing line feed; the line's u flag mutant
@@ -642,8 +642,8 @@
 				// an unknown action falls out of the switch to the same return "clean"
 				"App\\Utils\\Helper::get_row_class::388",
 				// nothing to embed: the HTML comes back as it is either way
-				"App\\Inventory\\MailObject::embedImages::111",
-				"App\\Inventory\\MailObject::embedImages::130",
+				"App\\Inventory\\MailObject::embedImages::121",
+				"App\\Inventory\\MailObject::embedImages::140",
 				// inet_pton() fails on what FILTER_VALIDATE_IP refused, and the next check returns $value
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::459",
 				// without a cache, the calls on it fail inside their try and the same lookup follows
@@ -764,7 +764,7 @@
 				"App\\Controllers\\MailLogController::releaseMail::982",
 				"App\\Controllers\\MailLogController::releaseMail::984",
 				// mailparse gives the content type lowercased, without parameters
-				"App\\Inventory\\MailObject::embedImages::118",
+				"App\\Inventory\\MailObject::embedImages::128",
 				// the form allows only lowercase map names
 				"App\\Controllers\\MapController::customMapConfigValues::80",
 			]
@@ -787,7 +787,7 @@
 				// the addresses are used past the database lookup
 				"App\\Api\\ReleaseMailApi::handle::101",
 				// mailparse gives the content type lowercased, without parameters
-				"App\\Inventory\\MailObject::embedImages::118",
+				"App\\Inventory\\MailObject::embedImages::128",
 				// the message starts with "error:" and ends with a quote: nothing to trim
 				"App\\Core\\Auth\\LdapAuth::getError::292",
 				// each line is trimmed, and blank lines dropped, after
@@ -888,7 +888,7 @@
 		"FunctionCallRemoval": {
 			"ignore": [
 				// UTF-8 is PHP's internal encoding by default already
-				"App\\Api\\MetadataImporterMultipartApi::handle::268",
+				"App\\Api\\MetadataImporterMultipartApi::handle::271",
 				// the handle closes when the method returns
 				"App\\Console\\CronUpdateMapFiles::mapFileNeedsUpdate::67",
 				// a diagnostic needs a server's reply: without one it stays the '' it starts as

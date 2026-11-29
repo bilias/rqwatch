@@ -17,9 +17,9 @@ declare(strict_types=1);
 // parsed for each input.
 
 use App\Api\MetadataImporterMultipartApi;
+use App\Inventory\MailParser;
 use App\Models\MailLog;
 use App\Utils\Helper;
-use PhpMimeMailParser\Parser;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -40,7 +40,7 @@ $config->setTarget(static function (string $input) use ($declaredCharsets, $head
 	 with a byte its charset lacks. rqwatch's code runs after this block, where
 	 a warning is still a crash.
 	*/
-	$parser = new Parser();
+	$parser = new MailParser();
 	set_error_handler(static fn (): bool => true, E_WARNING | E_NOTICE);
 	try {
 		$parser->setText($input);

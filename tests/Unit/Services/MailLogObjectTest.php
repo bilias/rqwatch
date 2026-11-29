@@ -32,6 +32,7 @@ use App\Core\Database\MigrationStatus;
 use App\Inventory\MailObject;
 use App\Services\ApiClient;
 use App\Services\MailLogService;
+use App\Utils\IntegerParameters;
 use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
@@ -183,6 +184,14 @@ final class MailLogObjectTest extends UnitTestCase
 			'warning [MailLogService] mail 7 (qid Q7): mail parser: mailparse_msg_parse_file(): MIME message too complex',
 			'warning [MailLogService] mail 7 (qid Q7): mail parser: mailparse_msg_parse(): MIME message too complex',
 		], $this->log->lines);
+	}
+
+	// parameters named with a number, kept from mailparse: logged with the mail's id and qid, as a warning
+	public function testLocalNumberedParameter(): void {
+		file_put_contents("{$this->dir}/q/2026-11-26/Q7/Q7", "MIME-Version: 1.0\nContent-Type: text/plain; name=\"original.txt\"; 1=\"injected.txt\"\n"
+			. "Content-Disposition: attachment; filename=\"original.txt\"; 1=\"injected.txt\"\n\nattached\n");
+		$this->assertSame([['filename' => 'original.txt', 'filetype' => 'text/plain']], self::admin()->getMailObjectLocal(7)->getAttached());
+		$this->assertSame(['warning [MailLogService] mail 7 (qid Q7): mail parser: ' . IntegerParameters::notice(2)], $this->log->lines);
 	}
 
 	public function testLocalWithoutId(): void {

@@ -11,10 +11,10 @@
 namespace App\Inventory;
 
 use App\Models\MailLog;
+use App\Utils\IntegerParameters;
 use App\Utils\ParserWarnings;
 
 use PhpMimeMailParser\Exception as ParserException;
-use PhpMimeMailParser\Parser;
 
 final class MailObject
 {
@@ -35,7 +35,7 @@ final class MailObject
 	/** @var array<int, array{filename: string, filetype: string}> */
 	private array $attached = [];
 	private MailLog $maillog;
-	private Parser $parser;
+	private MailParser $parser;
 	// what the parsers warned of while reading this mail
 	private ParserWarnings $parserWarnings;
 
@@ -46,7 +46,7 @@ final class MailObject
 		$this->maillog = $ar['log'];
 		$this->mail_stored = $this->maillog->mail_stored;
 		$this->mail_location = $this->maillog->mail_location;
-		$this->parser = new Parser();
+		$this->parser = new MailParser();
 		$this->parserWarnings = new ParserWarnings();
 	}
 
@@ -61,6 +61,7 @@ final class MailObject
 	public function setPath(string $file): void {
 		try {
 			$this->parserWarnings->run(fn () => $this->parser->setPath($file));
+			$this->noteHiddenParameters();
 		} catch (ParserException $e) {
 			// past its limits mailparse_msg_parse_file() gives up, where mailparse_msg_parse() keeps
 			// what it read: as text, as a mail from another node is, so the page shows that and says so
@@ -73,6 +74,15 @@ final class MailObject
 
 	public function setText(string $data): void {
 		$this->parserWarnings->run(fn () => $this->parser->setText($data));
+		$this->noteHiddenParameters();
+	}
+
+	// parameter names mailparse would misread, which the parser kept from it: for the log, with the parsers' warnings
+	private function noteHiddenParameters(): void {
+		$hidden = $this->parser->hiddenParameters();
+		if ($hidden > 0) {
+			$this->parserWarnings->add(IntegerParameters::notice($hidden));
+		}
 	}
 
 	public function setMessageBody(): void {

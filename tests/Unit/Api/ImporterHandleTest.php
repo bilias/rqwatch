@@ -27,6 +27,7 @@ use App\Core\AppContainer;
 use App\Core\Cache\RedisCache;
 use App\Core\Database\MigrationStatus;
 use App\Inventory\Migrations;
+use App\Utils\IntegerParameters;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Redis;
 use ReflectionProperty;
@@ -170,6 +171,21 @@ final class ImporterHandleTest extends ApiTestCase
 		$mail = str_replace('Subject: Invoice', 'Subject: =?857?B?1Q==?=', self::MAIL);
 		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 1, 'action' => 'no action'], $mail));
 		$this->assertContains('info QID1: mail parser: iconv(): Detected an illegal character in input string', $this->log->lines);
+	}
+
+	// parameters named with a number, which mailparse misreads (or crashes PHP on): kept from it, and logged with the qid
+	public function testNumberedParametersLogged(): void {
+		$mail = str_replace("Subject: Invoice\r\n", "Subject: Invoice\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8; 1=x\r\n", self::MAIL);
+		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 1, 'action' => 'no action'], $mail));
+		$this->assertSame(['Élise <Elise@Example.org>', 'Invoice'], [$this->record()['mime_from'], $this->record()['subject']]);
+		$this->assertContains('warning QID1: mail parser: ' . IntegerParameters::notice(1), $this->log->lines);
+		$this->assertSame(1, $this->logged('/mail parser/'));
+	}
+
+	// a mail without any: nothing of the parser in the log
+	public function testNothingOfTheParserLogged(): void {
+		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 1, 'action' => 'no action']));
+		$this->assertSame(0, $this->logged('/mail parser/'));
 	}
 
 	// past 300 parts mailparse warns and stops: the headers are read all the same

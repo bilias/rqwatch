@@ -20,7 +20,8 @@ use Psr\Log\LogLevel;
  going to PHP's error log unattributed: mailparse past 300 parts or past its
  nesting depth (3.2.1), php-mime-mail-parser's iconv() on an encoded word with a
  byte its charset lacks. Run only the parser calls through run(): a warning
- from rqwatch's own code is caught too.
+ from rqwatch's own code is caught too. What MailParser kept mailparse from
+ misreading is added to them.
 */
 final class ParserWarnings
 {
@@ -44,6 +45,11 @@ final class ParserWarnings
 		}
 	}
 
+	// what Rqwatch itself has to say of a mail's parsing, logged with the rest
+	public function add(string $message): void {
+		$this->messages[] = $message;
+	}
+
 	/** @return list<string> each message once, in the order first raised */
 	public function all(): array {
 		return array_values(array_unique($this->messages));
@@ -64,11 +70,12 @@ final class ParserWarnings
 
 	/*
 	 The level to log a message at: a warning when mailparse stopped reading (part
-	 of the mail was not read), info for the rest (a header or body its sender
-	 encoded badly). Never debug: both must reach a log that is kept at INFO.
+	 of the mail was not read) or was kept from misreading a parameter (no
+	 mailer names one with a number), info for the rest (a header or body its
+	 sender encoded badly). Never debug: all must reach a log that is kept at INFO.
 	*/
 	public static function level(string $message): string {
-		return self::stoppedReading($message) ? LogLevel::WARNING : LogLevel::INFO;
+		return self::stoppedReading($message) || str_ends_with($message, IntegerParameters::MISREAD) ? LogLevel::WARNING : LogLevel::INFO;
 	}
 
 	private static function stoppedReading(string $message): bool {

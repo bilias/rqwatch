@@ -55,6 +55,7 @@ Rqwatch 2.x+ contains updates to the database schema.
 - A mail's Rspamd symbols showed their options to every user. An option can name other recipients of the
   mail, BCC ones too: `FORGED_RECIPIENTS` lists each envelope recipient that is not in To or Cc. Users now
   see the symbols' names and scores only, and can no longer search the symbols. See **Behaviour changes**.
+- An attachment could be listed and saved under a file name other than the one mail clients show.
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
   for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
 
