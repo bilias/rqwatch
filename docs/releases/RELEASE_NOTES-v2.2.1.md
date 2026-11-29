@@ -58,8 +58,8 @@ Rqwatch 2.x+ contains updates to the database schema.
 - An attachment could be listed and saved under a file name other than the one mail clients show.
 - With `$dns_resolv` on, opening a mail's detail page looked up every name and address in its `Received:`
   lines. A sender can write such a line with a name whose DNS they run, and then sees a query when the mail is
-  opened. Only the lines your own servers wrote are looked up now, down to the one with the client's address
-  as Rspamd recorded it; the lines below it are shown as written.
+  opened. Those lines are no longer looked up: the mail relays are shown as written. The client's address,
+  as Rspamd recorded it (`Received from`), is still resolved. See **Behaviour changes**.
 - A user could release one of their quarantined mails to any number of alternate recipients, all in one `To:`
   from `MAILER_FROM`. The limit is 5 now (`$release_alt_max`); admins have none. See **Behaviour changes**.
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
@@ -73,6 +73,8 @@ Rqwatch 2.x+ contains updates to the database schema.
 - LDAP: .env LDAP_TIMEOUT (5 seconds by default)
 - `cron:updatemapfiles` exits with failure when a map file could not be written, `cron:cleanupdb` when it refuses an unsafe `DATABASE_DAYS`.
 - `contrib/cron` runs the cron jobs as `rqwatch` instead of root. See **Upgrade**.
+- `Mail Relays` in the detail page shows each relay's name as its `Received:` line gives it, not its reverse
+  DNS name, and no longer lists a relay whose line has a name but no address.
 - Users (non-admins) can release a mail to at most 5 alternate recipients at once. Set `$release_alt_max`
   in `config.local.php` for another limit, `null` for none as before
   (see [$release_alt_max](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).

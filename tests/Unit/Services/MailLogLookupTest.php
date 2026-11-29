@@ -296,8 +296,8 @@ final class MailLogLookupTest extends UnitTestCase
 		$this->assertSame($shown, MailLogService::symbolsShownTo($admin));
 	}
 
-	// relay names are looked up down to the line with the address rspamd recorded for the client, not below it
-	public function testDetailLooksUpOwnRelaysOnly(): void {
+	// the relays are listed as the mail's Received: lines have them: no name is looked up, with $dns_resolv on either
+	public function testDetailLooksUpNoRelay(): void {
 		Config::set('dns_resolv', true);
 		Config::set('dns_resolv_redis_key', 'rq');
 		$cache = new CountingCache();
@@ -310,7 +310,7 @@ final class MailLogLookupTest extends UnitTestCase
 			? [['mail_log_id' => 7, 'symbols' => null, 'headers' => $headers]]
 			: $this->rows($sql, array_values($bindings));
 		$this->assertSame(
-			['ptr1.example.net', 'tracker.example.com'],
+			['client.example.org', 'tracker.example.com'],
 			array_column(self::admin()->detail('id', 7)['received'] ?? [], 'host')
 		);
 	}

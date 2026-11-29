@@ -943,12 +943,12 @@ on maillogs pages.\
   See PHP's [password_hash](https://www.php.net/manual/en/function.password-hash.php)
   documentation for details.
 
-- `$dns_resolv` - Do DNS resolving.\
+- `$dns_resolv` - Do DNS resolving: the name of a mail's client address, as Rspamd recorded it
+ (`Received from` in the detail page, and the reports).\
  Default is `true`\
- Of a mail's relays (its `Received:` lines) only those your own servers wrote are resolved: down to the line
- with the client's address, as Rspamd recorded it. The lines below it came with the mail and are shown as written.
+ A mail's relays (its `Received:` lines) are shown as written, without lookups: those lines came with the mail.
 
-- `$dns_resolv_timeout` - Timeout in seconds for DNS resolving of mail relays.\
+- `$dns_resolv_timeout` - Timeout in seconds for a DNS lookup.\
  Default is `0.5`
 
 - `$dns_resolv_redis_cache_ttl` - How many seconds to cache DNS queries in Redis.\

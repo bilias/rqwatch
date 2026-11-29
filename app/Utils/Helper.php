@@ -1099,28 +1099,26 @@ Mail details:
 	}
 
 	/**
-	 * The relays of a mail, from its Received: lines, top down.
+	 * The relays of a mail, from its Received: lines, top down: each address a
+	 * line has, with the sender's name as the line gives it.
 	 *
-	 * Names are looked up in the DNS only for the lines the own servers wrote:
-	 * down to the first one with $client, the address rspamd recorded for the
-	 * client that connected. The lines below it were in the mail when it
-	 * arrived, so its sender may have written them: looking up a name or an
-	 * address of theirs would tell whoever runs its DNS that, and when, the
-	 * mail was opened. Those are listed as written. No line with $client: none
-	 * is looked up.
+	 * Nothing here is looked up in the DNS. The lines came with the mail (the
+	 * one of the server that took it in is not among the stored headers), so
+	 * the sender may have written any of them: looking up a name or an address
+	 * of theirs would tell whoever runs its DNS that, and when, the mail was
+	 * opened. The one address looked up is the client's, as rspamd recorded it
+	 * (the detail page's "Received from"). A line without an address is left out.
 	 * @return list<array{ip: string, host: string|null, country: string|null}>
 	 */
-	public static function extract_mail_relays(string $headers, ?string $client): array {
+	public static function extract_mail_relays(string $headers): array {
 		// unfold continuation lines so each header is one line; on a PCRE failure
 		// keep them folded (a wrapped Received: is then read from its first line)
 		$lines = preg_split('/\r\n|\r|\n/', preg_replace('/(?:\r\n|\r|\n)[ \t]+/', ' ', $headers) ?? $headers);
 		if ($lines === false) {
 			return [];
 		}
-		$budget = AppConfig::DNS_MAX_RELAYS; // max DNS lookups per message
+		$relays = [];
 
-		// the addresses and the sender's name of each Received: line
-		$hops = [];
 		foreach ($lines as $line) {
 			if (stripos($line, 'Received:') !== 0) {
 				continue;
@@ -1150,39 +1148,16 @@ Mail details:
 				}
 			}
 
-			// sender from "from"; "by" (the receiving host) only for hops without an IP
-			if (preg_match('/\bfrom\s+([a-z0-9\.\-]+\.[a-z]{2,})/i', $line, $hostMatch)
-				|| (empty($ips) && preg_match('/\bby\s+([a-z0-9\.\-]+\.[a-z]{2,})/i', $line, $hostMatch))) {
+			// sender from "from"
+			if (preg_match('/\bfrom\s+([a-z0-9\.\-]+\.[a-z]{2,})/i', $line, $hostMatch)) {
 				$host = strtolower($hostMatch[1]);
 			}
 
-			$hops[] = [$ips, $host];
-		}
-
-		$last = self::clientHop($hops, $client);
-		$relays = [];
-		foreach ($hops as $index => [$ips, $host]) {
-			$own = $last !== null && $index <= $last;
-
-			//if ($ip) {
-			if (!empty($ips)) {
-				foreach (array_reverse($ips) as $ip) {
-					// Resolve hostname from IP (optional; basic reverse lookup)
-					$resolvedHost = $own && $budget-- > 0 ? self::my_gethostbyaddr($ip) : $ip;
-					$relays[] = [
-						'ip' => $ip,
-						'host' => ($resolvedHost !== $ip) ? $resolvedHost : ($host ?? null),
-					];
-				}
-			} elseif ($host !== null) {
-				// No IP found — try resolving IP from hostname
-				$resolvedIp = $own && $budget-- > 0 ? self::my_gethostbyname($host) : $host;
-				if (filter_var($resolvedIp, FILTER_VALIDATE_IP)) {
-					$relays[] = [
-						'ip' => $resolvedIp,
-						'host' => $host,
-					];
-				}
+			foreach (array_reverse($ips) as $ip) {
+				$relays[] = [
+					'ip' => $ip,
+					'host' => $host,
+				];
 			}
 		}
 
@@ -1198,29 +1173,6 @@ Mail details:
 		}
 
 		return $unique_relay;
-	}
-
-	/**
-	 * The last Received: line an own server wrote: the first one that has the
-	 * client's address, however it is written there; null when none has it
-	 * @param list<array{list<string>, string|null}> $hops each line's addresses and sender name
-	 */
-	private static function clientHop(array $hops, ?string $client): ?int {
-		$valid = filter_var($client, FILTER_VALIDATE_IP);
-		if ($valid === false) {
-			return null;
-		}
-		$packed = inet_pton($valid);
-
-		foreach ($hops as $index => [$ips]) {
-			foreach ($ips as $ip) {
-				if (inet_pton($ip) === $packed) {
-					return $index;
-				}
-			}
-		}
-
-		return null;
 	}
 
 	public static function getCountry(?string $ip): ?string {

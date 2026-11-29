@@ -334,7 +334,7 @@ $geoip_country_db = "/usr/share/GeoIP/GeoLite2-Country.mmdb";
 # Do DNS resolv
 $dns_resolv = true;
 
-# Timeout in seconds for DNS resolving of mail relays
+# Timeout in seconds for a DNS lookup
 $dns_resolv_timeout = 0.5;
 
 # Redis key for caching DNS queries

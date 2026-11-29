@@ -18,8 +18,7 @@ require __DIR__ . '/bootstrap.php';
 /** @var \PhpFuzzer\Config $config */
 $config->setTarget(static function (string $input): void {
 	$seen = [];
-	// the client's address as rspamd would give it: one that lines of the seeds have
-	foreach (Helper::extract_mail_relays($input, '203.0.113.1') as $relay) {
+	foreach (Helper::extract_mail_relays($input) as $relay) {
 		if (filter_var($relay['ip'], FILTER_VALIDATE_IP) === false) {
 			throw new Error('relay IP is not an IP: ' . var_export($relay['ip'], true));
 		}

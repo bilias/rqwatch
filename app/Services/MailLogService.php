@@ -1536,7 +1536,7 @@ final class MailLogService
 
 		/** @psalm-suppress RiskyTruthyFalsyComparison '' and '0' are no headers */
 		if ($log->headers) {
-			$received = Helper::extract_mail_relays($log->headers, $log->ip);
+			$received = Helper::extract_mail_relays($log->headers);
 		} else {
 			$received = null;
 		}

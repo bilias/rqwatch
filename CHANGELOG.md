@@ -12,9 +12,9 @@
   no longer have the `Rspamd symbols` search filter: an option can name other recipients of the mail, BCC ones too
   (`FORGED_RECIPIENTS`). config `$show_user_rspamd_symbols` (`'names'` by default, `'all'` as before, `'none'`)
 - Security: an attachment could be listed and saved under another file name than the one mail clients show.
-- Security: the detail page looks up names (DNS) only for the `Received:` lines our own servers wrote, down to the one
-  with the client's address. The lines below came with the mail: a lookup of a name or address the sender wrote there
-  told whoever runs its DNS that the mail was opened, and when. They are shown as written
+- Security: the detail page no longer looks up (DNS) the names and addresses of a mail's `Received:` lines. Those
+  lines came with the mail: a lookup of a name or address its sender wrote there told whoever runs its DNS that the
+  mail was opened, and when. The relays are shown as written; the client's address (`Received from`) is still resolved
 - Security: a user can release a mail to at most 5 alternate recipients at once (it was any number, all in one
   `To:` from `MAILER_FROM`). config `$release_alt_max`; admins have no limit
 - Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.
