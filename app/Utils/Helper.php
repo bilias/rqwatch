@@ -52,8 +52,8 @@ use InvalidArgumentException;
  * The fields MailLogService passes each mail text: MailLog's columns, plus
  * what that mail adds; the same array feeds the HTML template, hence open
  * @phpstan-type ReleaseMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, mime_to: string|null, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, ...}
- * @phpstan-type NotifyMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, rcpt_to: string, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, detailurl: string, link_one_time: bool, ...}
- * @phpstan-type AdminNotifyMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, rcpt_to: string, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, detailurl: string, server: string, mail_from: string|null, ...}
+ * @phpstan-type NotifyMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, mime_to: string|null, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, detailurl: string, link_one_time: bool, ...}
+ * @phpstan-type AdminNotifyMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, mime_to: string|null, rcpt_to: string, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, detailurl: string, server: string, mail_from: string|null, ...}
  */
 final class Helper {
 
@@ -908,7 +908,7 @@ Action: {$ar['action']}
 	/** @param NotifyMailVars $ar */
 	public static function getNotifyText(array $ar): string {
 		$from = self::oneLine($ar['mime_from']);
-		$to = self::oneLine($ar['rcpt_to']);
+		$to = self::oneLine($ar['mime_to']);
 		$subject = self::oneLine($ar['subject']);
 		$virus = self::oneLine($ar['virus_name']);
 		$ret = "The following mail has been saved in our quarantine storage
@@ -943,8 +943,9 @@ You can view mail details and optionally release it from quarantine by clicking 
 	/** @param AdminNotifyMailVars $ar */
 	public static function getAdminNotifyText(array $ar): string {
 		$mailFrom = self::oneLine($ar['mail_from']);
+		$rcptTo = self::oneLine($ar['rcpt_to']);
 		$from = self::oneLine($ar['mime_from']);
-		$to = self::oneLine($ar['rcpt_to']);
+		$to = self::oneLine($ar['mime_to']);
 		$subject = self::oneLine($ar['subject']);
 		$virus = self::oneLine($ar['virus_name']);
 		$ret = "Admin notification: the following mail has been saved in quarantine.
@@ -952,6 +953,7 @@ You can view mail details and optionally release it from quarantine by clicking 
 Date: {$ar['created_at']}
 Server: {$ar['server']}
 MAIL From: {$mailFrom}
+RCPT To: {$rcptTo}
 From: {$from}
 To: {$to}
 Subject: {$subject}

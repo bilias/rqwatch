@@ -276,6 +276,20 @@ final class MailerServiceTest extends UnitTestCase
 		}
 		// To: is the mail's To: header; an envelope recipient is not listed, even one the template is given
 		$this->assertStringNotContainsString('bob@example.org', $html);
+
+		// the notifications: To: is the mail's To: header too; the admins' also has the envelope recipients, as RCPT To:
+		$context = [
+			'created_at' => '2026-11-26 10:00:00', 'subject' => 'Invoice', 'qid' => 'Q7', 'score' => 15.5, 'has_virus' => false,
+			'virus_name' => null, 'mime_from' => 'a@example.net', 'mime_to' => 'team@example.org', 'rcpt_to' => 'bob@example.org',
+			'action' => 'reject', 'signature' => 'The postmaster', 'detailurl' => 'https://rq.example.org/detail', 'link_one_time' => false,
+			'server' => 'mx1', 'mail_from' => 'bounce@example.net',
+		];
+		$rows = fn (string $html): array => array_map('strip_tags', array_filter(explode("\n", $html), fn (string $line): bool => str_contains($line, 'To:</th>')));
+		foreach (['mail/notify.html.twig' => ['To:team@example.org'], 'mail/notify_admin.html.twig' => ['RCPT To:bob@example.org', 'To:team@example.org']] as $template => $expected) {
+			$this->sent = [];
+			$this->assertTrue((new MailerService($this->log))->sendTemplatedEmail('rqwatch@example.org', ['alice@example.org'], 'Quarantined', $template, 'Quarantined', $context));
+			$this->assertSame($expected, array_values($rows((string) $this->email()->getHtmlBody())), $template);
+		}
 		$this->assertSame([], $this->log->lines);
 	}
 

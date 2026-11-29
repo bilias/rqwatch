@@ -124,7 +124,7 @@
 				// '8' and (int) '8' print the same; the prefix was checked to be digits
 				"App\\Inventory\\MapInventory::validateIpOrCidr::542",
 				// preg_match_all() false is not > 0 either
-				"App\\Utils\\Helper::extract_mail_relays::1147",
+				"App\\Utils\\Helper::extract_mail_relays::1149",
 				// a digits-only string compares with 0 as a number
 				"App\\Utils\\Helper::check_id_qid::806",
 				// limit() casts to int itself, and paginate() replaces that limit
@@ -204,7 +204,7 @@
 				// checkSet() and checkInt() report the same for a missing or non-string value
 				"App\\Configuration\\EnvValidator::errors::96",
 				// mailparse always sets is_group; a group's ":;" is no address anyway
-				"App\\Utils\\Helper::getMailFromMime::1385",
+				"App\\Utils\\Helper::getMailFromMime::1387",
 				// the builders' charts always have datasets; without, both fail (the
 				// swap only adds an undefined-key warning, which still passes)
 				"App\\Charts\\ChartBuilder::addStoredRatio::307",
@@ -300,8 +300,8 @@
 				"App\\Utils\\Helper::getRuntime::445",
 				"App\\Utils\\Helper::getRuntime::446",
 				// -1 is below 1 as 0 is: no limit, or the default
-				"App\\Services\\MailLogService::notificationCutoff::2263",
-				"App\\Services\\MailLogService::adminNotificationCutoff::2275",
+				"App\\Services\\MailLogService::notificationCutoff::2264",
+				"App\\Services\\MailLogService::adminNotificationCutoff::2276",
 				"App\\Services\\MapService::userMapQuotaReached::180",
 				// page 0 is page 1: paginate() and the paginator take a falsy page as the current one (1, with no resolver set), and forPage() starts at offset 0
 				"App\\Services\\MailLogService::getPaginatedDay::1294",
@@ -329,12 +329,12 @@
 				"App\\Services\\MapService::addCustomMapConfig::1209",
 				"App\\Services\\MapService::updateCustomMapConfig::1273",
 				// mailparse always sets is_group
-				"App\\Utils\\Helper::getMailFromMime::1385",
+				"App\\Utils\\Helper::getMailFromMime::1387",
 				// inet_pton() of an address FILTER_VALIDATE_IP accepted does not fail
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::463",
 				// an answer found is cached for the full TTL whether or not it is called transient
-				"App\\Utils\\Helper::lookupPtr::1586",
-				"App\\Utils\\Helper::lookupA::1643",
+				"App\\Utils\\Helper::lookupPtr::1588",
+				"App\\Utils\\Helper::lookupA::1645",
 				// SafeLineFormatter replaces line breaks whatever allowInlineLineBreaks says
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
 				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
@@ -349,7 +349,7 @@
 				// no custom maps: the loop builds nothing and nothing is merged
 				"App\\Inventory\\MapInventory::getMapConfigs::243",
 				// no addresses matched leaves the loop empty either way
-				"App\\Utils\\Helper::extract_mail_relays::1147",
+				"App\\Utils\\Helper::extract_mail_relays::1149",
 				// one second at the idle limit; a test would race the clock
 				"App\\Controllers\\QuarantineController::sessionToken::329",
 				"App\\Core\\SessionManager::checkSessionExpired::205",
@@ -390,7 +390,7 @@
 				"App\\Utils\\Helper::fuzzySymbolClass::202",
 				"App\\Utils\\Helper::get_symbol_class::322",
 				// only frame [1] is read
-				"App\\Utils\\Helper::debugException::1493",
+				"App\\Utils\\Helper::debugException::1495",
 				// array_pad() to 3 leaves the two values destructured unchanged; the line's
 				// other mutant, explode() limit 3, is killed by the 'a second slash' cases
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::457",
@@ -418,7 +418,7 @@
 				// null and '' fall through the switch to the same "clean"
 				"App\\Utils\\Helper::get_row_class::372",
 				// every mailparse entry is an array
-				"App\\Utils\\Helper::getMailFromMime::1385",
+				"App\\Utils\\Helper::getMailFromMime::1387",
 				// an empty user context sets nothing: each value read from it is null, as it was
 				"App\\Services\\MailLogService::__construct::88",
 				// without ALLOW_DEGRADED_DB the boot exits: no unit test sees the difference
@@ -440,9 +440,9 @@
 				// a local file write that fails short or flushes nothing: no test can make one
 				"App\\Services\\MapService::updateMapFile::824",
 				// php-ip's isPrivate() or isReserved() already covers loopback and link-local
-				"App\\Utils\\Helper::isLocalOrReservedIp::1230",
+				"App\\Utils\\Helper::isLocalOrReservedIp::1232",
 				// valid UTF-8 comes out of toUtf8() unchanged
-				"App\\Utils\\Helper::normalizeToUtf8::1460",
+				"App\\Utils\\Helper::normalizeToUtf8::1462",
 				// authenticate() returns true or answers and exits: either way the
 				// condition is false, || or &&
 				"App\\Api\\RqwatchApi::checkAuth::121",
@@ -500,7 +500,7 @@
 				// the Y-m-d round trip refuses anything else
 				"App\\Utils\\Helper::check_date::651",
 				// no MimeCharset alias has these names past its start; unknown names become us-ascii
-				"App\\Utils\\Helper::mailCharset::1420"
+				"App\\Utils\\Helper::mailCharset::1422"
 			]
 		},
 		"PregMatchRemoveDollar": {
@@ -634,11 +634,11 @@
 				// the Y-m-d round trip refuses it too
 				"App\\Utils\\Helper::check_date::652",
 				// 'unknown' fails IP::create() and returns true there
-				"App\\Utils\\Helper::isLocalOrReservedIp::1221",
+				"App\\Utils\\Helper::isLocalOrReservedIp::1223",
 				// the function ends in return null too
-				"App\\Utils\\Helper::getCountry::1202",
+				"App\\Utils\\Helper::getCountry::1204",
 				// without a cache countByPrefix() on null throws, caught, and returns null too
-				"App\\Utils\\Helper::count_dns_cache::1673",
+				"App\\Utils\\Helper::count_dns_cache::1675",
 				// an unknown action falls out of the switch to the same return "clean"
 				"App\\Utils\\Helper::get_row_class::388",
 				// nothing to embed: the HTML comes back as it is either way
@@ -647,8 +647,8 @@
 				// inet_pton() fails on what FILTER_VALIDATE_IP refused, and the next check returns $value
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::459",
 				// without a cache, the calls on it fail inside their try and the same lookup follows
-				"App\\Utils\\Helper::my_gethostbyaddr::1532",
-				"App\\Utils\\Helper::my_gethostbyname::1602",
+				"App\\Utils\\Helper::my_gethostbyaddr::1534",
+				"App\\Utils\\Helper::my_gethostbyname::1604",
 				// a missing or empty _token is the empty token CsrfToken makes of null: never valid
 				"App\\Controllers\\Controller::csrfValid::106"
 			]
@@ -720,8 +720,8 @@
 				"App\\Services\\MailLogService::getReports::1133",
 				"App\\Services\\MailLogService::getReports::1141",
 				// a column name or an address is no numeric string: == matches as === does
-				"App\\Services\\MailLogService::markNotificationsSkipped::2193",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2334",
+				"App\\Services\\MailLogService::markNotificationsSkipped::2194",
+				"App\\Services\\MailLogService::filterDisabledRecipients::2335",
 				// only the keys of $seen are read
 				"App\\Services\\MailLogService::getSymbolsReport::869",
 				// table names are no numeric strings: == matches as === does
@@ -811,7 +811,7 @@
 				// only iterated
 				"App\\Utils\\Helper::symbolMatches::247",
 				// vsprintf() reads the values in order, whatever their keys
-				"App\\Utils\\Helper::sqlWithBindings::1403",
+				"App\\Utils\\Helper::sqlWithBindings::1405",
 				// pluck() gives a list, and array_merge() renumbers
 				"App\\Services\\MailLogService::getSymbolsReport::890",
 				"App\\Services\\MailLogService::getVirusMailIds::977",
@@ -819,8 +819,8 @@
 				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1363",
 				"App\\Services\\MailLogService::releaseHtmlMail::1859",
 				"App\\Services\\MailLogService::notifyHtmlMail::2010",
-				"App\\Services\\MailLogService::markNotificationsSkipped::2196",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2310",
+				"App\\Services\\MailLogService::markNotificationsSkipped::2197",
+				"App\\Services\\MailLogService::filterDisabledRecipients::2311",
 				// pluck() gives the ids as a list already
 				"App\\Services\\FuzzyService::recordHits::471",
 				"App\\Services\\FuzzyService::getHitMailIds::497",
@@ -855,7 +855,7 @@
 		"UnwrapRtrim": {
 			"ignore": [
 				// netdns2 gives the name without its trailing dot: the rtrim() is a guard
-				"App\\Utils\\Helper::lookupPtr::1586",
+				"App\\Utils\\Helper::lookupPtr::1588",
 				// realpath() ends in a separator only for /, whose prefix is the same
 				"App\\Services\\MapService::updateMapFile::749",
 				// a trailing / in MAP_DIR makes the path's // , which the file system reads as /

@@ -154,8 +154,8 @@ final class MailLogNotifyTest extends UnitTestCase
 	private static function twig(): Environment {
 		return new Environment(new ArrayLoader([
 			'mail/release.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ subject }}|{{ qid }}|{{ message_id }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ mime_from }}|{{ mime_to }}|{{ rcpt_to }}|{{ action }}|{{ signature }}",
-			'mail/notify.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ subject }}|{{ qid }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ mime_from }}|{{ rcpt_to }}|{{ action }}|{{ detailurl }}|{{ link_one_time ? 'once' : 'reusable' }}|{{ signature }}",
-			'mail/notify_admin.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ server }}|{{ mail_from }}|{{ mime_from }}|{{ rcpt_to }}|{{ subject }}|{{ qid }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ action }}|{{ detailurl }}|{{ signature }}",
+			'mail/notify.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ subject }}|{{ qid }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ mime_from }}|{{ mime_to }}|{{ rcpt_to }}|{{ action }}|{{ detailurl }}|{{ link_one_time ? 'once' : 'reusable' }}|{{ signature }}",
+			'mail/notify_admin.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ server }}|{{ mail_from }}|{{ rcpt_to }}|{{ mime_from }}|{{ mime_to }}|{{ subject }}|{{ qid }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ action }}|{{ detailurl }}|{{ signature }}",
 		]), ['autoescape' => false]);
 	}
 
@@ -321,19 +321,21 @@ final class MailLogNotifyTest extends UnitTestCase
 	public function testNotify(): void {
 		$mail = $this->mail([], [' alice@example.org ', 'bob@example.org', 'bob@example.org', '']);
 		$this->assertTrue((new MailLogService())->notifyHtmlMail($mail, $this->urls(), self::twig()));
-		$html = fn (string $to): string => "2026-11-26 10:00|Invoice|Q7|15.5|virus|Eicar|a@example.net|{$to}|reject|https://rq.example.org/detail?type=id&value=7|reusable|The postmaster";
+		// To: the mail's own To: header; rcpt_to, which this template would print too, is not given: no envelope recipient is listed
+		$html = '2026-11-26 10:00|Invoice|Q7|15.5|virus|Eicar|a@example.net|team@example.org||reject|https://rq.example.org/detail?type=id&value=7|reusable|The postmaster';
 		$mails = $this->sentMails();
 		$this->assertSame(
 			[
-				[['alice@example.org'], 'rqwatch@example.org', 'Quarantined', $html('alice@example.org'), []],
-				[['bob@example.org'], 'rqwatch@example.org', 'Quarantined', $html('bob@example.org'), []],
+				[['alice@example.org'], 'rqwatch@example.org', 'Quarantined', $html, []],
+				[['bob@example.org'], 'rqwatch@example.org', 'Quarantined', $html, []],
 			],
 			array_map(fn (array $m): array => [$m[0], $m[1], $m[2], $m[4], $m[5]], $mails)
 		);
 		foreach (['Invoice', 'Q7', 'a@example.net', 'Eicar', 'https://rq.example.org/detail?type=id&value=7', 'The postmaster'] as $part) {
 			$this->assertStringContainsString($part, $mails[1][3]);
 		}
-		$this->assertStringContainsString('bob@example.org', $mails[1][3]);
+		$this->assertStringContainsString("\nTo: team@example.org\n", $mails[1][3]);
+		$this->assertStringNotContainsString('bob@example.org', $mails[1][3]);
 		$this->assertStringNotContainsString('alice@example.org', $mails[1][3]);
 		$this->assertSame([['detail', ['type' => 'id', 'value' => 7], UrlGeneratorInterface::ABSOLUTE_URL]], $this->links);
 		[$sql, $bindings] = $this->db->changes[0];
@@ -404,7 +406,8 @@ final class MailLogNotifyTest extends UnitTestCase
 
 	public function testNotifyAdmins(): void {
 		$this->assertTrue((new MailLogService())->notifyAdminHtmlMail($this->mail(), $this->urls(), ['root@example.org', 'hostmaster@example.org'], self::twig()));
-		$html = '2026-11-26 10:00|mx1|bounce@example.net|a@example.net|alice@example.org, bob@example.org|Invoice|Q7|15.5|virus|Eicar|reject|https://rq.example.org/detail?type=id&value=7|The postmaster';
+		// the envelope recipients (RCPT To:), then the mail's own From: and To: headers
+		$html = '2026-11-26 10:00|mx1|bounce@example.net|alice@example.org, bob@example.org|a@example.net|team@example.org|Invoice|Q7|15.5|virus|Eicar|reject|https://rq.example.org/detail?type=id&value=7|The postmaster';
 		$mails = $this->sentMails();
 		$this->assertSame(
 			[
@@ -413,7 +416,7 @@ final class MailLogNotifyTest extends UnitTestCase
 			],
 			array_map(fn (array $m): array => [$m[0], $m[1], $m[2], $m[4], $m[5]], $mails)
 		);
-		foreach (['bounce@example.net', 'a@example.net', 'alice@example.org, bob@example.org', 'Invoice', 'Q7', 'Eicar', 'The postmaster'] as $part) {
+		foreach (['bounce@example.net', 'a@example.net', "\nRCPT To: alice@example.org, bob@example.org\n", "\nTo: team@example.org\n", 'Invoice', 'Q7', 'Eicar', 'The postmaster'] as $part) {
 			$this->assertStringContainsString($part, $mails[0][3]);
 		}
 		$this->assertSame([['detail', ['type' => 'id', 'value' => 7], UrlGeneratorInterface::ABSOLUTE_URL]], $this->links);
@@ -425,7 +428,7 @@ final class MailLogNotifyTest extends UnitTestCase
 
 	public function testNotifyAdminsWithoutRecipients(): void {
 		$this->assertTrue((new MailLogService())->notifyAdminHtmlMail($this->mail([], []), $this->urls(), ['root@example.org'], self::twig()));
-		$this->assertStringContainsString('|a@example.net|(none)|Invoice|', $this->sentMails()[0][4]);
+		$this->assertStringContainsString('|bounce@example.net|(none)|a@example.net|team@example.org|Invoice|', $this->sentMails()[0][4]);
 	}
 
 	public function testNotifyAdminsPartly(): void {

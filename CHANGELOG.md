@@ -29,6 +29,8 @@
 - Security: a mail released to several addresses is sent to each in a mail of its own. It was one mail to all:
   the recipients an admin released a mail to saw each other in its `To:`, those who were BCC on the original too.
   If an address fails the others still get it, and the release is reported (and logged) as failed
+- Notifications: the `To:` row is the message's own `To:` header, as in the release notice and on the pages (it was
+  the notified address). The admin notification keeps the envelope recipients in a new `RCPT To:` row
 - Fix: opening a stored mail whose file does not end with a newline added one to the file. A stored mail is
   no longer written to; an empty file is reported as not available
 - Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.

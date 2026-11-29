@@ -2059,8 +2059,8 @@ final class MailLogService
 				'has_virus'  => $maillog->has_virus,
 				'virus_name' => $maillog->virus_name,
 				'mime_from'  => $maillog->mime_from,
-				// this recipient only, not the whole mail_recipients list
-				'rcpt_to'    => $recipient,
+				// the mail's own To: header, as in the release notice and on the pages
+				'mime_to'    => $maillog->mime_to,
 				'action'     => $maillog->action,
 				'detailurl'  => $url,
 				'link_one_time' => $linkOneTime,
@@ -2130,6 +2130,7 @@ final class MailLogService
 			'server'     => $maillog->server,
 			'mail_from'  => $maillog->mail_from,
 			'mime_from'  => $maillog->mime_from,
+			'mime_to'    => $maillog->mime_to,
 			'rcpt_to'    => empty($recipients) ? '(none)' : implode(', ', $recipients),
 			'subject'    => $maillog->subject,
 			'qid'        => $maillog->qid,

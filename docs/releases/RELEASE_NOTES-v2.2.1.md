@@ -97,6 +97,9 @@ Rqwatch 2.x+ contains updates to the database schema.
 - A mail released to several addresses is sent to each in a mail of its own, with the released message attached
   to each. If an address fails, the others still get it and the mail counts as released, but the release is
   reported as failed and the log names the address.
+- The `To:` row of the notification mails shows the message's own `To:` header too (it was the notified
+  address, and for admins the envelope recipients). The admin notification has the envelope recipients in a new
+  `RCPT To:` row, next to `MAIL From:`.
 - While an admin is logged in as a user (`Login as`), every log line of those requests carries
   `"impersonated_by":"<admin>"` in its context, in the log file and in syslog. Until now only the line of
   the switch itself named the admin, and what was done afterwards read as the user's own.

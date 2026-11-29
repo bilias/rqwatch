@@ -47,7 +47,7 @@ final class NotifyTextTest extends UnitTestCase
 		$texts = [
 			[Helper::getReleaseText($vars), $labels],
 			[Helper::getNotifyText($vars), $labels],
-			[Helper::getAdminNotifyText($vars), ['MAIL From: ', ...$labels]],
+			[Helper::getAdminNotifyText($vars), ['MAIL From: ', 'RCPT To: ', ...$labels]],
 		];
 		foreach ($texts as [$text, $textLabels]) {
 			foreach ($textLabels as $label) {
@@ -58,18 +58,32 @@ final class NotifyTextTest extends UnitTestCase
 		}
 	}
 
-	// the release notice's To: is the mail's own To: header, never its envelope recipients (they may be BCC)
-	public function testReleaseTextRecipients(): void {
+	// To: in the release notice and the notification is the mail's own To: header, never its envelope recipients (they may be BCC)
+	public function testUserTextRecipients(): void {
 		$vars = self::vars('x');
 		$vars['mime_to'] = 'Team <team@example.org>';
 		$vars['rcpt_to'] = 'alice@example.org, bob@example.org';
-		$text = Helper::getReleaseText($vars);
-		$this->assertStringContainsString("\nFrom: x\nTo: Team <team@example.org>\nSubject: x\n", $text);
-		$this->assertStringNotContainsString('alice@example.org', $text);
-		$this->assertStringNotContainsString('bob@example.org', $text);
+		foreach ([Helper::getReleaseText($vars), Helper::getNotifyText($vars)] as $text) {
+			$this->assertStringContainsString("\nFrom: x\nTo: Team <team@example.org>\nSubject: x\n", $text);
+			$this->assertStringNotContainsString('alice@example.org', $text);
+			$this->assertStringNotContainsString('bob@example.org', $text);
+		}
 		// a mail without a To: header
 		$vars['mime_to'] = null;
-		$this->assertStringContainsString("\nFrom: x\nTo: \nSubject: x\n", Helper::getReleaseText($vars));
+		foreach ([Helper::getReleaseText($vars), Helper::getNotifyText($vars)] as $text) {
+			$this->assertStringContainsString("\nFrom: x\nTo: \nSubject: x\n", $text);
+		}
+	}
+
+	// the admins' notification has both: the envelope recipients as RCPT To:, the header as To:
+	public function testAdminTextRecipients(): void {
+		$vars = self::vars('x');
+		$vars['mime_to'] = 'Team <team@example.org>';
+		$vars['rcpt_to'] = 'alice@example.org, bob@example.org';
+		$this->assertStringContainsString(
+			"\nMAIL From: x\nRCPT To: alice@example.org, bob@example.org\nFrom: x\nTo: Team <team@example.org>\nSubject: x\n",
+			Helper::getAdminNotifyText($vars)
+		);
 	}
 
 	public function testInvalidUtf8LosesItsControls(): void {
