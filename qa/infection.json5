@@ -312,7 +312,7 @@
 				"App\\Services\\MailAliasService::searchPaginatedAll::169",
 				"App\\Services\\UserService::getPaginatedAll::135",
 				// RedisCache::ttl() gives null for a key without expiry (-1) or gone (-2), never below 0
-				"App\\Controllers\\Controller::getRedisConfigTTLData::324"
+				"App\\Controllers\\Controller::getRedisConfigTTLData::328"
 			]
 		},
 		"FalseValue": {
@@ -337,7 +337,7 @@
 				"App\\Utils\\Helper::lookupA::1644",
 				// SafeLineFormatter replaces line breaks whatever allowInlineLineBreaks says
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
-				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::92",
+				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
 				// the status is already 200: getContent(true) throws only for 3xx-5xx
 				"App\\Services\\MailLogService::releaseMailViaApi::1941"
 			]
@@ -453,7 +453,7 @@
 				"App\\Console\\CronQuarantine::pruneEmptyQuarantineDateDirs::358",
 				"App\\Console\\CronQuarantine::pruneEmptyQuarantineDateDirs::372",
 				// a query value is text or missing; missing and empty are both an invalid empty token
-				"App\\Controllers\\Controller::csrfValid::104"
+				"App\\Controllers\\Controller::csrfValid::105"
 			]
 		},
 		"LogicalOrAllSubExprNegation": {
@@ -650,7 +650,7 @@
 				"App\\Utils\\Helper::my_gethostbyaddr::1533",
 				"App\\Utils\\Helper::my_gethostbyname::1603",
 				// a missing or empty _token is the empty token CsrfToken makes of null: never valid
-				"App\\Controllers\\Controller::csrfValid::105"
+				"App\\Controllers\\Controller::csrfValid::106"
 			]
 		},
 		"SharedCaseRemoval": {

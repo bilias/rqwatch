@@ -67,6 +67,9 @@ Rqwatch 2.x+ contains updates to the database schema.
 - LDAP: .env LDAP_TIMEOUT (5 seconds by default)
 - `cron:updatemapfiles` exits with failure when a map file could not be written, `cron:cleanupdb` when it refuses an unsafe `DATABASE_DAYS`.
 - `contrib/cron` runs the cron jobs as `rqwatch` instead of root. See **Upgrade**.
+- While an admin is logged in as a user (`Login as`), every log line of those requests carries
+  `"impersonated_by":"<admin>"` in its context, in the log file and in syslog. Until now only the line of
+  the switch itself named the admin, and what was done afterwards read as the user's own.
 - Users (non-admins) see a mail's Rspamd symbols without their options, and have no `Rspamd symbols` search
   filter. Set `$show_user_rspamd_symbols = 'all';` in `config.local.php` for the old behaviour, `'none'` to hide
   the symbols from users altogether

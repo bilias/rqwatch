@@ -19,6 +19,7 @@ namespace Tests\Unit;
 use App\Configuration\Config;
 use App\Core\App;
 use App\Core\AppContainer;
+use App\Core\Logging\ImpersonationProcessor;
 use App\Utils\Helper;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -51,6 +52,7 @@ abstract class UnitTestCase extends TestCase
 		$this->envSaved = [];
 		App::reset();
 		Config::init([]);
+		ImpersonationProcessor::actingAdmin(null);
 	}
 
 	/**

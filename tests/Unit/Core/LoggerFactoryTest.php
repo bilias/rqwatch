@@ -21,6 +21,7 @@
 namespace Tests\Unit\Core;
 
 use App\Configuration\Config;
+use App\Core\Logging\ImpersonationProcessor;
 use App\Core\Logging\LoggerFactory;
 use App\Core\Logging\LoggerService;
 use App\Core\Logging\SafeLineFormatter;
@@ -110,6 +111,30 @@ final class LoggerFactoryTest extends UnitTestCase
 			. '\[[^\]]+\] WARNING: one line \n$/D',
 			(string) file_get_contents($file)
 		);
+	}
+
+	// an admin logged in as a user is named in each line, after what the line itself carries
+	public function testFileLoggerNamesTheActingAdmin(): void {
+		$file = $this->logFile();
+		$logger = LoggerFactory::createFileLogger();
+		$logger->info('own line');
+		ImpersonationProcessor::actingAdmin('root');
+		$logger->info('Mail released', ['qid' => 'Q1']);
+		$logger->warning('no context');
+		$this->assertMatchesRegularExpression(
+			'/^\[[^\]]+\] INFO: own line \n'
+			. '\[[^\]]+\] INFO: Mail released \{"qid":"Q1","impersonated_by":"root"\}\n'
+			. '\[[^\]]+\] WARNING: no context \{"impersonated_by":"root"\}\n$/D',
+			(string) file_get_contents($file)
+		);
+	}
+
+	public function testSyslogLoggerNamesTheActingAdmin(): void {
+		$logger = LoggerFactory::createSyslogLogger();
+		$this->assertInstanceOf(Logger::class, $logger);
+		$processors = $logger->getProcessors();
+		$this->assertCount(1, $processors);
+		$this->assertInstanceOf(ImpersonationProcessor::class, $processors[0] ?? null);
 	}
 
 	public function testFileLoggerLevel(): void {

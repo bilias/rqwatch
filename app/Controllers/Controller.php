@@ -27,6 +27,7 @@ use App\Configuration\Config;
 
 use App\Core\App;
 use App\Core\Cache\RedisCache;
+use App\Core\Logging\ImpersonationProcessor;
 
 use App\Inventory\Migrations;
 
@@ -120,6 +121,9 @@ class Controller
 		}
 		$this->session = $session;
 		$this->flashbag = $session->getFlashBag();
+
+		// an admin logged in as this user is named in every log line of the request
+		ImpersonationProcessor::actingAdmin(SessionManager::getString($session, 'old_username'));
 
 		$this->setSessionVars($this->session);
 	}

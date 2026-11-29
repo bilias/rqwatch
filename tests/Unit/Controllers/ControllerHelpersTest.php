@@ -22,7 +22,8 @@
  expires, only with REDIS_ENABLE and a RedisCache. An admin's pages warn
  of a missing migrations table (and of nothing else then), of each
  migration not completed (a running one as info, others with what to
- run), in the flash messages, again on every page.
+ run), in the flash messages, again on every page. An admin logged in as
+ the user is told to the loggers for the request.
 */
 
 namespace Tests\Unit\Controllers;
@@ -31,10 +32,14 @@ use App\Core\App;
 use App\Core\AppContainer;
 use App\Core\Cache\RedisCache;
 use App\Core\Database\MigrationStatus;
+use App\Core\Logging\ImpersonationProcessor;
 use App\Core\Routing\RouteName;
 use App\Core\SessionManager;
 use App\Controllers\Controller;
 use App\Inventory\Migrations;
+use DateTimeImmutable;
+use Monolog\Level;
+use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -65,6 +70,21 @@ final class ControllerHelpersTest extends UnitTestCase
 			$session->set($key, $value);
 		}
 		return $session;
+	}
+
+	// what the loggers add to a line of this request
+	private static function loggedContext(): mixed {
+		$record = new LogRecord(new DateTimeImmutable(), 'file_logger', Level::Info, 'x', ['qid' => 'Q1']);
+		return (new ImpersonationProcessor())($record)->context;
+	}
+
+	// an admin logged in as the user is named in the log lines of the request, and only of that request
+	public function testActingAdminNamedInTheLog(): void {
+		$this->controller(self::session(['username' => 'bob', 'old_username' => 'root']));
+		$this->assertSame(['qid' => 'Q1', 'impersonated_by' => 'root'], self::loggedContext());
+
+		$this->controller(self::session(['username' => 'bob']));
+		$this->assertSame(['qid' => 'Q1'], self::loggedContext());
 	}
 
 	/** @param array<string, mixed> $query */

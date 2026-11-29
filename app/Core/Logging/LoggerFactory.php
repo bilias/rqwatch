@@ -55,6 +55,7 @@ final class LoggerFactory
 		$handler->setFormatter($formatter);
 
 		$logger->pushHandler($handler);
+		$logger->pushProcessor(new ImpersonationProcessor());
 		return $logger;
 	}
 
@@ -92,6 +93,7 @@ final class LoggerFactory
 		$formatter = new SafeLineFormatter($output, null, false, true);
 		$handler->setFormatter($formatter);
 		$logger->pushHandler($handler);
+		$logger->pushProcessor(new ImpersonationProcessor());
 
 		return $logger;
 	}
