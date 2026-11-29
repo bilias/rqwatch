@@ -11,7 +11,9 @@
 namespace App\Inventory;
 
 use App\Models\MailLog;
+use App\Utils\ParserWarnings;
 
+use PhpMimeMailParser\Exception as ParserException;
 use PhpMimeMailParser\Parser;
 
 final class MailObject
@@ -34,6 +36,8 @@ final class MailObject
 	private array $attached = [];
 	private MailLog $maillog;
 	private Parser $parser;
+	// what the parsers warned of while reading this mail
+	private ParserWarnings $parserWarnings;
 
 	/** @param array{log: MailLog, symbols: list<string>, virus_found: string|null, received: array<array-key, mixed>|null} $ar MailLogService::detail() */
 	public function __construct(array $ar) {
@@ -43,6 +47,7 @@ final class MailObject
 		$this->mail_stored = $this->maillog->mail_stored;
 		$this->mail_location = $this->maillog->mail_location;
 		$this->parser = new Parser();
+		$this->parserWarnings = new ParserWarnings();
 	}
 
 	public function isMailStored(): bool {
@@ -54,16 +59,29 @@ final class MailObject
 	}
 
 	public function setPath(string $file): void {
-		$this->parser->setPath($file);
+		try {
+			$this->parserWarnings->run(fn () => $this->parser->setPath($file));
+		} catch (ParserException $e) {
+			// past its limits mailparse_msg_parse_file() gives up, where mailparse_msg_parse() keeps
+			// what it read: as text, as a mail from another node is, so the page shows that and says so
+			if (!$this->parserWarnings->partsCutOff()) {
+				throw $e;
+			}
+			$this->setText((string) file_get_contents($file));
+		}
 	}
 
 	public function setText(string $data): void {
-		$this->parser->setText($data);
+		$this->parserWarnings->run(fn () => $this->parser->setText($data));
 	}
 
 	public function setMessageBody(): void {
-		$this->htmlBody = self::inertLinkMeta($this->embedImages($this->parser->getMessageBody('html')));
-		$this->textBody = nl2br(htmlspecialchars($this->parser->getMessageBody('text')));
+		// false, though documented as text, when iconv() cannot decode the part's declared charset
+		// (a byte the charset lacks; its notice is kept): no body, where it was a TypeError
+		$html = $this->parserWarnings->run(fn (): string|false => $this->parser->getMessageBody('html'));
+		$text = $this->parserWarnings->run(fn (): string|false => $this->parser->getMessageBody('text'));
+		$this->htmlBody = self::inertLinkMeta($this->embedImages($html === false ? '' : $html));
+		$this->textBody = nl2br(htmlspecialchars($text === false ? '' : $text));
 	}
 
 	/*
@@ -94,7 +112,7 @@ final class MailObject
 		}
 		$images = [];
 		$budget = self::EMBED_MAX_BYTES;
-		foreach ($this->parser->getAttachments() as $attachment) {
+		foreach ($this->getAttachments() as $attachment) {
 			/** @var string|false $cid false when the part has no Content-ID (the vendor docblock says string) */
 			$cid = $attachment->getContentID();
 			$type = strtolower(trim(explode(';', $attachment->getContentType())[0]));
@@ -116,8 +134,7 @@ final class MailObject
 	}
 
 	public function setAttached(): void {
-		/** @var list<\PhpMimeMailParser\Attachment> $attachments in order of appearance */
-		$attachments = $this->parser->getAttachments();
+		$attachments = $this->getAttachments();
 
 		$attached = [];
 		if (count($attachments) > 0) {
@@ -136,8 +153,18 @@ final class MailObject
 	/** @return array<int, \PhpMimeMailParser\Attachment> */
 	public function getAttachments(): array {
 		/** @var list<\PhpMimeMailParser\Attachment> $attachments in order of appearance */
-		$attachments = $this->parser->getAttachments();
+		$attachments = $this->parserWarnings->run(fn (): array => $this->parser->getAttachments());
 		return $attachments;
+	}
+
+	/** @return list<string> what the parsers warned of while reading this mail, each once */
+	public function getParserWarnings(): array {
+		return $this->parserWarnings->all();
+	}
+
+	// mailparse stopped reading this mail: the parts after the 300th, or below its nesting depth, are not shown
+	public function partsCutOff(): bool {
+		return $this->parserWarnings->partsCutOff();
 	}
 
 	public function getTextBody(): string {

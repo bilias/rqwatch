@@ -15,6 +15,7 @@ use App\Configuration\Config;
 use App\Core\App;
 
 use App\Utils\Helper;
+use App\Utils\ParserWarnings;
 
 use App\Models\MailLog;
 
@@ -360,24 +361,26 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 			$settingErrors[] = $e->getMessage() . '; decoding with ' . Helper::DEFAULT_MAIL_FALLBACK_CHARSET;
 		}
 
+		// the parsers warn on a malformed mail and go on: logged below, with the qid
+		$parserWarnings = new ParserWarnings();
 		if ($rawEmail !== '') {
 			$parser = new Parser();
-			$parser->setText($rawEmail);
+			$parserWarnings->run(fn () => $parser->setText($rawEmail));
 
 			// return all headers as a string, no charset conversion
-			$stringHeaders = trim($parser->getHeadersRaw());
+			$stringHeaders = trim($parserWarnings->run(fn (): string => $parser->getHeadersRaw()));
 
 			// unencoded 8-bit headers arrive as raw bytes: decode them with the
 			// charset a MIME part declares, else $mail_fallback_charset
 			$charsets = self::declaredCharsets($parser);
-			$mime_from = self::headerToUtf8($parser->getHeader('from'), $charsets, $fallbackCharset);
-			$mime_to = self::headerToUtf8($parser->getHeader('to'), $charsets, $fallbackCharset);
-			$mime_subject = self::headerToUtf8($parser->getHeader('subject'), $charsets, $fallbackCharset);
-			$message_id = $parser->getHeader('message-id');
+			$mime_from = self::headerToUtf8($parserWarnings->run(fn (): string|false => $parser->getHeader('from')), $charsets, $fallbackCharset);
+			$mime_to = self::headerToUtf8($parserWarnings->run(fn (): string|false => $parser->getHeader('to')), $charsets, $fallbackCharset);
+			$mime_subject = self::headerToUtf8($parserWarnings->run(fn (): string|false => $parser->getHeader('subject')), $charsets, $fallbackCharset);
+			$message_id = $parserWarnings->run(fn (): string|false => $parser->getHeader('message-id'));
 
 			// return all headers as an array, with charset conversion
 			/** @var array<string, string|array<array-key, string>> $arrayHeaders header name => value, or values when repeated */
-			$arrayHeaders = $parser->getHeaders();
+			$arrayHeaders = $parserWarnings->run(fn (): array => $parser->getHeaders());
 		}
 		if ($qid === null || $qid === '' || $qid === "unknown" || !preg_match('/^[a-zA-Z0-9]+$/D', $qid)) {
 			if (isset($arrayHeaders['x-rspamd-queue-id'])) {
@@ -396,6 +399,9 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 				// no metadata qid and no header
 				$qid = "unknown";
 			}
+		}
+		foreach ($parserWarnings->all() as $warning) {
+			$this->fileLogger->log(ParserWarnings::level($warning), "{$qid}: mail parser: {$warning}");
 		}
 
 		if ($messageError !== null) {

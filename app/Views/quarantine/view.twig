@@ -113,6 +113,14 @@ No
 {% endif %}
 </div>
 
+{% if parts_cut_off %}
+<p class="flash-error">
+This mail has more parts than can be read here (over 300, or nested too deep):
+the parts after them, attachments included, are not shown on this page.
+Releasing it delivers the whole mail, with all of them.
+</p>
+{% endif %}
+
 {% if textBody %}
 <h3>Mail Body in plain text:</h3>
 <hr/>

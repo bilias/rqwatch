@@ -18,6 +18,7 @@ use App\Core\Database\Row;
 
 use App\Utils\Helper;
 use App\Utils\FormHelper;
+use App\Utils\ParserWarnings;
 
 use App\Models\MailLog;
 
@@ -1584,8 +1585,17 @@ final class MailLogService
 		$mailobject->setPath($location);
 		$mailobject->setMessageBody();
 		$mailobject->setAttached();
+		$this->logParserWarnings($mailobject);
 
 		return $mailobject;
+	}
+
+	// what the mail parsers warned of while reading a mail, with its id and qid (they would go to PHP's error log unattributed)
+	private function logParserWarnings(MailObject $mailobject): void {
+		$log = $mailobject->getMailLog();
+		foreach ($mailobject->getParserWarnings() as $warning) {
+			$this->logger->log(ParserWarnings::level($warning), "[MailLogService] mail {$log->id} (qid {$log->qid}): mail parser: {$warning}");
+		}
 	}
 
 	public function getMailObjectViaApi(int $id, string $api_server): MailObject {
@@ -1675,6 +1685,7 @@ final class MailLogService
 		$mailobject->setText($mail_file);
 		$mailobject->setMessageBody();
 		$mailobject->setAttached();
+		$this->logParserWarnings($mailobject);
 		return $mailobject;
 	}
 

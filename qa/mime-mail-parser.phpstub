@@ -1,0 +1,21 @@
+<?php
+// Rqwatch
+// Copyright (C) 2026 Giannis Kapetanakis
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+// For PHPStan (stubFiles) and Psalm (stubs): php-mime-mail-parser's types
+// where its docblocks are wrong.
+
+namespace PhpMimeMailParser;
+
+class Parser {
+	/**
+	 * false, though documented as string, when iconv() cannot decode a
+	 * part's declared charset (Charset::decodeCharset() returns its false)
+	 * @param string $type
+	 * @return string|false
+	 */
+	public function getMessageBody($type = 'text') {}
+}

@@ -34,6 +34,7 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Unit\Helpers\ParserWarningsTest;
 
 final class ImporterHandleTest extends ApiTestCase
 {
@@ -162,6 +163,21 @@ final class ImporterHandleTest extends ApiTestCase
 		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 1, 'action' => 'no action'], $mail));
 		$this->assertSame('Café', $this->record()['subject']);
 		$this->assertContains('debug QID1: 8-bit headers decoded, declared charsets: none', $this->log->lines);
+	}
+
+	// what the mail parsers warned of: logged with the qid, not to PHP's error log
+	public function testParserNoticeLogged(): void {
+		$mail = str_replace('Subject: Invoice', 'Subject: =?857?B?1Q==?=', self::MAIL);
+		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 1, 'action' => 'no action'], $mail));
+		$this->assertContains('info QID1: mail parser: iconv(): Detected an illegal character in input string', $this->log->lines);
+	}
+
+	// past 300 parts mailparse warns and stops: the headers are read all the same
+	public function testTooManyParts(): void {
+		$mail = "From: a@example.org\n" . ParserWarningsTest::tooManyParts();
+		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 1, 'action' => 'no action'], $mail));
+		$this->assertSame(['a@example.org', 'x'], [$this->record()['mime_from'], $this->record()['subject']]);
+		$this->assertContains('warning QID1: mail parser: mailparse_msg_parse(): MIME message too complex', $this->log->lines);
 	}
 
 	// an empty Subject header: rspamd's subject instead

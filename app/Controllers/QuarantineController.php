@@ -160,6 +160,8 @@ final class QuarantineController extends ViewController
 			'recipient' => $tokenRow->recipient_email,
 			'log' => $mailobject->getMailLog(),
 			'textBody' => $mailobject->getTextBody(),
+			// mailparse stopped reading: parts after its limits are not shown
+			'parts_cut_off' => $mailobject->partsCutOff(),
 			'htmlBody' => Helper::normalizeToUtf8($mailobject->getHtmlBody()),
 			'virus_found' => $mailobject->getVirusFound(),
 			'release_disabled' => $this->releaseDisabled($mailobject->getMailLog()->server),

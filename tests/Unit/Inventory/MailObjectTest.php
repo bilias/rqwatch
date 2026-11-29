@@ -25,7 +25,9 @@ namespace Tests\Unit\Inventory;
 use App\Inventory\MailAttachment;
 use App\Inventory\MailObject;
 use App\Models\MailLog;
+use PhpMimeMailParser\Exception as ParserException;
 use PHPUnit\Framework\Attributes\TestDox;
+use Tests\Unit\Helpers\ParserWarningsTest;
 use Tests\Unit\UnitTestCase;
 
 final class MailObjectTest extends UnitTestCase
@@ -185,6 +187,81 @@ final class MailObjectTest extends UnitTestCase
 		$this->assertSame('text/plain', $notes->getFileType());
 		$this->assertSame('remember the milk', $notes->getContent());
 		$this->assertSame(17, $notes->getSize());
+	}
+
+	// mailparse stops after 300 parts: an attachment after them is not listed, and that is told
+	public function testPartsCutOff(): void {
+		$object = self::object();
+		$object->setText(ParserWarningsTest::tooManyParts("--b\nContent-Type: application/octet-stream\nContent-Disposition: attachment; filename=\"evil.exe\"\n\nMZ\n"));
+		$object->setMessageBody();
+		$object->setAttached();
+		$this->assertSame([], $object->getAttached());
+		$this->assertTrue($object->partsCutOff());
+		$this->assertSame(['mailparse_msg_parse(): MIME message too complex'], $object->getParserWarnings());
+	}
+
+	/*
+	 From a file, past mailparse's limits: mailparse_msg_parse_file() gives up,
+	 so it is read again as text, as a mail from another node is, and shows
+	 what mailparse read
+	*/
+	public function testPartsCutOffInAFile(): void {
+		$file = sys_get_temp_dir() . '/rqwatch-mo-' . bin2hex(random_bytes(4));
+		file_put_contents($file, ParserWarningsTest::tooManyParts("--b\nContent-Type: text/csv\nContent-Disposition: attachment; filename=\"list.csv\"\n\na,b\n"));
+		try {
+			$object = self::object();
+			$object->setPath($file);
+			$object->setMessageBody();
+			$object->setAttached();
+		} finally {
+			unlink($file);
+		}
+		$this->assertSame([], $object->getAttached());
+		$this->assertTrue($object->partsCutOff());
+		$this->assertSame([
+			'mailparse_msg_parse_file(): MIME message too complex',
+			'mailparse_msg_parse(): MIME message too complex',
+		], $object->getParserWarnings());
+	}
+
+	// a file the parser cannot read for another reason is still an error
+	public function testUnreadableFile(): void {
+		$object = self::object();
+		try {
+			$object->setPath(sys_get_temp_dir() . '/rqwatch-no-such-mail-' . bin2hex(random_bytes(4)));
+			$this->fail('no exception');
+		} catch (ParserException $e) {
+			$this->assertSame('MIME message cannot be parsed', $e->getMessage());
+		}
+		$this->assertFalse($object->partsCutOff());
+		$this->assertCount(1, $object->getParserWarnings());
+	}
+
+	// the notices of the bodies and attachments are kept too, from each method
+	public function testParserNotices(): void {
+		$object = self::object();
+		$object->setText("Subject: x\nContent-Type: multipart/mixed; boundary=\"b\"\n\n--b\nContent-Type: text/plain\n\nhi\n"
+			. "--b\nContent-Type: text/plain\nContent-Disposition: attachment; filename=\"=?857?B?1Q==?=.txt\"\n\nx\n--b--\n");
+		$this->assertSame([], $object->getParserWarnings());
+		$object->setMessageBody();
+		$object->setAttached();
+		$this->assertSame(['iconv(): Detected an illegal character in input string'], $object->getParserWarnings());
+		$this->assertFalse($object->partsCutOff());
+	}
+
+	/*
+	 A body in a charset only iconv() decodes, with a byte that charset lacks:
+	 the MIME parser gives false, not text. No body, and the notice kept;
+	 it was a TypeError, the mail and quarantine pages a 500.
+	*/
+	public function testUndecodableBodies(): void {
+		$object = self::object();
+		$object->setText("Subject: x\nContent-Type: multipart/alternative; boundary=\"b\"\n\n"
+			. "--b\nContent-Type: text/plain; charset=857\n\nab\xD5cd\n"
+			. "--b\nContent-Type: text/html; charset=857\n\n<p>ab\xD5cd</p>\n--b--\n");
+		$object->setMessageBody();
+		$this->assertSame(['', ''], [$object->getTextBody(), $object->getHtmlBody()]);
+		$this->assertSame(['iconv(): Detected an illegal character in input string'], $object->getParserWarnings());
 	}
 
 	public function testOneAttachment(): void {

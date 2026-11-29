@@ -1,0 +1,78 @@
+<?php declare(strict_types=1);
+/*
+ Rqwatch
+ Copyright (C) 2026 Giannis Kapetanakis
+
+ This Source Code Form is subject to the terms of the Mozilla Public
+ License, v. 2.0. If a copy of the MPL was not distributed with this
+ file, You can obtain one at http://mozilla.org/MPL/2.0/.
+*/
+
+namespace App\Utils;
+
+use Closure;
+
+use Psr\Log\LogLevel;
+
+/*
+ The warnings and notices the mail parsers raise on a sender's malformed mail
+ and go on from, kept for the caller to log with the mail's qid instead of
+ going to PHP's error log unattributed: mailparse past 300 parts or past its
+ nesting depth (3.2), php-mime-mail-parser's iconv() on an encoded word with a
+ byte its charset lacks. Run only the parser calls through run(): a warning
+ from rqwatch's own code is caught too.
+*/
+final class ParserWarnings
+{
+	/** @var list<string> */
+	private array $messages = [];
+
+	/**
+	 * @template T
+	 * @param Closure(): T $call
+	 * @return T
+	 */
+	public function run(Closure $call): mixed {
+		set_error_handler(function (int $errno, string $errstr): bool {
+			$this->messages[] = $errstr;
+			return true;
+		}, E_WARNING | E_NOTICE);
+		try {
+			return $call();
+		} finally {
+			restore_error_handler();
+		}
+	}
+
+	/** @return list<string> each message once, in the order first raised */
+	public function all(): array {
+		return array_values(array_unique($this->messages));
+	}
+
+	/*
+	 mailparse stopped reading the mail: the parts after the 300th, or below
+	 its nesting depth, attachments included, are not in what it returns
+	*/
+	public function partsCutOff(): bool {
+		foreach ($this->messages as $message) {
+			if (self::stoppedReading($message)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/*
+	 The level to log a message at: a warning when mailparse stopped reading (part
+	 of the mail was not read), info for the rest (a header or body its sender
+	 encoded badly). Never debug: both must reach a log that is kept at INFO.
+	*/
+	public static function level(string $message): string {
+		return self::stoppedReading($message) ? LogLevel::WARNING : LogLevel::INFO;
+	}
+
+	private static function stoppedReading(string $message): bool {
+		return str_ends_with($message, 'MIME message too complex')
+			|| str_ends_with($message, 'MIME message too deeply nested');
+	}
+}

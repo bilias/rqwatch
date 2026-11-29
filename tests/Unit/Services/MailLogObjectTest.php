@@ -42,6 +42,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Tests\Unit\RecordingDatabase;
+use Tests\Unit\Helpers\ParserWarningsTest;
 use Tests\Unit\UnitTestCase;
 
 final class MailLogObjectTest extends UnitTestCase
@@ -174,6 +175,16 @@ final class MailLogObjectTest extends UnitTestCase
 		$this->assertSame([], $this->log->lines);
 	}
 
+	// what the mail parsers warned of, logged with the mail's id and qid (not to PHP's error log)
+	public function testLocalParserWarnings(): void {
+		file_put_contents("{$this->dir}/q/2026-11-26/Q7/Q7", ParserWarningsTest::tooManyParts());
+		$this->assertTrue(self::admin()->getMailObjectLocal(7)->partsCutOff());
+		$this->assertSame([
+			'warning [MailLogService] mail 7 (qid Q7): mail parser: mailparse_msg_parse_file(): MIME message too complex',
+			'warning [MailLogService] mail 7 (qid Q7): mail parser: mailparse_msg_parse(): MIME message too complex',
+		], $this->log->lines);
+	}
+
 	public function testLocalWithoutId(): void {
 		$lf = '[MailLogService_getMailObjectLocal]';
 		$this->assertRefused(fn (): MailObject => self::admin()->getMailObjectLocal(0), 'Error. Contact admin', ["error {$lf} empty mail id", "error '{$lf} empty mail id'"]);
@@ -233,6 +244,13 @@ final class MailLogObjectTest extends UnitTestCase
 		$this->assertMail(self::admin()->getMailObjectViaApi(7, 'mx2'));
 		$this->assertApiCall(['id' => '7', 'remote_user' => 'root@example.org']);
 		$this->assertSame([], $this->log->lines);
+	}
+
+	public function testViaApiParserWarnings(): void {
+		$this->mail = self::row('mx2', '/var/quarantine/2026-11-26/Q7/Q7');
+		$this->reply(ParserWarningsTest::tooManyParts());
+		$this->assertTrue(self::admin()->getMailObjectViaApi(7, 'mx2')->partsCutOff());
+		$this->assertSame(['warning [MailLogService] mail 7 (qid Q7): mail parser: mailparse_msg_parse(): MIME message too complex'], $this->log->lines);
 	}
 
 	/** @return array<string, array{int, string, string}> id, server, the error logged */

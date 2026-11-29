@@ -48,6 +48,7 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Tests\Unit\Helpers\ParserWarningsTest;
 
 final class QuarantineControllerTest extends ControllerTestCase
 {
@@ -330,6 +331,7 @@ final class QuarantineControllerTest extends ControllerTestCase
 		[$response, $request] = $this->post('view');
 		$html = $this->assertTokenPage($response);
 		$this->assertStringContainsString('Please pay the held invoice', $html);
+		$this->assertStringNotContainsString('more parts than can be read here', $html);
 		$this->assertStringContainsString("<div class='detail'>alice@example.org</div>", $html);
 		$this->assertStringContainsString('<button', substr($html, (int) strpos($html, '/notify/release/')));
 		// read in the recipient's scope
@@ -353,6 +355,14 @@ final class QuarantineControllerTest extends ControllerTestCase
 		$entry = (array) reset($handles);
 		$this->assertSame([$update[1][0] ?? null, true], [$entry['hash'] ?? null, $entry['redeemed'] ?? null]);
 		$this->assertSame(['info [QuarantineController] notification link for mail id 7 used from 192.0.2.7'], $this->log->lines);
+	}
+
+	// past mailparse's limits: the page shows what it read and says that parts are missing
+	public function testViewPartsCutOff(): void {
+		file_put_contents("{$this->dir}/Q7/Q7", ParserWarningsTest::tooManyParts());
+		[$response] = $this->post('view');
+		$html = $this->assertTokenPage($response);
+		$this->assertStringContainsString('more parts than can be read here', $html);
 	}
 
 	public function testViewVirus(): void {

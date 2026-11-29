@@ -53,6 +53,7 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Tests\Unit\Helpers\ParserWarningsTest;
 
 final class MailLogControllerTest extends ControllerTestCase
 {
@@ -1557,6 +1558,15 @@ final class MailLogControllerTest extends ControllerTestCase
 		$this->assertStringContainsString("<div class='info'>Server:</div>", $html);
 		// the image opens in the browser
 		$this->assertStringContainsString('Open in Browser', $html);
+		$this->assertStringNotContainsString('more parts than can be read here', $html);
+	}
+
+	// past mailparse's limits: the page shows what it read, says that parts are missing, and logs why
+	public function testShowMailPartsCutOff(): void {
+		file_put_contents("{$this->dir}/Q41/Q41", ParserWarningsTest::tooManyParts());
+		$html = $this->html($this->mails(self::request('/admin/mail/41', self::ADMIN))->showMail(41));
+		$this->assertStringContainsString('more parts than can be read here', $html);
+		$this->assertContains('warning [MailLogService] mail 41 (qid Q41): mail parser: mailparse_msg_parse(): MIME message too complex', $this->log->lines);
 	}
 
 	// its symbols, its virus and, for an admin, the fuzzy actions

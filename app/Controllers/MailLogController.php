@@ -1090,6 +1090,8 @@ final class MailLogController extends ViewController
 		//return new Response($this->twig->render('mail.twig', [
 		$response = new Response($this->twig->render('mail.twig', [
 			'textBody' => $mailobject->getTextBody(),
+			// mailparse stopped reading: parts after its limits are not shown
+			'parts_cut_off' => $mailobject->partsCutOff(),
 			'htmlBody' => $htmlBody,
 			'attached' => $attached,
 			'log' => $mailobject->getMailLog(),
