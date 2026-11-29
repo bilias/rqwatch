@@ -1843,7 +1843,12 @@ final class MailLogService
 			'has_virus'  => $maillog->has_virus,
 			'virus_name' => $ar['virus_found'],
 			'mime_from'  => $maillog->mime_from,
-			'rcpt_to'    => $maillog->mail_recipients,
+			/*
+			 the mail's own To: header, as its pages show it, not its envelope
+			 recipients: those may be BCC, and this service holds all of them
+			 when ReleaseMailApi runs it (no user to narrow them to)
+			*/
+			'mime_to'    => $maillog->mime_to,
 			'action'     => $maillog->action,
 			'signature'  => $signature,
 		);

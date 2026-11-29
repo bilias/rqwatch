@@ -118,6 +118,13 @@ trait Mailpit
 		return is_string($text) ? $text : throw new RuntimeException("message {$id}: no Text");
 	}
 
+	/** The HTML part of a captured message. */
+	protected static function messageHtml(string $id): string {
+		/** @var mixed $html */
+		$html = self::mailpit('/api/v1/message/' . self::pathSegment($id))['HTML'] ?? null;
+		return is_string($html) ? $html : throw new RuntimeException("message {$id}: no HTML");
+	}
+
 	/** The raw bytes of the one message/rfc822 attachment of a captured message. */
 	protected static function attachedMail(string $id): string {
 		$id = self::pathSegment($id);

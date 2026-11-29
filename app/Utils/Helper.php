@@ -51,7 +51,7 @@ use InvalidArgumentException;
  * @phpstan-type NamedSymbol array{name: string, ...}
  * The fields MailLogService passes each mail text: MailLog's columns, plus
  * what that mail adds; the same array feeds the HTML template, hence open
- * @phpstan-type ReleaseMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, rcpt_to: string, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, ...}
+ * @phpstan-type ReleaseMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, mime_to: string|null, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, ...}
  * @phpstan-type NotifyMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, rcpt_to: string, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, detailurl: string, link_one_time: bool, ...}
  * @phpstan-type AdminNotifyMailVars array{created_at: \Carbon\CarbonInterface, mime_from: string|null, rcpt_to: string, subject: string|null, qid: string|null, score: float|null, has_virus: bool, virus_name: string|null, action: string|null, signature: string|null, detailurl: string, server: string, mail_from: string|null, ...}
  */
@@ -877,7 +877,7 @@ final class Helper {
 	/** @param ReleaseMailVars $ar */
 	public static function getReleaseText(array $ar): string {
 		$from = self::oneLine($ar['mime_from']);
-		$to = self::oneLine($ar['rcpt_to']);
+		$to = self::oneLine($ar['mime_to']);
 		$subject = self::oneLine($ar['subject']);
 		$virus = self::oneLine($ar['virus_name']);
 		$ret = "The following mail has been released from quarantine storage

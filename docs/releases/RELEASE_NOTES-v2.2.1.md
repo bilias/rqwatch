@@ -69,6 +69,9 @@ Rqwatch 2.x+ contains updates to the database schema.
   notification, which lets them read and release it. Set `$notification_domains` to your domains there: only
   their addresses are notified. It is empty by default, and every recipient is notified as before
   (see [$notification_domains](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).
+- Distributed mode: the notice mail of a release made on another server listed every envelope recipient of the
+  mail in its `To:` row, to a non-admin too (the others may be BCC). The row is now the message's own `To:` header,
+  as the pages show it. See **Behaviour changes**.
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
   for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
 
@@ -86,6 +89,8 @@ Rqwatch 2.x+ contains updates to the database schema.
 - Users (non-admins) can release a mail to at most 5 alternate recipients at once. Set `$release_alt_max`
   in `config.local.php` for another limit, `null` for none as before
   (see [$release_alt_max](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).
+- The `To:` row of the release notice (the mail a released message is attached to) shows the message's own
+  `To:` header (`MIME To` on the pages), not its envelope recipients.
 - While an admin is logged in as a user (`Login as`), every log line of those requests carries
   `"impersonated_by":"<admin>"` in its context, in the log file and in syslog. Until now only the line of
   the switch itself named the admin, and what was done afterwards read as the user's own.

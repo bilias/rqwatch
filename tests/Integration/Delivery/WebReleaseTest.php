@@ -77,6 +77,22 @@ final class WebReleaseTest extends IntegrationTestCase
 		$this->assertReleased(9104);
 	}
 
+	#[TestDox('Remote mail (mx2) with a recipient alice does not see: the notice has the mail\'s To: header, not that recipient')]
+	public function testRemoteReleaseNoticeWithoutTheOtherRecipient(): void {
+		$other = self::address('bcc');
+		$qid = $this->quarantined(9110, 'mx2', [self::ALICE, $other], ['mime_to' => 'team@example.org']);
+
+		$this->release(9110, ['release' => '1']);
+
+		$mail = $this->assertReleaseDelivered($qid, [self::ALICE], 9110);
+		foreach ([self::messageText($mail['ID']), self::messageHtml($mail['ID'])] as $body) {
+			$this->assertStringContainsString('team@example.org', $body);
+			$this->assertStringNotContainsString($other, $body);
+		}
+		$this->assertSame([], self::mailsFor($other), "mail to {$other}");
+		$this->assertReleased(9110);
+	}
+
 	#[TestDox('Local mail (mx1) to an alternate address only: the alternate receives it, alice does not')]
 	public function testLocalReleaseToAlternateOnly(): void {
 		$qid = $this->quarantined(9108, 'mx1');

@@ -24,7 +24,7 @@ require __DIR__ . '/bootstrap.php';
 $breaks = static fn (string $text): int => (int) preg_match_all('/\r\n|[\r\n\x0B\f]|\xC2\x85|\xE2\x80[\xA8\xA9]/', $text);
 $vars = static fn (string $value): array => [
 	'created_at' => CarbonImmutable::parse('2026-11-28 12:00:00', 'UTC'),
-	'mime_from' => $value, 'rcpt_to' => $value, 'subject' => $value, 'virus_name' => $value, 'mail_from' => $value,
+	'mime_from' => $value, 'mime_to' => $value, 'rcpt_to' => $value, 'subject' => $value, 'virus_name' => $value, 'mail_from' => $value,
 	'qid' => 'Q1', 'score' => 15.5, 'has_virus' => true, 'action' => 'reject', 'signature' => "--\nrqwatch",
 	'detailurl' => 'https://rqwatch.example.org/detail/id/1', 'link_one_time' => true, 'server' => 'mx1',
 ];

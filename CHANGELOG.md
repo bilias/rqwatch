@@ -23,6 +23,9 @@
 - Security: config `$notification_domains`, the domains whose addresses get notifications (empty by default: every
   recipient, as before). Set it where Rspamd also scans outgoing or relayed mail: a notification lets its recipient
   read and release the mail, and the outside recipients of a quarantined outgoing mail get one
+- Security: the `To:` row of the release notice (the mail a released message is attached to) is the message's own
+  `To:` header. It was its envelope recipients: for a mail stored on another server all of them, to a non-admin
+  too (the others may be BCC)
 - Fix: opening a stored mail whose file does not end with a newline added one to the file. A stored mail is
   no longer written to; an empty file is reported as not available
 - Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.

@@ -153,7 +153,7 @@ final class MailLogNotifyTest extends UnitTestCase
 
 	private static function twig(): Environment {
 		return new Environment(new ArrayLoader([
-			'mail/release.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ subject }}|{{ qid }}|{{ message_id }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ mime_from }}|{{ rcpt_to }}|{{ action }}|{{ signature }}",
+			'mail/release.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ subject }}|{{ qid }}|{{ message_id }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ mime_from }}|{{ mime_to }}|{{ rcpt_to }}|{{ action }}|{{ signature }}",
 			'mail/notify.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ subject }}|{{ qid }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ mime_from }}|{{ rcpt_to }}|{{ action }}|{{ detailurl }}|{{ link_one_time ? 'once' : 'reusable' }}|{{ signature }}",
 			'mail/notify_admin.html.twig' => "{{ created_at|date('Y-m-d H:i') }}|{{ server }}|{{ mail_from }}|{{ mime_from }}|{{ rcpt_to }}|{{ subject }}|{{ qid }}|{{ score }}|{{ has_virus ? 'virus' : 'clean' }}|{{ virus_name }}|{{ action }}|{{ detailurl }}|{{ signature }}",
 		]), ['autoescape' => false]);
@@ -179,7 +179,7 @@ final class MailLogNotifyTest extends UnitTestCase
 		$mail->setRawAttributes($attributes + [
 			'id' => 7, 'qid' => 'Q7', 'server' => 'mx1', 'subject' => 'Invoice', 'message_id' => '<m1@example.net>',
 			'score' => 15.5, 'has_virus' => 1, 'virus_name' => 'Eicar', 'mail_from' => 'bounce@example.net', 'mime_from' => 'a@example.net',
-			'action' => 'reject', 'mail_stored' => 1, 'mail_location' => "{$this->dir}/q/Q7/Q7", 'created_at' => '2026-11-26 10:00:00',
+			'mime_to' => 'team@example.org', 'action' => 'reject', 'mail_stored' => 1, 'mail_location' => "{$this->dir}/q/Q7/Q7", 'created_at' => '2026-11-26 10:00:00',
 		], true);
 		$mail->exists = true;
 		$mail->setRelation('recipients', new Collection(array_map(
@@ -222,7 +222,8 @@ final class MailLogNotifyTest extends UnitTestCase
 	public function testRelease(): void {
 		$mail = $this->mail();
 		$this->assertTrue((new MailLogService())->releaseHtmlMail(['alice@example.org, bob@example.org', ' bob@example.org', '', 'carol@example.org '], $mail, self::twig()));
-		$html = '2026-11-26 10:00|Invoice|Q7|<m1@example.net>|15.5|virus|[CLAM_VIRUS: Eicar-Signature]|a@example.net|alice@example.org, bob@example.org|reject|The postmaster';
+		// To: the mail's own To: header; rcpt_to, which this template would print too, is not given: no envelope recipient is listed
+		$html = '2026-11-26 10:00|Invoice|Q7|<m1@example.net>|15.5|virus|[CLAM_VIRUS: Eicar-Signature]|a@example.net|team@example.org||reject|The postmaster';
 		$mails = $this->sentMails();
 		$this->assertCount(1, $mails);
 		[$to, $from, $subject, $text, $sentHtml, $attached] = $mails[0];
@@ -230,8 +231,11 @@ final class MailLogNotifyTest extends UnitTestCase
 			[['alice@example.org', 'bob@example.org', 'carol@example.org'], 'rqwatch@example.org', 'Released', $html, [['Original Message.eml', self::EML]]],
 			[$to, $from, $subject, $sentHtml, $attached]
 		);
-		foreach (['Invoice', 'Q7', 'a@example.net', 'alice@example.org, bob@example.org', '[CLAM_VIRUS: Eicar-Signature]', 'The postmaster'] as $part) {
+		foreach (['Invoice', 'Q7', 'a@example.net', "\nTo: team@example.org\n", '[CLAM_VIRUS: Eicar-Signature]', 'The postmaster'] as $part) {
 			$this->assertStringContainsString($part, $text);
+		}
+		foreach (['alice@example.org', 'bob@example.org', 'carol@example.org'] as $address) {
+			$this->assertStringNotContainsString($address, $text);
 		}
 		$this->assertCount(1, $this->db->changes);
 		[$sql, $bindings] = $this->db->changes[0];

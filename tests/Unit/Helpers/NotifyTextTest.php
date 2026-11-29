@@ -58,6 +58,20 @@ final class NotifyTextTest extends UnitTestCase
 		}
 	}
 
+	// the release notice's To: is the mail's own To: header, never its envelope recipients (they may be BCC)
+	public function testReleaseTextRecipients(): void {
+		$vars = self::vars('x');
+		$vars['mime_to'] = 'Team <team@example.org>';
+		$vars['rcpt_to'] = 'alice@example.org, bob@example.org';
+		$text = Helper::getReleaseText($vars);
+		$this->assertStringContainsString("\nFrom: x\nTo: Team <team@example.org>\nSubject: x\n", $text);
+		$this->assertStringNotContainsString('alice@example.org', $text);
+		$this->assertStringNotContainsString('bob@example.org', $text);
+		// a mail without a To: header
+		$vars['mime_to'] = null;
+		$this->assertStringContainsString("\nFrom: x\nTo: \nSubject: x\n", Helper::getReleaseText($vars));
+	}
+
 	public function testInvalidUtf8LosesItsControls(): void {
 		$text = Helper::getNotifyText(self::vars("Inv\xFFoice\n" . self::FAKE));
 		$this->assertStringContainsString("\nSubject: Inv\xFFoice " . self::FAKE . "\n", $text);
@@ -95,7 +109,7 @@ final class NotifyTextTest extends UnitTestCase
 
 	/**
 	 * every value the mail supplies set to $value; one-time link, virus found
-	 * @return array{created_at: Carbon, mime_from: string|null, rcpt_to: string, subject: string|null, qid: string,
+	 * @return array{created_at: Carbon, mime_from: string|null, mime_to: string|null, rcpt_to: string, subject: string|null, qid: string,
 	 *   score: float, has_virus: bool, virus_name: string, action: string, signature: string, detailurl: string,
 	 *   link_one_time: bool, server: string, mail_from: string}
 	 */
@@ -103,6 +117,7 @@ final class NotifyTextTest extends UnitTestCase
 		return [
 			'created_at' => Carbon::parse('2026-11-13 10:00:00'),
 			'mime_from' => $value,
+			'mime_to' => $value,
 			'rcpt_to' => $value,
 			'subject' => $value,
 			'qid' => 'ABC123',

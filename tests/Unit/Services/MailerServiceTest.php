@@ -267,13 +267,15 @@ final class MailerServiceTest extends UnitTestCase
 			context: [
 				'created_at' => '2026-11-26 10:00:00', 'subject' => 'Invoice', 'qid' => 'Q7', 'message_id' => '<m1@example.net>',
 				'score' => 15.5, 'has_virus' => false, 'virus_name' => null, 'mime_from' => 'a@example.net',
-				'rcpt_to' => 'alice@example.org', 'action' => 'reject', 'signature' => 'The postmaster',
+				'mime_to' => 'team@example.org', 'rcpt_to' => 'bob@example.org', 'action' => 'reject', 'signature' => 'The postmaster',
 			],
 		));
 		$html = (string) $this->email()->getHtmlBody();
-		foreach (['Rqwatch', 'released from quarantine', 'a@example.net', "'Invoice'", 'Q7', '&lt;m1@example.net&gt;', '15.5', 'The postmaster'] as $part) {
+		foreach (['Rqwatch', 'released from quarantine', 'a@example.net', '>team@example.org<', "'Invoice'", 'Q7', '&lt;m1@example.net&gt;', '15.5', 'The postmaster'] as $part) {
 			$this->assertStringContainsString($part, $html);
 		}
+		// To: is the mail's To: header; an envelope recipient is not listed, even one the template is given
+		$this->assertStringNotContainsString('bob@example.org', $html);
 		$this->assertSame([], $this->log->lines);
 	}
 
