@@ -2,6 +2,15 @@
 
 ## Master Dev Branch
 
+### 2026-11-29
+- Security: pages are sent with `Cache-Control: no-store`: the browser keeps no copy of a page with mail data
+  (its disk cache, or Back after a logout)
+- Security: an idle timeout removes the whole login from the session (admin flag, email, aliases), not only the username
+- Security: a PHP error is logged and never shown in a page or an API answer, whatever php.ini says;
+  INSTALL's PHP-FPM pool sets `display_errors` off as well
+- contrib/cron: the cron jobs run as the `rqwatch` user instead of root. On an existing install change the user
+  in `/etc/cron.d/rqwatch` and run the `chown` of CONFIGURE's Cron jobs section, once
+
 ### 2026-11-28
 - Security: an attachment is downloaded with the mail's Content-Type only when it is a plain type/subtype, else as application/octet-stream
 - Fix: sessions are saved before the response is sent; with Redis sessions the next request could arrive before the login was stored

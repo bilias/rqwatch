@@ -29,6 +29,15 @@ Rqwatch 2.x+ contains updates to the database schema.
   `https://rqwatch:443` are the same. If users browse Rqwatch on another port, list that
   origin too, including `WEB_HOST`'s own (e.g. `https://rqwatch.example.com:8443`).
 - Follow the [Rqwatch Upgrade Guide](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE.md) to get the latest code
+- **Recommended**: run the cron jobs as the `rqwatch` user instead of root. Change the user in
+  `/etc/cron.d/rqwatch` (as in `contrib/cron`) and give the files root may have created back to
+  `rqwatch`, once:
+  ```
+  chown -R rqwatch:rqwatch /var/www/html/rqwatch/logs /var/www/html/rqwatch/tmp /var/www/html/rqwatch/web/maps
+  ```
+  See [Cron jobs](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md#cron-jobs).
+- Optional: add `php_admin_flag[display_errors] = off` to the PHP-FPM pool, as in
+  [INSTALL](https://github.com/bilias/rqwatch/blob/master/docs/INSTALL.md). It covers a PHP error before Rqwatch runs.
 
 # Security
 - Secrets that were published in `.env-example` or `contrib/` (the `CHANGE_ME_` placeholders,
@@ -39,6 +48,12 @@ Rqwatch 2.x+ contains updates to the database schema.
   the callback and logout URLs sent to the IdP (which still had to accept them). Origins must
   now match in scheme, host and port, and the URLs are built on the `.env` origin, not on the request's.
 - Attachments: a download carries the mail's Content-Type only when it is a plain type/subtype, else `application/octet-stream`.
+- Pages are sent with `Cache-Control: no-store`. Before, the default `no-cache, private` let the browser
+  keep a page with mail data on disk and show it again with Back after a logout.
+- An idle timeout removed only the username from the session; the admin flag, email and aliases of that
+  login stayed until the next one. Nothing read them without the username; they now go with it.
+- A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
+  for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
 
 # Behaviour changes
 - Rqwatch does not start while a secret it reads is a published one. See **Upgrade**.
@@ -47,6 +62,7 @@ Rqwatch 2.x+ contains updates to the database schema.
 - `WEB_HOST` and `WEB_HOST_NOTIFICATIONS` are trusted with `WEB_SCHEME` and its default port only.
 - LDAP: .env LDAP_TIMEOUT (5 seconds by default)
 - `cron:updatemapfiles` exits with failure when a map file could not be written, `cron:cleanupdb` when it refuses an unsafe `DATABASE_DAYS`.
+- `contrib/cron` runs the cron jobs as `rqwatch` instead of root. See **Upgrade**.
 
 # Bug fixes
 - OpenID Connect logout did not sign out at the provider (broken in v2.2.0)
