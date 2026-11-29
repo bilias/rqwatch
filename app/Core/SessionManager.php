@@ -172,10 +172,14 @@ final class SessionManager
 		}
 	}
 
-	// clears username and flashbag from session
+	// clears the login and the flashbag from session
 	public static function destroy(): void {
 		if (self::$session) {
-			self::$session->remove('username');
+			// username is what every check reads; who the user was and what they could
+			// see goes with it, so nothing is left for code that would read another key
+			foreach (['username', 'is_admin', 'email', 'user_aliases', 'user_id', 'session_version'] as $key) {
+				self::$session->remove($key);
+			}
 			self::$session->getFlashBag()->clear();
 			// anything that was stored in the session is removed
 			// we removed this because it breaks CSRF in login form

@@ -542,8 +542,8 @@ final class LoginController extends ViewController
 		// new id and deletes the old server-side record.
 		$this->session->migrate(true);
 
-		// a timed-out session keeps its data (SessionManager::destroy() only drops
-		// username, so the login form's CSRF token survives); drop what a previous
+		// a timed-out session keeps its other data (SessionManager::destroy() drops only
+		// the login, so the login form's CSRF token survives); drop what a previous
 		// user left behind. user_aliases goes first so a failure in getMailAliases()
 		// cannot leave the new user with the old aliases; login_redirect is still
 		// read by the callers.

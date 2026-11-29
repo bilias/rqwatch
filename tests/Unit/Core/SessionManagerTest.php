@@ -103,6 +103,18 @@ final class SessionManagerTest extends UnitTestCase
 		$this->assertSame(['error' => ['Session expired']], $session->getFlashBag()->peekAll());
 	}
 
+	// the whole login goes, not only username; the rest stays (the login form's CSRF token, the provider to log out at)
+	public function testExpiredSessionLosesTheLogin(): void {
+		$session = self::stored(120, 60);
+		$kept = ['_csrf/login' => 'token', 'auth_provider' => 'OIDC', 'openidc_id_token' => 'jwt', 'filters' => ['a' => 'b'], 'notify_tokens' => ['h' => 1]];
+		$login = ['is_admin' => true, 'email' => 'alice@example.org', 'user_aliases' => ['a@example.org'], 'user_id' => 7, 'session_version' => 3];
+		foreach ($kept + $login as $key => $value) {
+			$session->set($key, $value);
+		}
+		SessionManager::getSession();
+		$this->assertSame($kept, $session->all());
+	}
+
 	// written and closed before the response is sent, with what the request put in it
 	public function testSave(): void {
 		$session = self::stored(10, 60);
