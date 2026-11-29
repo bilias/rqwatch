@@ -313,6 +313,30 @@ final class MailObjectTest extends UnitTestCase
 		$this->assertSame(['mailparse_msg_parse(): MIME message too complex', IntegerParameters::notice(1)], $object->getParserWarnings());
 	}
 
+	// a mail the parser refuses (too many Content-Type headers to read) is an error, from text and from a file
+	public function testRefusedMail(): void {
+		$mail = str_repeat("\"Content-Type\n", IntegerParameters::LIMIT + 1);
+		try {
+			self::object()->setText($mail);
+			$this->fail('no exception');
+		} catch (ParserException $e) {
+			$this->assertStringStartsWith('Too many Content-Type/Content-Disposition headers and parameters', $e->getMessage());
+		}
+
+		$file = sys_get_temp_dir() . '/rqwatch-mo-' . bin2hex(random_bytes(4));
+		file_put_contents($file, $mail);
+		$object = self::object();
+		try {
+			$object->setPath($file);
+			$this->fail('no exception');
+		} catch (ParserException $e) {
+			$this->assertStringStartsWith('Too many Content-Type/Content-Disposition headers and parameters', $e->getMessage());
+		} finally {
+			unlink($file);
+		}
+		$this->assertSame([], $object->getParserWarnings());
+	}
+
 	public function testOneAttachment(): void {
 		$object = self::object();
 		$object->setText("From: a@example.net\r\nSubject: x\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"M\"\r\n\r\n"

@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+use PhpMimeMailParser\Exception as ParserException;
 use PhpMimeMailParser\Parser;
 
 use Illuminate\Database\QueryException;
@@ -183,6 +184,24 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 			"[{$this->logPrefix}] metadata field '{$key}' is " . get_debug_type($value) . ", not text; ignoring it"
 		);
 		return null;
+	}
+
+	/*
+	 The mail, parsed; null when the parser refuses it (MailParser: more
+	 Content-Type and Content-Disposition headers than it reads; the vendor: a
+	 text PHP takes for empty, "0"). Such a mail is imported as one without
+	 headers, and stored if it is to be: said in $warnings, for the log.
+	*/
+	private static function parsed(string $rawEmail, ParserWarnings $warnings): ?MailParser {
+		$parser = new MailParser();
+		try {
+			$warnings->run(fn () => $parser->setText($rawEmail));
+		} catch (ParserException $e) {
+			$warnings->refused($e->getMessage());
+			return null;
+		}
+
+		return $parser;
 	}
 
 	/**
@@ -366,10 +385,8 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 
 		// the parsers warn on a malformed mail and go on: logged below, with the qid
 		$parserWarnings = new ParserWarnings();
-		if ($rawEmail !== '') {
-			$parser = new MailParser();
-			$parserWarnings->run(fn () => $parser->setText($rawEmail));
-
+		$parser = $rawEmail !== '' ? self::parsed($rawEmail, $parserWarnings) : null;
+		if ($parser !== null) {
 			// parameter names mailparse would misread, which the parser kept from it
 			$hidden = $parser->hiddenParameters();
 			if ($hidden > 0) {

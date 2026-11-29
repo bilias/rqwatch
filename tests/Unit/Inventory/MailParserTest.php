@@ -22,6 +22,7 @@
 namespace Tests\Unit\Inventory;
 
 use App\Inventory\MailParser;
+use App\Utils\IntegerParameters;
 use LogicException;
 use PhpMimeMailParser\Exception as ParserException;
 use Tests\Unit\UnitTestCase;
@@ -255,6 +256,31 @@ final class MailParserTest extends UnitTestCase
 		}
 		$this->assertCount(1, $warnings);
 		$this->assertStringStartsWith('mailparse_msg_parse_file(', implode("\n", $warnings));
+	}
+
+	// more Content-Type/Content-Disposition headers than the guard reads of a mail (a line each, without a token)
+	private static function tooManyHeaders(): string {
+		return "Subject: s\n" . str_repeat("\"Content-Type\n", IntegerParameters::LIMIT + 1) . "\nbody\n";
+	}
+
+	// such a mail is refused: as text
+	public function testTooManyHeaders(): void {
+		$this->expectException(ParserException::class);
+		$this->expectExceptionMessage('Too many Content-Type/Content-Disposition headers and parameters');
+		(new MailParser())->setText(self::tooManyHeaders());
+	}
+
+	// and from its file
+	public function testTooManyHeadersInAFile(): void {
+		$file = self::file(self::tooManyHeaders());
+		try {
+			(new MailParser())->setPath($file);
+			$this->fail('no exception');
+		} catch (ParserException $e) {
+			$this->assertStringStartsWith('Too many Content-Type/Content-Disposition headers and parameters', $e->getMessage());
+		} finally {
+			unlink($file);
+		}
 	}
 
 	// a stream would go to mailparse as it is

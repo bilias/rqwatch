@@ -17,6 +17,9 @@
   mail was opened, and when. The relays are shown as written; the client's address (`Received from`) is still resolved
 - Security: a user can release a mail to at most 5 alternate recipients at once (it was any number, all in one
   `To:` from `MAILER_FROM`). config `$release_alt_max`; admins have no limit
+- Security: a mail with more `Content-Type`/`Content-Disposition` headers than a mail has (over 200,000 of them,
+  their lines and parameters together) is not parsed: it kept a request busy for seconds. It is imported without
+  its headers (logged as a warning, with the qid), stored as usual, and its page says it is not available
 - Fix: opening a stored mail whose file does not end with a newline added one to the file. A stored mail is
   no longer written to; an empty file is reported as not available
 - Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.

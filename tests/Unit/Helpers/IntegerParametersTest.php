@@ -13,12 +13,14 @@
  character of each Content-Type or Content-Disposition parameter name that is
  a whole number is x, and nothing else differs. The names are found where
  mailparse finds them (its tokenizer and parameter reader, in every form
- these take), and a mail without any is given back as it is.
+ these take), and a mail without any is given back as it is. A mail with
+ more of these headers, their lines and tokens than LIMIT is refused.
 */
 
 namespace Tests\Unit\Helpers;
 
 use App\Utils\IntegerParameters;
+use PhpMimeMailParser\Exception as ParserException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Unit\UnitTestCase;
 
@@ -198,6 +200,52 @@ final class IntegerParametersTest extends UnitTestCase
 		$mail = str_repeat("Content-Type: a/b; 1=x\nSubject: 2=y\n", 5000);
 		$this->assertSame(str_repeat("Content-Type: a/b; x=x\nSubject: 2=y\n", 5000), IntegerParameters::hidden($mail, $count));
 		$this->assertSame(5000, $count);
+	}
+
+	// a header of 6 tokens, 49,998 parameters of 4, 1 more token: with the header itself, LIMIT
+	private static function atTheLimit(): string {
+		return 'Content-Type: a/b;' . str_repeat(' p=v;', 49997) . " 1=v;;\n";
+	}
+
+	// what is read of the headers is counted: up to LIMIT a mail is read, and the last name is still found
+	public function testAtTheLimit(): void {
+		$mail = self::atTheLimit();
+		$count = null;
+		$this->assertSame(str_replace(' 1=v', ' x=v', $mail), IntegerParameters::hidden($mail, $count));
+		$this->assertSame(1, $count);
+	}
+
+	/** @return array<string, array{string}> mails with one more than LIMIT to read */
+	public static function pastTheLimit(): array {
+		return [
+			'one more token' => [substr(self::atTheLimit(), 0, -1) . ";\n"],
+			'one more folded line' => [self::atTheLimit() . " \n"],
+			'one more header, without a token' => [self::atTheLimit() . "\"Content-Type\n"],
+			'headers alone, each a line without a token' => [str_repeat("\"Content-Type\n", 200001)],
+			// the header, 100,001 lines back to its first, 99,998 on, and its one token read
+			'folded lines before the header name, and after' => ["Subject: s\n" . str_repeat(" x\n", 100000) . " Content-Type\n" . str_repeat(" x\n", 99998)],
+		];
+	}
+
+	// one more and the mail is refused: it would keep a request busy for seconds
+	#[DataProvider('pastTheLimit')]
+	public function testPastTheLimit(string $mail): void {
+		$this->expectException(ParserException::class);
+		$this->expectExceptionMessage('Too many Content-Type/Content-Disposition headers and parameters: more than 200000 headers, lines and tokens');
+		IntegerParameters::hidden($mail);
+	}
+
+	/** @return array<string, array{string}> the same mails with one less: LIMIT to read */
+	public static function justUnderTheLimit(): array {
+		return [
+			'headers alone, each a line without a token' => [str_repeat("\"Content-Type\n", 200000)],
+			'folded lines before the header name, and after' => ["Subject: s\n" . str_repeat(" x\n", 100000) . " Content-Type\n" . str_repeat(" x\n", 99997)],
+		];
+	}
+
+	#[DataProvider('justUnderTheLimit')]
+	public function testJustUnderTheLimit(string $mail): void {
+		$this->assertSame($mail, IntegerParameters::hidden($mail));
 	}
 
 	public function testNotice(): void {

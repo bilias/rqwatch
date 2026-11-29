@@ -62,6 +62,9 @@ Rqwatch 2.x+ contains updates to the database schema.
   as Rspamd recorded it (`Received from`), is still resolved. See **Behaviour changes**.
 - A user could release one of their quarantined mails to any number of alternate recipients, all in one `To:`
   from `MAILER_FROM`. The limit is 5 now (`$release_alt_max`); admins have none. See **Behaviour changes**.
+- A mail made of very many `Content-Type`/`Content-Disposition` headers (over 200,000 of them, their lines
+  and parameters together) could keep a request busy for seconds. Such a mail is not parsed: it is imported
+  without its headers (logged as a warning, with the qid), stored as usual, and shown as not available.
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
   for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
 

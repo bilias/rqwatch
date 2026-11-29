@@ -126,6 +126,17 @@ final class ParserWarningsTest extends UnitTestCase
 		$this->assertSame('info', ParserWarnings::level(IntegerParameters::MISREAD . ' or not'));
 	}
 
+	// a mail the parser refused: kept with the rest, and logged as a warning
+	public function testRefused(): void {
+		$warnings = new ParserWarnings();
+		$warnings->refused('too long');
+		$this->assertSame(['mail refused: too long'], $warnings->all());
+		$this->assertSame('warning', ParserWarnings::level('mail refused: too long'));
+		$this->assertFalse($warnings->partsCutOff());
+		// only at the start of the message
+		$this->assertSame('info', ParserWarnings::level('the mail refused: too long'));
+	}
+
 	// the handler before it gets what is raised after, also when the call threw
 	public function testHandlerRestored(): void {
 		/** @var ArrayObject<int, string> $seen */

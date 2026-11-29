@@ -30,7 +30,7 @@
 		"Catch_": {
 			"ignore": [
 				// QueryException extends PDOException: catching PDOException alone catches both
-				"App\\Api\\MetadataImporterMultipartApi::save::130"
+				"App\\Api\\MetadataImporterMultipartApi::save::131"
 			]
 		},
 		"ArrayItemRemoval": {
@@ -155,8 +155,8 @@
 				// route parameter and default names are never digits: the key is already a string
 				"App\\Core\\Routing\\Router::dispatch::79",
 				// a form field is text, and an upload PHP stored is readable
-				"App\\Api\\MetadataImporterMultipartApi::handle::229",
-				"App\\Api\\MetadataImporterMultipartApi::handle::262",
+				"App\\Api\\MetadataImporterMultipartApi::handle::248",
+				"App\\Api\\MetadataImporterMultipartApi::handle::281",
 				// an int . 'B' is the same string
 				"App\\Utils\\Helper::formatSizeUnits::506",
 				// with partial output json_encode() returns text; false would concatenate as '' anyway
@@ -321,8 +321,8 @@
 				"App\\Services\\MapService::delMapEntry::1358",
 				"App\\Services\\MapService::toggleMapEntry::1470",
 				// with a row id the reply is 'saved': spooled is read only without one
-				"App\\Api\\MetadataImporterMultipartApi::save::129",
-				"App\\Api\\MetadataImporterMultipartApi::save::146",
+				"App\\Api\\MetadataImporterMultipartApi::save::130",
+				"App\\Api\\MetadataImporterMultipartApi::save::147",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
 				"App\\Services\\MapService::addMapCombinedEntry::957",
 				"App\\Services\\MapService::addMapCustomEntry::1116",
@@ -483,7 +483,7 @@
 				// a required migration pending ends the boot (exit): Integration's BootTest
 				"App\\Core\\Kernel::verifyRequiredMigrations::264",
 				// a new Response is 200
-				"App\\Api\\MetadataImporterMultipartApi::handle::593",
+				"App\\Api\\MetadataImporterMultipartApi::handle::610",
 				// with the API on it does nothing; off, it answers and exits (Integration's ApiAccessTest)
 				"App\\Api\\RqwatchApi::__construct::47"
 			]
@@ -519,7 +519,7 @@
 				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::484",
 				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::490",
 				// the parser gives header values without a trailing line feed
-				"App\\Api\\MetadataImporterMultipartApi::handle::404",
+				"App\\Api\\MetadataImporterMultipartApi::handle::421",
 				// the Y-m-d round trip refuses a trailing line feed
 				"App\\Utils\\Helper::check_date::651",
 				// the D flag: mailparse drops a trailing line feed; the line's u flag mutant
@@ -888,7 +888,7 @@
 		"FunctionCallRemoval": {
 			"ignore": [
 				// UTF-8 is PHP's internal encoding by default already
-				"App\\Api\\MetadataImporterMultipartApi::handle::271",
+				"App\\Api\\MetadataImporterMultipartApi::handle::290",
 				// the handle closes when the method returns
 				"App\\Console\\CronUpdateMapFiles::mapFileNeedsUpdate::67",
 				// a diagnostic needs a server's reply: without one it stays the '' it starts as

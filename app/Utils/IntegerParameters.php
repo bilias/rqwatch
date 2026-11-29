@@ -10,10 +10,21 @@
 
 namespace App\Utils;
 
+use PhpMimeMailParser\Exception as ParserException;
+
 final class IntegerParameters
 {
 	// how notice() ends: ParserWarnings knows the line by it
 	public const string MISREAD = 'hidden from mailparse, which misreads them';
+
+	/*
+	 What hidden() reads of a mail before it refuses it: its Content-Type and
+	 Content-Disposition headers, their folded lines and their tokens, counted
+	 together. A mail of 300 parts stays under 10,000; a mail made of such
+	 headers alone would keep a request busy for seconds (about 10 s for
+	 30 MB), and is no mail to read.
+	*/
+	public const int LIMIT = 200000;
 
 	// skipped between tokens
 	private const string SPACE = " \t\r\n";
@@ -30,10 +41,12 @@ final class IntegerParameters
 
 	/**
 	 * @param-out int $count the names changed
+	 * @throws ParserException a mail with more of these headers, lines and tokens than LIMIT
 	 */
 	public static function hidden(string $mail, ?int &$count = null): string {
 		$count = 0;
 		$length = strlen($mail);
+		$read = 0;
 
 		// from one header to the next: where the last one looked at ends
 		$done = 0;
@@ -44,10 +57,12 @@ final class IntegerParameters
 			// the header's lines: back to the one that does not start with a space or tab, on over those that do
 			$start = self::lineStart($mail, $at);
 			while ($start !== 0 && self::folded($mail[$start])) {
+				self::count($read);
 				$start = self::lineStart($mail, $start - 1);
 			}
 			$done = self::lineEnd($mail, $at, $length);
 			while ($done < $length && self::folded($mail[$done])) {
+				self::count($read);
 				$done = self::lineEnd($mail, $done, $length);
 			}
 
@@ -60,7 +75,8 @@ final class IntegerParameters
 				$start = self::lineEnd($mail, $start, $length);
 			}
 
-			foreach (self::names(substr($mail, $start, $done - $start)) as $offset) {
+			self::count($read);
+			foreach (self::names(substr($mail, $start, $done - $start), $read) as $offset) {
 				$mail[$start + $offset] = 'x';
 				$count++;
 			}
@@ -72,6 +88,13 @@ final class IntegerParameters
 	// what a log says of a mail that held some
 	public static function notice(int $count): string {
 		return "{$count} Content-Type/Content-Disposition parameter(s) named with a number " . self::MISREAD;
+	}
+
+	// one more header, folded line or token read
+	private static function count(int &$read): void {
+		if (++$read > self::LIMIT) {
+			throw new ParserException('Too many Content-Type/Content-Disposition headers and parameters: more than ' . self::LIMIT . ' headers, lines and tokens');
+		}
 	}
 
 	private static function folded(string $character): bool {
@@ -97,9 +120,10 @@ final class IntegerParameters
 	 * Where, in a Content-Type or Content-Disposition header (its lines as
 	 * they are in the mail), the names that are whole numbers start; nothing
 	 * for another header, or for what mailparse takes for none
+	 * @param int $read what was read of the mail so far, counted on
 	 * @return \Generator<int, int>
 	 */
-	private static function names(string $header): \Generator {
+	private static function names(string $header, int &$read): \Generator {
 		// mailparse reads a header as a C string
 		$nul = strpos($header, "\0");
 		if ($nul !== false) {
@@ -109,6 +133,7 @@ final class IntegerParameters
 		$expect = self::KEY;
 		$numbered = null;
 		foreach (self::tokens($header) as $at => [$kind, $text]) {
+			self::count($read);
 			if ($expect === self::KEY) {
 				// the header's name: a word, and one of the two
 				$key = $kind === '' ? strtolower($text) : '';

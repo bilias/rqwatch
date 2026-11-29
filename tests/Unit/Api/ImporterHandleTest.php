@@ -182,6 +182,35 @@ final class ImporterHandleTest extends ApiTestCase
 		$this->assertSame(1, $this->logged('/mail parser/'));
 	}
 
+	/** @return array<string, array{string, string}> a mail the parser refuses, why */
+	public static function refusedMails(): array {
+		return [
+			'more Content-Type headers than are read of a mail' => [
+				"Subject: Invoice\r\n" . str_repeat("\"Content-Type\r\n", IntegerParameters::LIMIT + 1) . "\r\nbody\r\n",
+				'Too many Content-Type/Content-Disposition headers and parameters: more than 200000 headers, lines and tokens',
+			],
+			'a text PHP takes for empty' => ['0', 'You must not call MimeMailParser::setText with an empty string parameter'],
+		];
+	}
+
+	// a mail the parser refuses is imported without its headers, and stored: its record is not lost
+	#[DataProvider('refusedMails')]
+	public function testRefusedMail(string $mail, string $why): void {
+		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 20, 'action' => 'reject', 'subject' => 'rspamd subject'], $mail));
+		$data = $this->record();
+		$this->assertSame(['rspamd subject', null, '', 1], [$data['subject'], $data['mime_from'], $data['headers'], $data['mail_stored']]);
+		$this->assertIsString($data['mail_location']);
+		$this->assertSame($mail, file_get_contents($data['mail_location']));
+		$this->assertContains("warning QID1: mail parser: mail refused: {$why}", $this->log->lines);
+		$this->assertSame(1, $this->logged('/mail parser/'));
+	}
+
+	// no mail: nothing is given to the parser, so nothing of it in the log
+	public function testNoMailNothingOfTheParserLogged(): void {
+		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 1, 'action' => 'no action'], null));
+		$this->assertSame(0, $this->logged('/mail parser/'));
+	}
+
 	// a mail without any: nothing of the parser in the log
 	public function testNothingOfTheParserLogged(): void {
 		$this->assertAnswer(200, 'Message spooled', $this->import(['qid' => 'QID1', 'score' => 1, 'action' => 'no action']));

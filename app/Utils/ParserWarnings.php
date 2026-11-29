@@ -25,6 +25,9 @@ use Psr\Log\LogLevel;
 */
 final class ParserWarnings
 {
+	// how the message of a mail the parser refused starts
+	private const string REFUSED = 'mail refused: ';
+
 	/** @var list<string> */
 	private array $messages = [];
 
@@ -50,6 +53,11 @@ final class ParserWarnings
 		$this->messages[] = $message;
 	}
 
+	// the parser refused the mail: nothing was read of it
+	public function refused(string $why): void {
+		$this->messages[] = self::REFUSED . $why;
+	}
+
 	/** @return list<string> each message once, in the order first raised */
 	public function all(): array {
 		return array_values(array_unique($this->messages));
@@ -70,12 +78,14 @@ final class ParserWarnings
 
 	/*
 	 The level to log a message at: a warning when mailparse stopped reading (part
-	 of the mail was not read) or was kept from misreading a parameter (no
-	 mailer names one with a number), info for the rest (a header or body its
-	 sender encoded badly). Never debug: all must reach a log that is kept at INFO.
+	 of the mail was not read), was kept from misreading a parameter (no mailer
+	 names one with a number) or the mail was refused, info for the rest (a
+	 header or body its sender encoded badly). Never debug: all must reach a
+	 log that is kept at INFO.
 	*/
 	public static function level(string $message): string {
-		return self::stoppedReading($message) || str_ends_with($message, IntegerParameters::MISREAD) ? LogLevel::WARNING : LogLevel::INFO;
+		return self::stoppedReading($message) || str_ends_with($message, IntegerParameters::MISREAD) || str_starts_with($message, self::REFUSED)
+			? LogLevel::WARNING : LogLevel::INFO;
 	}
 
 	private static function stoppedReading(string $message): bool {
