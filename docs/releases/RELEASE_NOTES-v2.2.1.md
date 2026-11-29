@@ -52,6 +52,9 @@ Rqwatch 2.x+ contains updates to the database schema.
   keep a page with mail data on disk and show it again with Back after a logout.
 - An idle timeout removed only the username from the session; the admin flag, email and aliases of that
   login stayed until the next one. Nothing read them without the username; they now go with it.
+- A mail's Rspamd symbols showed their options to every user. An option can name other recipients of the
+  mail, BCC ones too: `FORGED_RECIPIENTS` lists each envelope recipient that is not in To or Cc. Users now
+  see the symbols' names and scores only, and can no longer search the symbols. See **Behaviour changes**.
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
   for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
 
@@ -63,6 +66,10 @@ Rqwatch 2.x+ contains updates to the database schema.
 - LDAP: .env LDAP_TIMEOUT (5 seconds by default)
 - `cron:updatemapfiles` exits with failure when a map file could not be written, `cron:cleanupdb` when it refuses an unsafe `DATABASE_DAYS`.
 - `contrib/cron` runs the cron jobs as `rqwatch` instead of root. See **Upgrade**.
+- Users (non-admins) see a mail's Rspamd symbols without their options, and have no `Rspamd symbols` search
+  filter. Set `$show_user_rspamd_symbols = 'all';` in `config.local.php` for the old behaviour, `'none'` to hide
+  the symbols from users altogether
+  (see [$show_user_rspamd_symbols](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).
 
 # Bug fixes
 - OpenID Connect logout did not sign out at the provider (broken in v2.2.0)
