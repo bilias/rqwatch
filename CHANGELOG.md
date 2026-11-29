@@ -7,14 +7,14 @@
 - Security: an idle timeout removes the whole login from the session
 - Security: a PHP error is logged and never shown in a page or an API answer
 - Security: users (non-admins) see a mail's Rspamd symbols by name and score only,
-  without their options, and no longer have the `Rspamd symbols`
+  without their options, and no longer have the `Rspamd symbols` search filter
 - Security: an attachment could be listed and saved under another file name
 - Security: the detail page no longer looks up (DNS) the names and addresses of a mail's `Received:` lines.
 - Security: a user can release a mail to at most 5 alternate recipients at once
 - Security: a mail with more `Content-Type`/`Content-Disposition` headers than a mail has
   (over 200,000 of them, their lines and parameters together) is not parsed
 - Security: config `$notification_domains`, the domains whose addresses get notifications
-- Security: the `To:` row of the release mail the message's own `To:` header
+- Security: the `To:` row of the release mail is the message's own `To:` header
 - Security: a mail released to several addresses is sent to each in a mail of its own
 - Notifications: the `To:` row is the message's own `To:` header
 - Fix: opening a stored mail whose file does not end with a newline added one to the file
@@ -22,7 +22,7 @@
 - Login as: while an admin is logged in as a user, every log line of those requests names the admin too
 - contrib/cron: the cron jobs run as the `rqwatch` user instead of root
 - Fix: a mail stored on the local server with more parts than the mail parser reads
-  (over 300, or nested too deep) could not be opened;
+  (over 300, or nested too deep) could not be opened
 - Mail parser warnings are logged with the mail's qid
 
 ### 2026-11-28
