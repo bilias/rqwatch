@@ -578,7 +578,7 @@
 				"App\\Services\\MapHitService::symbolIds::882",
 				// distinct() is all the lookup leaves on the query (pluck() puts the columns back), and a DELETE has no DISTINCT
 				"App\\Services\\MailAliasService::aliasDel::112",
-				"App\\Services\\UserService::reassignMapEntries::347",
+				"App\\Services\\UserService::reassignMapEntries::375",
 				// get() leaves the query as it was: the columns put back, no scopes to apply
 				"App\\Services\\FuzzyService::purgeExpired::194"
 			]
@@ -608,8 +608,8 @@
 				// an empty pattern ('' or '0') leaves no line either: false all the same, logged once
 				"App\\Services\\MapService::addMapCustomEntry::1065",
 				// LoginThrottle's listBlocked() and listCounters() give [] for no cache, clearIp() false
-				"App\\Services\\UserService::getLoginThrottles::414",
-				"App\\Services\\UserService::clearLoginThrottle::435",
+				"App\\Services\\UserService::getLoginThrottles::442",
+				"App\\Services\\UserService::clearLoginThrottle::463",
 				// no map config has an empty model: the loop returns [] too
 				"App\\Inventory\\MapInventory::getMapsByModel::432",
 				// past either, no row is left to insert, and an empty insert() runs no query
@@ -832,7 +832,7 @@
 				// array_fill_keys(), whereIn() and the loop read the ids only
 				"App\\Services\\MapHitService::entryHits::510",
 				// whereIn() and whereNotIn() bind the values in order, whatever their keys
-				"App\\Services\\UserService::reassignMapEntries::332",
+				"App\\Services\\UserService::reassignMapEntries::360",
 				"App\\Services\\MapHitService::unmappedHits::662",
 				"App\\Services\\MapHitService::existingSymbolIds::862",
 				// deleteHashes() sends the hashes as a list; implode() and the [] check ignore the keys
@@ -922,7 +922,7 @@
 		},
 		"CastBool": {
 			// the user was found, so delete() gives true
-			"ignore": ["App\\Services\\UserService::userDel::396"]
+			"ignore": ["App\\Services\\UserService::userDel::424"]
 		},
 		"ArrayOneItem": {
 			// with no ids the result is empty

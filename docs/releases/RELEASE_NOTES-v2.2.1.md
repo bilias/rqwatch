@@ -65,6 +65,10 @@ Rqwatch 2.x+ contains updates to the database schema.
 - A mail made of very many `Content-Type`/`Content-Disposition` headers (over 200,000 of them, their lines
   and parameters together) could keep a request busy for seconds. Such a mail is not parsed: it is imported
   without its headers (logged as a warning, with the qid), stored as usual, and shown as not available.
+- Where Rspamd also scans outgoing or relayed mail, the outside recipients of a quarantined mail get a
+  notification, which lets them read and release it. Set `$notification_domains` to your domains there: only
+  their addresses are notified. It is empty by default, and every recipient is notified as before
+  (see [$notification_domains](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
   for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
 

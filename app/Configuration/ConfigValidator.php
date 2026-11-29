@@ -51,7 +51,7 @@ final class ConfigValidator
 		'dns_resolv_redis_fail_cache_ttl' => 'int',
 		'import_spool' => 'bool', 'import_spool_redis_key' => 'string', 'import_spool_ttl' => 'int',
 		'import_spool_max' => 'int', 'migration_status_redis_key' => 'string',
-		'release_alt_max' => 'int',
+		'release_alt_max' => 'int', 'notification_domains' => 'array',
 		'log_to_files' => 'bool', 'log_to_files_dir' => 'string',
 	];
 
@@ -103,6 +103,11 @@ final class ConfigValidator
 		$symbols = $vars['show_user_rspamd_symbols'] ?? null;
 		if (is_string($symbols) && !in_array($symbols, self::USER_SYMBOLS, true)) {
 			$errors[] = "show_user_rspamd_symbols must be '" . implode("', '", self::USER_SYMBOLS) . "', not '{$symbols}'";
+		}
+		/** @var mixed $domains */
+		$domains = $vars['notification_domains'] ?? null;
+		if (is_array($domains) && array_filter($domains, fn (mixed $d): bool => !is_string($d) || trim($d) === '') !== []) {
+			$errors[] = 'notification_domains must be a list of domain names';
 		}
 		return $errors;
 	}

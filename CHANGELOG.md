@@ -20,6 +20,9 @@
 - Security: a mail with more `Content-Type`/`Content-Disposition` headers than a mail has (over 200,000 of them,
   their lines and parameters together) is not parsed: it kept a request busy for seconds. It is imported without
   its headers (logged as a warning, with the qid), stored as usual, and its page says it is not available
+- Security: config `$notification_domains`, the domains whose addresses get notifications (empty by default: every
+  recipient, as before). Set it where Rspamd also scans outgoing or relayed mail: a notification lets its recipient
+  read and release the mail, and the outside recipients of a quarantined outgoing mail get one
 - Fix: opening a stored mail whose file does not end with a newline added one to the file. A stored mail is
   no longer written to; an empty file is reported as not available
 - Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.

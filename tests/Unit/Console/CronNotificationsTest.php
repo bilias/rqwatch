@@ -286,6 +286,21 @@ final class CronNotificationsTest extends UnitTestCase
 		$this->assertContains('debug cron:notifications 6 entries marked as not to be notified', $this->log->lines);
 	}
 
+	// notification_domains: a recipient outside them gets no notification, and a mail with no other is marked skipped
+	public function testOutsideNotificationDomains(): void {
+		Config::set('notification_domains', ['example.org']);
+		$this->pending = [
+			7 => self::mail('Q7', recipients: ['alice@example.org', 'dave@example.net']),
+			8 => self::mail('Q8', recipients: ['dave@example.net']),
+		];
+		[$status, $display] = $this->cron(['-m' => true]);
+		$this->assertSame(Command::SUCCESS, $status);
+		$this->assertSame([[['alice@example.org'], 'Quarantined']], $this->sent);
+		$this->assertStringContainsString("Notifications disabled for recipient: dave@example.net (mail id: 8)\n", $display);
+		$this->assertStringContainsString("Sent notification mail for QID: Q7 to alice@example.org\n", $display);
+		$this->assertStringContainsString("1 entries marked as not to be notified\n", $display);
+	}
+
 	// without -m, nothing is marked; all left out: none remain
 	public function testLeftOutNotMarked(): void {
 		$this->pending = [3 => self::mail('Q3', symbols: self::BLACKLISTED), 6 => self::mail('Q6', 11.0)];

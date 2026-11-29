@@ -19,6 +19,7 @@ namespace Tests\Unit\Core;
 
 use App\Configuration\Config;
 use App\Configuration\ConfigValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Unit\UnitTestCase;
 
 final class ConfigValidatorTest extends UnitTestCase
@@ -71,6 +72,35 @@ final class ConfigValidatorTest extends UnitTestCase
 			['show_user_rspamd_symbols must be a string, not bool'],
 			ConfigValidator::errors(['show_user_rspamd_symbols' => true] + self::shipped())
 		);
+	}
+
+	/** @return array<string, array{mixed, list<string>}> notification_domains, the errors */
+	public static function notificationDomains(): array {
+		$entries = ['notification_domains must be a list of domain names'];
+		return [
+			'not set' => [null, []],
+			'empty' => [[], []],
+			'names' => [['example.org', ' example.com '], []],
+			'a blank entry' => [['example.org', ' '], $entries],
+			'an entry that is no string' => [[5, 'example.org'], $entries],
+			'no list' => ['example.org', ['notification_domains must be an array, not string']],
+		];
+	}
+
+	/** notification_domains: shipped empty (every recipient is notified); each entry a name
+	 * @param list<string> $errors
+	 */
+	#[DataProvider('notificationDomains')]
+	public function testNotificationDomains(mixed $domains, array $errors): void {
+		$this->assertSame([], self::shipped()['notification_domains'] ?? null);
+		$this->assertSame($errors, ConfigValidator::errors(['notification_domains' => $domains] + self::shipped()));
+	}
+
+	// a config written before the setting: nothing to report
+	public function testNotificationDomainsLeftOut(): void {
+		$vars = self::shipped();
+		unset($vars['notification_domains']);
+		$this->assertSame([], ConfigValidator::errors($vars));
 	}
 
 	// API_SERVERS entries: each failing key reported, after the top-level settings

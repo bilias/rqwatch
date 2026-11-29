@@ -193,6 +193,42 @@ final class UserServiceLogicTest extends UnitTestCase
 		$this->assertCount(1, $this->db->selects);
 	}
 
+	/** @return array<string, array{array<array-key, mixed>|null, string, bool}> notification_domains, the address, notified */
+	public static function domains(): array {
+		return [
+			'not set' => [null, 'bob@example.net', true],
+			'empty' => [[], 'bob@example.net', true],
+			'in the list' => [['example.com', 'example.org'], 'alice@example.org', true],
+			'outside' => [['example.com', 'example.org'], 'bob@example.net', false],
+			'a domain that ends like one of the list' => [['example.org'], 'bob@notexample.org', false],
+			'a subdomain' => [['example.org'], 'bob@lists.example.org', false],
+			'the domain as the local part' => [['example.org'], 'example.org@example.net', false],
+			'no domain' => [['example.org'], 'example.org', false],
+			'any case and spacing' => [[' Example.ORG '], ' Alice@EXAMPLE.org', true],
+			'an entry that is no name is skipped' => [[5, 'example.org'], 'alice@example.org', true],
+			'only an entry that is no name' => [[5], 'alice@example.org', false],
+		];
+	}
+
+	/** notification_domains: an address outside them is not notified, whatever its user chose, and no user is asked for
+	 * @param array<array-key, mixed>|null $domains
+	 */
+	#[DataProvider('domains')]
+	public function testNotificationDomains(?array $domains, string $email, bool $notified): void {
+		Config::set('notification_domains', $domains);
+		$this->holders[strtolower(trim($email))] = [['id' => 1, 'disable_notifications' => 0]];
+		$this->assertSame(!$notified, (new UserService())->notificationsDisabledFor($email));
+		$this->assertCount($notified ? 1 : 0, $this->db->selects);
+	}
+
+	// outside notification_domains: the whole mail counts as not notified
+	public function testNotificationDomainsForAll(): void {
+		Config::set('notification_domains', ['example.org']);
+		$service = new UserService();
+		$this->assertTrue($service->notificationsDisabledForAll(['bob@example.net', 'carol@example.com']));
+		$this->assertFalse($service->notificationsDisabledForAll(['bob@example.net', 'alice@example.org']));
+	}
+
 	/** @return array<string, array{list<string>}> */
 	public static function noAddresses(): array {
 		return ['none' => [[]], 'blanks' => [['', " \t"]]];

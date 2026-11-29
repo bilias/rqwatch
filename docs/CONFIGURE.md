@@ -799,6 +799,13 @@ based on action taken by Rspamd\
   Needs db:migrate_user_notifications_default, otherwise always on.\
   Default is `true`
 
+- `$notification_domains` - Domains whose addresses get notifications, e.g. `['example.org', 'example.com']`.
+  A subdomain is listed by itself. A recipient in another domain is not notified, whatever its user chose;
+  admin notifications are not affected.\
+  Set it when Rspamd also scans outgoing or relayed mail: a notification lets its recipient read and release
+  the mail, and without the list the outside recipients of a quarantined outgoing mail get one.\
+  Default is `[]` (every recipient is notified)
+
 - `$admin_notification_rcpt` - Admin notifications: comma-separated addresses
   that get notification for every quarantined mail at or below `notification_score`,
   regardless of user settings.\

@@ -221,11 +221,39 @@ final class UserService
 		return true;
 	}
 
+	/*
+	 Is $email (lower case) in one of the domains of notification_domains.
+	 Every address is when the list is empty or not set. A notification lets
+	 its recipient read and release the mail, so where Rspamd also scans
+	 outgoing mail the list keeps them from the recipients outside.
+	*/
+	private static function inNotificationDomains(string $email): bool {
+		$domains = Config::getArray('notification_domains') ?? [];
+
+		if ($domains === []) {
+			return true;
+		}
+
+		/** @var mixed $domain */
+		foreach ($domains as $domain) {
+			if (is_string($domain) && str_ends_with($email, '@' . strtolower(trim($domain)))) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	public function notificationsDisabledFor(string $email): bool {
 		$email = strtolower(trim($email));
 
 		if (isset($this->notificationsDisabledCache[$email])) {
 			return $this->notificationsDisabledCache[$email];
+		}
+
+		// outside notification_domains: not notified, whatever its user chose
+		if (!self::inNotificationDomains($email)) {
+			return true;
 		}
 
 		// every user holding this address, by primary email or by alias

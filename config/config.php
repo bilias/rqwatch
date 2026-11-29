@@ -218,6 +218,12 @@ $release_alt_max = 5;
 # Needs db:migrate_user_notifications_default, otherwise always on.
 $user_notifications_default = true;
 
+# Domains whose addresses get notifications, e.g. ['example.org', 'example.com'].
+# A subdomain is listed by itself. Empty: every recipient is notified.
+# Set it when Rspamd also scans outgoing or relayed mail: a notification lets
+# its recipient read and release the mail.
+$notification_domains = [];
+
 # Admin notifications: comma-separated addresses that get notification for every quarantined
 # mail at or below notification_score, regardless of user settings.
 # Only mails arriving while this is set are included. Empty disables admin notifications.
