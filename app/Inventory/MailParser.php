@@ -25,6 +25,8 @@ use PhpMimeMailParser\Parser;
 
  Only what mailparse itself returns comes from the copy: such a parameter's
  name (x for 1), in a part's own Content-Type or Content-Disposition value.
+
+ A stored mail's file is never written to (setPath()).
 */
 final class MailParser extends Parser
 {
@@ -50,8 +52,11 @@ final class MailParser extends Parser
 	}
 
 	/**
-	 * A stored mail is read from its file as before; one with such names is
-	 * read as text, as a mail fetched from another node is
+	 * A stored mail is read from its file as before, with two exceptions that
+	 * are read as text, as a mail fetched from another node is: one with such
+	 * names, and one that does not end with a newline. The vendor adds that
+	 * newline to the file itself when it can write to it, and a stored mail
+	 * stays as it arrived; as text it is added to the copy in memory.
 	 * @param string $path
 	 * @return $this
 	 */
@@ -59,7 +64,7 @@ final class MailParser extends Parser
 	public function setPath($path) {
 		// a file that cannot be read is the vendor's to report
 		$mail = is_file($path) ? file_get_contents($path) : false;
-		if ($mail !== false && IntegerParameters::hidden($mail) !== $mail) {
+		if ($mail !== false && (!str_ends_with($mail, "\n") || IntegerParameters::hidden($mail) !== $mail)) {
 			return $this->setText($mail);
 		}
 

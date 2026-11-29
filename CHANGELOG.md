@@ -17,6 +17,8 @@
   mail was opened, and when. The relays are shown as written; the client's address (`Received from`) is still resolved
 - Security: a user can release a mail to at most 5 alternate recipients at once (it was any number, all in one
   `To:` from `MAILER_FROM`). config `$release_alt_max`; admins have no limit
+- Fix: opening a stored mail whose file does not end with a newline added one to the file. A stored mail is
+  no longer written to; an empty file is reported as not available
 - Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.
   It was written only at the first one: the users list, and map entries "created by an admin", went by the old value
 - Login as: while an admin is logged in as a user, every log line of those requests names the admin too

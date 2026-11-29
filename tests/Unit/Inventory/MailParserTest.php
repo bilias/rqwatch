@@ -15,8 +15,8 @@
  are the ones mail clients read, with real mailparse, in every form such a
  parameter takes. The headers, bodies and attachments are the mail's own
  bytes, also where a body line looks like such a header; a stored mail is
- read from its file as before unless it has such a parameter, and is never
- written to then.
+ read from its file as before unless it has such a parameter or does not
+ end with a newline, and its file is never written to.
 */
 
 namespace Tests\Unit\Inventory;
@@ -200,6 +200,41 @@ final class MailParserTest extends UnitTestCase
 		$this->assertSame('the text', $parser->getMessageBody('text'));
 		$attachments = $parser->getAttachments();
 		$this->assertSame('attached', ($attachments[0] ?? null)?->getContent());
+	}
+
+	/*
+	 A stored mail that does not end with a newline: the vendor would add one
+	 to the file. Read as text, where the newline is added in memory, and the
+	 file is as it was.
+	*/
+	public function testFileWithoutNewlineAtTheEnd(): void {
+		$mail = substr(self::PLAIN, 0, -1);
+		$file = self::file($mail);
+		try {
+			$parser = new MailParser();
+			$this->assertSame($parser, $parser->setPath($file));
+			$this->assertSame($mail, file_get_contents($file));
+		} finally {
+			unlink($file);
+		}
+		$this->assertSame(0, $parser->hiddenParameters());
+		$this->assertSame($mail . PHP_EOL, $parser->getData());
+		$this->assertSame(['original.txt'], self::filenames($parser));
+		$this->assertSame('the text', $parser->getMessageBody('text'));
+	}
+
+	// an empty file is no mail: refused as an empty text is, and left empty
+	public function testEmptyFile(): void {
+		$file = self::file('');
+		try {
+			(new MailParser())->setPath($file);
+			$this->fail('no exception');
+		} catch (ParserException $e) {
+			$this->assertSame('You must not call MimeMailParser::setText with an empty string parameter', $e->getMessage());
+			$this->assertSame('', file_get_contents($file));
+		} finally {
+			unlink($file);
+		}
 	}
 
 	// a file that is not there is the vendor's to report, with mailparse's warning only
