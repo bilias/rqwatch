@@ -73,8 +73,9 @@ Rqwatch 2.x+ contains updates to the database schema.
 - LDAP: .env LDAP_TIMEOUT (5 seconds by default)
 - `cron:updatemapfiles` exits with failure when a map file could not be written, `cron:cleanupdb` when it refuses an unsafe `DATABASE_DAYS`.
 - `contrib/cron` runs the cron jobs as `rqwatch` instead of root. See **Upgrade**.
-- `Mail Relays` in the detail page shows each relay's name as its `Received:` line gives it, not its reverse
-  DNS name, and no longer lists a relay whose line has a name but no address.
+- `Mail Relays` in the detail page shows each relay's name as its `Received:` line gives it (the name beside
+  the address, else the HELO name), not its reverse DNS name, and no longer lists a relay whose line has a
+  name but no address.
 - Users (non-admins) can release a mail to at most 5 alternate recipients at once. Set `$release_alt_max`
   in `config.local.php` for another limit, `null` for none as before
   (see [$release_alt_max](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).

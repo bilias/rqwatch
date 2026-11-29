@@ -10,7 +10,9 @@
 
 /*
  Mail relays from Received headers (GeoIP off): each address a line has, with
- the sender's name as the line gives it. Nothing is looked up in the DNS,
+ its name as the line gives it: the one beside the address, which the server
+ that wrote the line found for it, else the one the sender gave after "from".
+ Nothing is looked up in the DNS,
  whatever $dns_resolv says: the lines came with the mail, and a lookup of a
  name or address its sender wrote would tell them the mail was opened. A
  line without an address is left out. And the local/reserved check that
@@ -107,6 +109,37 @@ final class RelayTest extends UnitTestCase
 			. "Received: from b.example.org ([203.0.113.2]) by a.example.org\n"
 			. "Received: from a.example.org ([203.0.113.1]) by mx2.example\n";
 		$this->assertSame(['203.0.113.1', '203.0.113.2'], $this->ips($h));
+	}
+
+	/** @return array<string, array{string, list<string|null>}> a Received: line, the name of each of its relays */
+	public static function names(): array {
+		return [
+			// what the sender said in its HELO is not the name of the address
+			'Postfix: the name beside the address' => ["from localhost.localdomain (m011.example.net [203.0.113.5])\n\tby mx.example.org (Postfix) with ESMTP id 1", ['m011.example.net']],
+			'lower case' => ['from helo.example.org (Mail.Example.NET [203.0.113.5]) by mx.example.org', ['mail.example.net']],
+			'a dot after it (Gmail)' => ['from helo.example.org (mail-1.example.net. [203.0.113.5]) by mx.example.org', ['mail-1.example.net']],
+			'IPv6' => ['from helo.example.org (v6.example.net [IPv6:2001:db8::7]) by mx.example.org', ['v6.example.net']],
+			'a two-letter top level' => ['from helo.example.org (mail.example.gr [203.0.113.5]) by mx.example.org', ['mail.example.gr']],
+			'more than one space before the address' => ["from helo.example.org (mail.example.net \t[203.0.113.5]) by mx.example.org", ['mail.example.net']],
+			'two addresses, each with its name, the last first' => ['from helo.example.org (a.example.net [203.0.113.1]) (b.example.net [203.0.113.2]) by mx.example.org', ['b.example.net', 'a.example.net']],
+			'one of two addresses with a name' => ['from helo.example.org (a.example.net [203.0.113.1]) ([203.0.113.2]) by mx.example.org', ['helo.example.org', 'a.example.net']],
+			'no name found for it (Postfix: unknown): the HELO name' => ['from helo.example.org (unknown [203.0.113.5]) by mx.example.org', ['helo.example.org']],
+			'a word that is no host name: the HELO name' => ['from helo.example.org (localhost [203.0.113.5]) by mx.example.org', ['helo.example.org']],
+			'a one-letter last label: the HELO name' => ['from helo.example.org (mail.x [203.0.113.5]) by mx.example.org', ['helo.example.org']],
+			'no space before the address: the HELO name' => ['from helo.example.org (mail.example.net[203.0.113.5]) by mx.example.org', ['helo.example.org']],
+			'not beside the address: the HELO name' => ['from helo.example.org (mail.example.net) [203.0.113.5] by mx.example.org', ['helo.example.org']],
+			'something between them: the HELO name' => ['from helo.example.org (mail.example.net port 25 [203.0.113.5]) by mx.example.org', ['helo.example.org']],
+			'not at the start of the parentheses: the HELO name' => ['from helo.example.org (EHLO mail.example.net [203.0.113.5]) by mx.example.org', ['helo.example.org']],
+			'the address in parentheses: the HELO name' => ['from helo.example.org (mail.example.net (203.0.113.5)) by mx.example.org', ['helo.example.org']],
+			'no HELO name either' => ['from [203.0.113.7] (helo=mail.example.net) by mx.example.org with esmtp (Exim)', [null]],
+			'a name beside the address, no HELO name' => ['from [203.0.113.7] (mail.example.net [203.0.113.7]) by mx.example.org', ['mail.example.net']],
+		];
+	}
+
+	/** @param list<string|null> $names */
+	#[DataProvider('names')]
+	public function testNameOfTheAddress(string $line, array $names): void {
+		$this->assertSame($names, array_column(Helper::extract_mail_relays("Received: {$line}\n"), 'host'));
 	}
 
 	// a hop without an address is not listed: its name is not looked up

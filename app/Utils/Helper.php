@@ -1100,7 +1100,10 @@ Mail details:
 
 	/**
 	 * The relays of a mail, from its Received: lines, top down: each address a
-	 * line has, with the sender's name as the line gives it.
+	 * line has, with its name as the line gives it. That is the name beside
+	 * the address, which the server that wrote the line found for it ("from
+	 * helo (name [address])", RFC 5321 4.4), else the name after "from", which
+	 * the sender gave in its HELO.
 	 *
 	 * Nothing here is looked up in the DNS. The lines came with the mail (the
 	 * one of the server that took it in is not among the stored headers), so
@@ -1139,24 +1142,25 @@ Mail details:
 
 			// Try to extract all IPs in brackets [1.2.3.4]
 			$ips = [];
-			// [1.2.3.4], [IPv6:2001:db8::1] or (1.2.3.4); brackets holding only an address
-			if ((int) preg_match_all('/[\[\(](?:IPv6:)?([0-9a-f:.]+)[\]\)]/i', $line, $ipMatches) > 0) {
-				foreach ($ipMatches[1] as $rawIp) {
+			// [1.2.3.4], [IPv6:2001:db8::1] or (1.2.3.4); brackets holding only an address.
+			// With the name the line's writer found for it, when one is beside it: (name [1.2.3.4])
+			if ((int) preg_match_all('/(?:\(([a-z0-9.\-]+\.[a-z]{2,})\.?\s+(?=\[))?[\[\(](?:IPv6:)?([0-9a-f:.]+)[\]\)]/i', $line, $ipMatches, PREG_SET_ORDER) > 0) {
+				foreach ($ipMatches as [, $name, $rawIp]) {
 					if (filter_var($rawIp, FILTER_VALIDATE_IP)) {
-						$ips[] = $rawIp;
+						$ips[] = [$rawIp, strtolower($name)];
 					}
 				}
 			}
 
-			// sender from "from"
+			// sender from "from": the name it gave (HELO), for an address without a name of its own
 			if (preg_match('/\bfrom\s+([a-z0-9\.\-]+\.[a-z]{2,})/i', $line, $hostMatch)) {
 				$host = strtolower($hostMatch[1]);
 			}
 
-			foreach (array_reverse($ips) as $ip) {
+			foreach (array_reverse($ips) as [$ip, $name]) {
 				$relays[] = [
 					'ip' => $ip,
-					'host' => $host,
+					'host' => $name !== '' ? $name : $host,
 				];
 			}
 		}
