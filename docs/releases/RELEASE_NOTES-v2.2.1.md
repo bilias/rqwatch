@@ -70,5 +70,7 @@ Rqwatch 2.x+ contains updates to the database schema.
 - Passwords set in user edit and profile are trimmed, as the login does
 - A map change whose map file could not be written was reported as failed, though it was saved
 - Users whose stored email had capitals could not add or edit map entries for their own address
+- A mail stored on the local server with more parts than the mail parser reads (over 300, or nested too deep)
+  could not be opened. It opens, and the page says that the parts after them are not shown
 
 **Full Changelog**: https://github.com/bilias/rqwatch/compare/v2.2.0...v2.2.1

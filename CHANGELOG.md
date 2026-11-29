@@ -10,6 +10,10 @@
   INSTALL's PHP-FPM pool sets `display_errors` off as well
 - contrib/cron: the cron jobs run as the `rqwatch` user instead of root. On an existing install change the user
   in `/etc/cron.d/rqwatch` and run the `chown` of CONFIGURE's Cron jobs section, once
+- Fix: a mail stored on the local server with more parts than the mail parser reads (over 300, or nested too deep)
+  could not be opened; the mail and quarantine pages now say that the parts after them are not shown
+- Mail parser warnings are logged with the mail's qid (they went to PHP's error log, unattributed): as a warning
+  when the parser stopped reading the mail, as info for a badly encoded header or body
 
 ### 2026-11-28
 - Security: an attachment is downloaded with the mail's Content-Type only when it is a plain type/subtype, else as application/octet-stream
