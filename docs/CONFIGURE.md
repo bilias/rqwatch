@@ -940,7 +940,9 @@ on maillogs pages.\
   documentation for details.
 
 - `$dns_resolv` - Do DNS resolving.\
- Default is `true`
+ Default is `true`\
+ Of a mail's relays (its `Received:` lines) only those your own servers wrote are resolved: down to the line
+ with the client's address, as Rspamd recorded it. The lines below it came with the mail and are shown as written.
 
 - `$dns_resolv_timeout` - Timeout in seconds for DNS resolving of mail relays.\
  Default is `0.5`

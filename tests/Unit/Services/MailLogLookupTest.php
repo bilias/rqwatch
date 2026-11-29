@@ -43,6 +43,7 @@ use PDOException;
 use PhpMimeMailParser\Attachment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
+use Tests\Unit\CountingCache;
 use Tests\Unit\RecordingDatabase;
 use Tests\Unit\UnitTestCase;
 
@@ -293,6 +294,25 @@ final class MailLogLookupTest extends UnitTestCase
 	public function testSymbolsShownTo(bool $admin, mixed $setting, string $shown): void {
 		Config::set('show_user_rspamd_symbols', $setting);
 		$this->assertSame($shown, MailLogService::symbolsShownTo($admin));
+	}
+
+	// relay names are looked up down to the line with the address rspamd recorded for the client, not below it
+	public function testDetailLooksUpOwnRelaysOnly(): void {
+		Config::set('dns_resolv', true);
+		Config::set('dns_resolv_redis_key', 'rq');
+		$cache = new CountingCache();
+		$cache->values = ['rq:ptr:8.8.8.1' => 'ptr1.example.net', 'rq:ptr:8.8.8.2' => 'ptr2.example.net'];
+		App::swap(new AppContainer(0.0, 0, $this->log, $this->log, $this->db->capsule, new MigrationStatus(null, $this->log), $cache, false));
+		$this->mails[0]['ip'] = '8.8.8.1';
+		$headers = "Received: from client.example.org ([8.8.8.1]) by mx1\r\n"
+			. "Received: from tracker.example.com ([8.8.8.2]) by client.example.org\r\n";
+		$this->db->answer = fn (string $sql, array $bindings): array => str_contains($sql, 'from `mail_log_data`')
+			? [['mail_log_id' => 7, 'symbols' => null, 'headers' => $headers]]
+			: $this->rows($sql, array_values($bindings));
+		$this->assertSame(
+			['ptr1.example.net', 'tracker.example.com'],
+			array_column(self::admin()->detail('id', 7)['received'] ?? [], 'host')
+		);
 	}
 
 	/** @return array<string, array{?string}> */

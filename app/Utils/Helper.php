@@ -1098,8 +1098,19 @@ Mail details:
 			&& !self::isPublishedSecret($pass);
 	}
 
-	/** @return list<array{ip: string, host: string|null, country: string|null}> */
-	public static function extract_mail_relays(string $headers): array {
+	/**
+	 * The relays of a mail, from its Received: lines, top down.
+	 *
+	 * Names are looked up in the DNS only for the lines the own servers wrote:
+	 * down to the first one with $client, the address rspamd recorded for the
+	 * client that connected. The lines below it were in the mail when it
+	 * arrived, so its sender may have written them: looking up a name or an
+	 * address of theirs would tell whoever runs its DNS that, and when, the
+	 * mail was opened. Those are listed as written. No line with $client: none
+	 * is looked up.
+	 * @return list<array{ip: string, host: string|null, country: string|null}>
+	 */
+	public static function extract_mail_relays(string $headers, ?string $client): array {
 		// unfold continuation lines so each header is one line; on a PCRE failure
 		// keep them folded (a wrapped Received: is then read from its first line)
 		$lines = preg_split('/\r\n|\r|\n/', preg_replace('/(?:\r\n|\r|\n)[ \t]+/', ' ', $headers) ?? $headers);
@@ -1107,8 +1118,9 @@ Mail details:
 			return [];
 		}
 		$budget = AppConfig::DNS_MAX_RELAYS; // max DNS lookups per message
-		$relays = [];
 
+		// the addresses and the sender's name of each Received: line
+		$hops = [];
 		foreach ($lines as $line) {
 			if (stripos($line, 'Received:') !== 0) {
 				continue;
@@ -1144,11 +1156,19 @@ Mail details:
 				$host = strtolower($hostMatch[1]);
 			}
 
+			$hops[] = [$ips, $host];
+		}
+
+		$last = self::clientHop($hops, $client);
+		$relays = [];
+		foreach ($hops as $index => [$ips, $host]) {
+			$own = $last !== null && $index <= $last;
+
 			//if ($ip) {
 			if (!empty($ips)) {
 				foreach (array_reverse($ips) as $ip) {
 					// Resolve hostname from IP (optional; basic reverse lookup)
-					$resolvedHost = $budget-- > 0 ? self::my_gethostbyaddr($ip) : $ip;
+					$resolvedHost = $own && $budget-- > 0 ? self::my_gethostbyaddr($ip) : $ip;
 					$relays[] = [
 						'ip' => $ip,
 						'host' => ($resolvedHost !== $ip) ? $resolvedHost : ($host ?? null),
@@ -1156,7 +1176,7 @@ Mail details:
 				}
 			} elseif ($host !== null) {
 				// No IP found — try resolving IP from hostname
-				$resolvedIp = $budget-- > 0 ? self::my_gethostbyname($host) : $host;
+				$resolvedIp = $own && $budget-- > 0 ? self::my_gethostbyname($host) : $host;
 				if (filter_var($resolvedIp, FILTER_VALIDATE_IP)) {
 					$relays[] = [
 						'ip' => $resolvedIp,
@@ -1178,6 +1198,29 @@ Mail details:
 		}
 
 		return $unique_relay;
+	}
+
+	/**
+	 * The last Received: line an own server wrote: the first one that has the
+	 * client's address, however it is written there; null when none has it
+	 * @param list<array{list<string>, string|null}> $hops each line's addresses and sender name
+	 */
+	private static function clientHop(array $hops, ?string $client): ?int {
+		$valid = filter_var($client, FILTER_VALIDATE_IP);
+		if ($valid === false) {
+			return null;
+		}
+		$packed = inet_pton($valid);
+
+		foreach ($hops as $index => [$ips]) {
+			foreach ($ips as $ip) {
+				if (inet_pton($ip) === $packed) {
+					return $index;
+				}
+			}
+		}
+
+		return null;
 	}
 
 	public static function getCountry(?string $ip): ?string {
