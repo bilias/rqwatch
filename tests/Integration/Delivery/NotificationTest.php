@@ -43,6 +43,39 @@ final class NotificationTest extends IntegrationTestCase
 		$this->assertSame($count, self::mailCount(), 'mail sent by a second run');
 	}
 
+	#[TestDox('To: is the mail\'s own To: header: a recipient\'s notification names no other recipient, the admin\'s lists them as RCPT To:')]
+	public function testRecipientRows(): void {
+		[$a, $b] = [self::address('notify'), self::address('notify')];
+		$qid = $this->quarantined(9311, 'mx1', [$a, $b], ['action' => 'discard', 'score' => 12.4, 'admin_notified' => 0, 'mime_to' => 'team@example.org']);
+
+		self::cli('cron:notifications', '-m');
+
+		foreach ([[$a, $b], [$b, $a]] as [$rcpt, $other]) {
+			$mails = self::mailsFor($rcpt);
+			$this->assertCount(1, $mails, "notifications to {$rcpt}");
+			$text = self::messageText($mails[0]['ID']);
+			$this->assertSame(['team@example.org'], self::rows('To', $text), "To: row for {$rcpt}");
+			foreach ([$text, self::messageHtml($mails[0]['ID'])] as $body) {
+				$this->assertStringContainsString('team@example.org', $body);
+				$this->assertStringNotContainsString($other, $body);
+			}
+		}
+
+		$mails = self::mailsFor((string) getenv('INTEGRATION_ADMIN_RCPT'), $qid);
+		$this->assertCount(1, $mails, "admin notifications for {$qid}");
+		$text = self::messageText($mails[0]['ID']);
+		$this->assertSame(['team@example.org'], self::rows('To', $text), 'To: row for the admin');
+		$listed = explode(', ', self::rows('RCPT To', $text)[0] ?? '');
+		sort($listed);
+		$expected = [$a, $b];
+		sort($expected);
+		$this->assertSame($expected, $listed, 'RCPT To: row for the admin');
+		$html = self::messageHtml($mails[0]['ID']);
+		foreach (['team@example.org', $a, $b] as $part) {
+			$this->assertStringContainsString($part, $html);
+		}
+	}
+
 	#[TestDox('Score above notification_score: skipped as notified = NULL, nobody notified')]
 	public function testAboveScoreSkipped(): void {
 		$rcpt = self::address('notify');
@@ -193,6 +226,12 @@ final class NotificationTest extends IntegrationTestCase
 		$state = self::state($id);
 		$this->assertNull($state['admin_notified'], 'admin_notified (NULL = skipped)');
 		$this->assertNotNull($state['admin_notify_date'], 'admin_notify_date (dated = skipped by the cron)');
+	}
+
+	/** @return list<string> the values of the lines "$label: value" of a notification's text */
+	private static function rows(string $label, string $text): array {
+		preg_match_all('/^' . preg_quote($label, '/') . ': (.*)$/m', $text, $found);
+		return array_map('trim', $found[1]);
 	}
 
 	/** @return list<string> the mail's recipient rows */

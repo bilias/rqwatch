@@ -3,46 +3,27 @@
 ## Master Dev Branch
 
 ### 2026-11-29
-- Security: pages are sent with `Cache-Control: no-store`: the browser keeps no copy of a page with mail data
-  (its disk cache, or Back after a logout)
-- Security: an idle timeout removes the whole login from the session (admin flag, email, aliases), not only the username
-- Security: a PHP error is logged and never shown in a page or an API answer, whatever php.ini says;
-  INSTALL's PHP-FPM pool sets `display_errors` off as well
-- Security: users (non-admins) see a mail's Rspamd symbols by name and score only, without their options, and
-  no longer have the `Rspamd symbols` search filter: an option can name other recipients of the mail, BCC ones too
-  (`FORGED_RECIPIENTS`). config `$show_user_rspamd_symbols` (`'names'` by default, `'all'` as before, `'none'`)
-- Security: an attachment could be listed and saved under another file name than the one mail clients show.
-- Security: the detail page no longer looks up (DNS) the names and addresses of a mail's `Received:` lines. Those
-  lines came with the mail: a lookup of a name or address its sender wrote there told whoever runs its DNS that the
-  mail was opened, and when. The relays are shown as written; the client's address (`Received from`) is still resolved
-- Security: a user can release a mail to at most 5 alternate recipients at once (it was any number, all in one
-  `To:` from `MAILER_FROM`). config `$release_alt_max`; admins have no limit
-- Security: a mail with more `Content-Type`/`Content-Disposition` headers than a mail has (over 200,000 of them,
-  their lines and parameters together) is not parsed: it kept a request busy for seconds. It is imported without
-  its headers (logged as a warning, with the qid), stored as usual, and its page says it is not available
-- Security: config `$notification_domains`, the domains whose addresses get notifications (empty by default: every
-  recipient, as before). Set it where Rspamd also scans outgoing or relayed mail: a notification lets its recipient
-  read and release the mail, and the outside recipients of a quarantined outgoing mail get one
-- Security: the `To:` row of the release notice (the mail a released message is attached to) is the message's own
-  `To:` header. It was its envelope recipients: for a mail stored on another server all of them, to a non-admin
-  too (the others may be BCC)
-- Security: a mail released to several addresses is sent to each in a mail of its own. It was one mail to all:
-  the recipients an admin released a mail to saw each other in its `To:`, those who were BCC on the original too.
-  If an address fails the others still get it, and the release is reported (and logged) as failed
-- Notifications: the `To:` row is the message's own `To:` header, as in the release notice and on the pages (it was
-  the notified address). The admin notification keeps the envelope recipients in a new `RCPT To:` row
-- Fix: opening a stored mail whose file does not end with a newline added one to the file. A stored mail is
-  no longer written to; an empty file is reported as not available
+- Security: pages are sent with `Cache-Control: no-store`
+- Security: an idle timeout removes the whole login from the session
+- Security: a PHP error is logged and never shown in a page or an API answer
+- Security: users (non-admins) see a mail's Rspamd symbols by name and score only,
+  without their options, and no longer have the `Rspamd symbols`
+- Security: an attachment could be listed and saved under another file name
+- Security: the detail page no longer looks up (DNS) the names and addresses of a mail's `Received:` lines.
+- Security: a user can release a mail to at most 5 alternate recipients at once
+- Security: a mail with more `Content-Type`/`Content-Disposition` headers than a mail has
+  (over 200,000 of them, their lines and parameters together) is not parsed
+- Security: config `$notification_domains`, the domains whose addresses get notifications
+- Security: the `To:` row of the release mail the message's own `To:` header
+- Security: a mail released to several addresses is sent to each in a mail of its own
+- Notifications: the `To:` row is the message's own `To:` header
+- Fix: opening a stored mail whose file does not end with a newline added one to the file
 - Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.
-  It was written only at the first one: the users list, and map entries "created by an admin", went by the old value
 - Login as: while an admin is logged in as a user, every log line of those requests names the admin too
-  (`"impersonated_by":"admin"` in the line's context); a release or a map entry made then read as the user's own
-- contrib/cron: the cron jobs run as the `rqwatch` user instead of root. On an existing install change the user
-  in `/etc/cron.d/rqwatch` and run the `chown` of CONFIGURE's Cron jobs section, once
-- Fix: a mail stored on the local server with more parts than the mail parser reads (over 300, or nested too deep)
-  could not be opened; the mail and quarantine pages now say that the parts after them are not shown
-- Mail parser warnings are logged with the mail's qid (they went to PHP's error log, unattributed): as a warning
-  when the parser stopped reading the mail, as info for a badly encoded header or body
+- contrib/cron: the cron jobs run as the `rqwatch` user instead of root
+- Fix: a mail stored on the local server with more parts than the mail parser reads
+  (over 300, or nested too deep) could not be opened;
+- Mail parser warnings are logged with the mail's qid
 
 ### 2026-11-28
 - Security: an attachment is downloaded with the mail's Content-Type only when it is a plain type/subtype, else as application/octet-stream

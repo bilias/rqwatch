@@ -55,13 +55,21 @@ start_container() {
 	printf -v "${var}" '%s' "${cid}"
 }
 
+# The recipients Mailpit accepts: every address but one that starts with
+# "refused" (lower case), which it answers with 550. The tests of a release
+# that fails for one address send to such an address. Go regular expressions
+# have no "not this word", hence one branch per letter.
+# Keep in sync with the mailpit service in .github/workflows/ci.yml.
+MAILPIT_ALLOWED_RECIPIENTS='^(?:[^r]|r[^e]|re[^f]|ref[^u]|refu[^s]|refus[^e]|refuse[^d])'
+
 # start_mailpit IMAGE: a throwaway Mailpit on free loopback ports; sets
 # MAILPIT_CID, MAILPIT_SMTP_PORT and MAILPIT_HTTP_PORT and waits until it answers
 start_mailpit() {
 	MAILPIT_SMTP_PORT=$(free_port)
 	MAILPIT_HTTP_PORT=$(free_port)
 	start_container MAILPIT_CID -p "127.0.0.1:${MAILPIT_SMTP_PORT}:1025" \
-		-p "127.0.0.1:${MAILPIT_HTTP_PORT}:8025" "$1"
+		-p "127.0.0.1:${MAILPIT_HTTP_PORT}:8025" \
+		-e "MP_SMTP_ALLOWED_RECIPIENTS=${MAILPIT_ALLOWED_RECIPIENTS}" "$1"
 	wait_mailpit
 }
 

@@ -44,6 +44,21 @@ final class ApiReleaseTest extends IntegrationTestCase
 		$this->assertReleased(9402);
 	}
 
+	#[TestDox('The mail server refuses one address: the other still receives it and the mail is released, but the release fails (500)')]
+	public function testReleaseWithARefusedAddress(): void {
+		$rcpt = self::address('release');
+		$refused = self::address('refused');
+		$qid = $this->quarantined(9406, 'mx1', [$rcpt]);
+		$count = self::mailCount();
+
+		$this->assertSame([500, 'Message Release Failed'], self::release(9406, [$rcpt, $refused]));
+
+		$this->assertReleaseDelivered($qid, [$rcpt], 9406);
+		$this->assertSame([], self::mailsFor($refused), "mail to {$refused}: is Mailpit started with MP_SMTP_ALLOWED_RECIPIENTS?");
+		$this->assertSame($count + 1, self::mailCount(), 'messages sent');
+		$this->assertReleased(9406);
+	}
+
 	#[TestDox('Release to an invalid address: refused (400), nothing sent')]
 	public function testReleaseToInvalidAddressIsRefused(): void {
 		$rcpt = self::address('release');

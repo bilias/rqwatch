@@ -293,6 +293,10 @@ jobs:
       mailpit:
         # keep in sync with MAILPIT_IMAGE in qa/integration-tests.sh
         image: docker.io/axllent/mailpit:v1
+        env:
+          # refuses (550) a recipient that starts with "refused", for the tests of a release
+          # that fails for one address; keep in sync with MAILPIT_ALLOWED_RECIPIENTS in qa/lib.sh
+          MP_SMTP_ALLOWED_RECIPIENTS: '^(?:[^r]|r[^e]|re[^f]|ref[^u]|refu[^s]|refus[^e]|refuse[^d])'
         ports:
           - 1025:1025
           - 8025:8025

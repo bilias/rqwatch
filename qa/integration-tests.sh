@@ -30,7 +30,8 @@
 # and $REDIS_IMAGE unless INTEGRATION_REDIS=0). In CI set INTEGRATION_DB_EXEC (a
 # mariadb client command), INTEGRATION_DB_HOST, INTEGRATION_DB_PORT and
 # INTEGRATION_DB_PASS for an existing server, INTEGRATION_MAILPIT_SMTP_PORT and
-# INTEGRATION_MAILPIT_HTTP_PORT for an existing Mailpit, and
+# INTEGRATION_MAILPIT_HTTP_PORT for an existing Mailpit (started with
+# MP_SMTP_ALLOWED_RECIPIENTS as MAILPIT_ALLOWED_RECIPIENTS in qa/lib.sh), and
 # INTEGRATION_REDIS_PORT for an existing Redis, all on 127.0.0.1, instead.
 # -v prints one line per test (local runs); other arguments go to phpunit.
 # Run from the project root.

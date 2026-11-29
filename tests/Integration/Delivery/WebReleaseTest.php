@@ -93,6 +93,24 @@ final class WebReleaseTest extends IntegrationTestCase
 		$this->assertReleased(9110);
 	}
 
+	#[TestDox('Local mail (mx1), the mail server refuses the alternate address: alice still receives it and it is released, but she is told the release failed')]
+	public function testLocalReleaseWithARefusedAddress(): void {
+		$qid = $this->quarantined(9111, 'mx1');
+		$refused = self::address('refused');
+		$count = self::mailCount();
+
+		[$client, $next] = $this->release(9111, ['release' => '1', 'release_alt' => '1', 'email_alt' => $refused]);
+
+		$this->assertReleaseDelivered($qid, [self::ALICE], 9111);
+		$this->assertSame([], self::mailsFor($refused), "mail to {$refused}: is Mailpit started with MP_SMTP_ALLOWED_RECIPIENTS?");
+		$this->assertSame($count + 1, self::mailCount(), 'messages sent');
+		$this->assertReleased(9111);
+		$page = $client->get($next);
+		$this->assertSame(200, $page['status'], "page after the release: {$next}");
+		$this->assertStringContainsString('Message failed to be released', $page['body']);
+		$this->assertStringNotContainsString("Mail {$qid} released to", $page['body']);
+	}
+
 	#[TestDox('Local mail (mx1) to an alternate address only: the alternate receives it, alice does not')]
 	public function testLocalReleaseToAlternateOnly(): void {
 		$qid = $this->quarantined(9108, 'mx1');
@@ -166,8 +184,9 @@ final class WebReleaseTest extends IntegrationTestCase
 	 * $user opens the mail page and submits its release form with $fields
 	 * ("release" and "release_alt" are the two checkboxes).
 	 * @param array<string, string> $fields field => value, without the form prefix
+	 * @return array{WebClient, string} the client, and the path and query the release redirects to
 	 */
-	private function release(int $id, array $fields, string $user = 'alice'): void {
+	private function release(int $id, array $fields, string $user = 'alice'): array {
 		$client = self::client($user);
 		$prefix = $user === 'admin' ? '/admin' : '';
 		$page = $client->get("{$prefix}/mail/{$id}");
@@ -180,5 +199,7 @@ final class WebReleaseTest extends IntegrationTestCase
 		}
 		$response = $client->post("{$prefix}/release/{$id}", $post);
 		$this->assertSame(302, $response['status'], "release {$id}");
+		$query = (string) parse_url($response['location'], PHP_URL_QUERY);
+		return [$client, self::target($response) . ($query !== '' ? "?{$query}" : '')];
 	}
 }
