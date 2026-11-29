@@ -124,6 +124,7 @@ final class RelayTest extends UnitTestCase
 			'two addresses, each with its name, the last first' => ['from helo.example.org (a.example.net [203.0.113.1]) (b.example.net [203.0.113.2]) by mx.example.org', ['b.example.net', 'a.example.net']],
 			'one of two addresses with a name' => ['from helo.example.org (a.example.net [203.0.113.1]) ([203.0.113.2]) by mx.example.org', ['helo.example.org', 'a.example.net']],
 			'no name found for it (Postfix: unknown): the HELO name' => ['from helo.example.org (unknown [203.0.113.5]) by mx.example.org', ['helo.example.org']],
+			'the HELO name in lower case, "from" in any case' => ['FROM Helo.Example.ORG (unknown [203.0.113.5]) BY mx.example.org', ['helo.example.org']],
 			'a word that is no host name: the HELO name' => ['from helo.example.org (localhost [203.0.113.5]) by mx.example.org', ['helo.example.org']],
 			'a one-letter last label: the HELO name' => ['from helo.example.org (mail.x [203.0.113.5]) by mx.example.org', ['helo.example.org']],
 			'no space before the address: the HELO name' => ['from helo.example.org (mail.example.net[203.0.113.5]) by mx.example.org', ['helo.example.org']],
