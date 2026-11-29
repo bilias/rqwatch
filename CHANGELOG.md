@@ -17,6 +17,8 @@
   told whoever runs its DNS that the mail was opened, and when. They are shown as written
 - Security: a user can release a mail to at most 5 alternate recipients at once (it was any number, all in one
   `To:` from `MAILER_FROM`). config `$release_alt_max`; admins have no limit
+- Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.
+  It was written only at the first one: the users list, and map entries "created by an admin", went by the old value
 - Login as: while an admin is logged in as a user, every log line of those requests names the admin too
   (`"impersonated_by":"admin"` in the line's context); a release or a map entry made then read as the user's own
 - contrib/cron: the cron jobs run as the `rqwatch` user instead of root. On an existing install change the user

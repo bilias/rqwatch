@@ -502,6 +502,9 @@ final class LoginController extends ViewController
 				$update['email'] = $email;
 				$user->email = $email;
 			}
+			// the admin flag in DB follows LDAP_ADMINS/OPENIDC_ADMINS, which change after the row was created
+			// (written when it differs: the update sets what changed)
+			$update['is_admin'] = $is_admin;
 		}
 
 		// update first/last name

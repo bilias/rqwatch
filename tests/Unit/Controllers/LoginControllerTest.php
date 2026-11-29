@@ -426,6 +426,24 @@ final class LoginControllerTest extends ControllerTestCase
 		$this->assertSame(3, $request->getSession()->get('session_version'));
 	}
 
+	// in LDAP_ADMINS now, not when the row was created: the row's admin flag follows
+	public function testLdapAdminFlagSet(): void {
+		$this->ldap(self::directory());
+		$this->setEnv('LDAP_ADMINS', 'dave@example.org');
+		$this->user = ['username' => 'dave@example.org', 'email' => 'd.smith@example.org', 'auth_provider' => 1] + (array) $this->user;
+		[$response] = $this->postLogin('dave@example.org');
+		$this->assertRedirect($this->url(RouteName::ADMIN_DAY_LOGS), $response);
+		$this->assertTrue($this->updated()['is_admin'] ?? null);
+	}
+
+	// a database user's flag is the row's own: a login does not write it
+	public function testDatabaseLoginLeavesAdminFlag(): void {
+		$this->postLogin('alice');
+		$updated = $this->updated();
+		$this->assertArrayHasKey('last_login', $updated);
+		$this->assertArrayNotHasKey('is_admin', $updated);
+	}
+
 	// a session version below 0 cannot be: refused, not stored
 	public function testLdapNegativeSessionVersion(): void {
 		$this->ldap(self::directory());
@@ -731,12 +749,54 @@ final class LoginControllerTest extends ControllerTestCase
 	}
 
 	/** @param array<string, mixed> $user the users row */
-	private function oidcUser(array $user): Request {
+	private function oidcUser(array $user, RouteName $home = RouteName::DAY_LOGS): Request {
 		$this->setEnv('OPENIDC_AUTH_ENABLED', 'true');
 		$this->user = $user + ['id' => 8, 'username' => 'carol', 'password' => 'EXTERNAL_AUTH', 'email' => 'carol@example.org', 'is_admin' => 0, 'auth_provider' => 2, 'session_version' => 2];
 		$request = self::request('https://rq.example.org/login/openid/callback');
-		$this->assertRedirect($this->url(RouteName::DAY_LOGS), $this->login($request)->login_openidc_callback());
+		$this->assertRedirect($this->url($home), $this->login($request)->login_openidc_callback());
 		return $request;
+	}
+
+	/** @return array<string, mixed> what the login's update of the users row sets, by column */
+	private function updated(): array {
+		$update = $this->db->changes[0] ?? null;
+		$this->assertNotNull($update);
+		$this->assertStringStartsWith('update `users` set ', $update[0]);
+		preg_match_all('/`(\w+)` = \?/', explode(' where ', $update[0])[0], $columns);
+		return array_combine($columns[1], array_slice($update[1], 0, count($columns[1])));
+	}
+
+	// added to OPENIDC_ADMINS after the first login: the row's admin flag follows at the next one, as the session does
+	public function testOpenIdConnectAdminFlagSet(): void {
+		$this->setEnv('OPENIDC_ADMINS', 'dave, Carol');
+		$request = $this->oidcUser([], RouteName::ADMIN_DAY_LOGS);
+		$this->assertTrue($this->updated()['is_admin'] ?? null);
+		$this->assertTrue($request->getSession()->get('is_admin'));
+		// no reason to end the user's other sessions: the admins list is checked on each request
+		$this->assertCount(1, $this->db->changes);
+	}
+
+	// removed from it: cleared
+	public function testOpenIdConnectAdminFlagCleared(): void {
+		$this->setEnv('OPENIDC_ADMINS', 'dave');
+		$request = $this->oidcUser(['is_admin' => 1]);
+		$this->assertFalse($this->updated()['is_admin'] ?? null);
+		$this->assertFalse($request->getSession()->get('is_admin'));
+	}
+
+	/** @return array<string, array{int, string}> the row's flag, OPENIDC_ADMINS */
+	public static function sameAdminFlag(): array {
+		return ['a user' => [0, 'dave'], 'an admin' => [1, 'carol']];
+	}
+
+	// as the row has it: not written
+	#[DataProvider('sameAdminFlag')]
+	public function testOpenIdConnectAdminFlagKept(int $flag, string $admins): void {
+		$this->setEnv('OPENIDC_ADMINS', $admins);
+		$this->oidcUser(['is_admin' => $flag], $flag === 1 ? RouteName::ADMIN_DAY_LOGS : RouteName::DAY_LOGS);
+		$updated = $this->updated();
+		$this->assertArrayHasKey('last_login', $updated);
+		$this->assertArrayNotHasKey('is_admin', $updated);
 	}
 
 	private function update(): string {

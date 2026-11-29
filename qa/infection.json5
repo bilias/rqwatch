@@ -36,7 +36,7 @@
 		"ArrayItemRemoval": {
 			"ignore": [
 				// username is set again just below
-				"App\\Controllers\\LoginController::finalizeAuthenticatedUser::550",
+				"App\\Controllers\\LoginController::finalizeAuthenticatedUser::553",
 				// the query selects its own columns: paginate()'s are only a default, and its count ignores them
 				"App\\Services\\MapService::getPaginatedMapCustom::540",
 				"App\\Services\\MapService::searchPaginatedMapCombined::402",

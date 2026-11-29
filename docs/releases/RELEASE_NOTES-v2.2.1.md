@@ -90,6 +90,9 @@ Rqwatch 2.x+ contains updates to the database schema.
 - Passwords set in user edit and profile are trimmed, as the login does
 - A map change whose map file could not be written was reported as failed, though it was saved
 - Users whose stored email had capitals could not add or edit map entries for their own address
+- LDAP/OpenID Connect: a user added to or removed from `LDAP_ADMINS`/`OPENIDC_ADMINS` after their first login
+  kept the old admin flag in the database (the login itself was right). The users list showed it, and map
+  entries "created by an admin" went by it. The flag is now written at each login
 - A mail stored on the local server with more parts than the mail parser reads (over 300, or nested too deep)
   could not be opened. It opens, and the page says that the parts after them are not shown
 
