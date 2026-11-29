@@ -40,6 +40,7 @@ final class ConfigValidator
 		'notification_links_idle_minutes' => 'int',
 		'refresh_rate' => 'int', 'refresh' => 'bool', 'items_per_page' => 'int', 'q_items_per_page' => 'int',
 		'max_items' => 'int', 'top_reports' => 'int', 'subject_privacy' => 'bool',
+		'show_user_rspamd_symbols' => 'string',
 		'show_mail_stats' => 'bool', 'show_user_mail_stats' => 'bool', 'show_unfiltered_mail_stats' => 'bool',
 		'show_unfiltered_user_mail_stats' => 'bool', 'show_mail_reports' => 'bool', 'show_user_mail_reports' => 'bool',
 		'show_unfiltered_mail_reports' => 'bool', 'show_unfiltered_user_mail_reports' => 'bool',
@@ -58,6 +59,9 @@ final class ConfigValidator
 		'dns_resolv_redis_key', 'import_spool_redis_key', 'migration_status_redis_key', 'rspamd_stat_redis_key',
 		'MAP_DIR', 'MAP_FILE_PERM', 'RELEASE_MAIL_API_PATH', 'GET_MAIL_API_PATH', 'FUZZY_MAIL_API_PATH',
 	];
+
+	// show_user_rspamd_symbols: what a user sees of a mail's Rspamd symbols; the first is the default
+	public const array USER_SYMBOLS = ['names', 'all', 'none'];
 
 	private const array EXPECTED = [
 		'int' => 'an integer',
@@ -93,6 +97,11 @@ final class ConfigValidator
 		$servers = $vars['API_SERVERS'] ?? null;
 		if (is_array($servers)) {
 			$errors = array_merge($errors, self::apiServerErrors($servers));
+		}
+		/** @var mixed $symbols */
+		$symbols = $vars['show_user_rspamd_symbols'] ?? null;
+		if (is_string($symbols) && !in_array($symbols, self::USER_SYMBOLS, true)) {
+			$errors[] = "show_user_rspamd_symbols must be '" . implode("', '", self::USER_SYMBOLS) . "', not '{$symbols}'";
 		}
 		return $errors;
 	}

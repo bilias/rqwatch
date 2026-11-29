@@ -101,6 +101,7 @@ No
    <div class='info'>Message ID:</div>
    <div class='detail'>{{ log.message_id }}</div>
  </div>
+{% if show_symbols %}
  <div class="row">
    <div class='info'>Rspamd Symbols:</div>
    <div class='detail'>
@@ -113,6 +114,7 @@ No
     </div>
    </div>
  </div>
+{% endif %}
  {% include 'partials/fuzzy_row.html.twig' %}
  {% include 'partials/mail_release_form.html.twig' %}
 

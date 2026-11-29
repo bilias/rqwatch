@@ -69,9 +69,33 @@ final class SearchFiltersTest extends UnitTestCase
 		Config::set('fuzzy_learn_enable', true);
 		$this->complete(Migrations::MAIL_LOG_VIRUSES, Migrations::MAIL_LOG_FUZZY, Migrations::MAIL_LOG_FUZZY_HITS_MAILS, Migrations::MAP_HITS);
 		$this->assertSame(self::ALL, FormHelper::getFilters(true));
+		// a user by default: no symbols search either, it matches their options
 		$user = self::ALL;
-		unset($user['Fuzzy hit (0/1)'], $user['Server']);
+		unset($user['Fuzzy hit (0/1)'], $user['Server'], $user['Rspamd symbols']);
 		$this->assertSame($user, FormHelper::getFilters(false));
+	}
+
+	/** @return array<string, array{mixed, bool}> $show_user_rspamd_symbols, the user has the symbols search */
+	public static function userSymbols(): array {
+		return [
+			'unset' => [null, false],
+			'names' => ['names', false],
+			'none' => ['none', false],
+			'all' => ['all', true],
+			'not one of the three' => ['ALL', false],
+		];
+	}
+
+	// the symbols search matches the options too: a user has it only when shown them; an admin always
+	#[DataProvider('userSymbols')]
+	public function testSymbolsSearchForUsers(mixed $setting, bool $searchable): void {
+		Config::set('show_user_rspamd_symbols', $setting);
+		$this->assertSame($searchable, in_array('symbols', FormHelper::getFilters(false), true));
+		$this->assertContains('symbols', FormHelper::getFilters(true));
+		// a search a user sends by its name anyway (a saved one, a made-up request) has no column: it is skipped
+		$search = [['filter' => 'Rspamd symbols', 'choice' => 'contains', 'value' => 's:bob@example.org']];
+		$this->assertSame($searchable, array_key_exists('filter', FormHelper::getFilterByName($search, false)[0]));
+		$this->assertArrayHasKey('filter', FormHelper::getFilterByName($search, true)[0]);
 	}
 
 	public function testNoMigrationsDone(): void {

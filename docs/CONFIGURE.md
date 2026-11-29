@@ -924,6 +924,17 @@ on maillogs pages.\
 - `$subject_privacy` - Hide the email subject on the web interface.\
  Default is `false`
 
+- `$show_user_rspamd_symbols` - What a user (not an admin) sees of a mail's Rspamd symbols,
+  on its detail and mail pages. A symbol's options can name other recipients of the mail,
+  BCC ones too (`FORGED_RECIPIENTS` lists them), which a user must not learn.
+  - `'names'` - the symbols' names and scores, without their options
+  - `'all'` - as an admin sees them, options included. Users also get the `Rspamd symbols`
+    search filter, which matches the options too
+  - `'none'` - no symbols
+
+  Admins always see everything.\
+  Default is `'names'`
+
 - `$password_hash` - Default password hash for local users.\
   See PHP's [password_hash](https://www.php.net/manual/en/function.password-hash.php)
   documentation for details.

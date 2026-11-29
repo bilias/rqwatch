@@ -277,6 +277,14 @@ $top_reports = 30;
 # Hide subject in the web interface
 $subject_privacy = false;
 
+# What a user (not an admin) sees of a mail's Rspamd symbols, on its detail
+# and mail pages. A symbol's options can name other recipients of the mail,
+# BCC ones too (FORGED_RECIPIENTS lists them).
+#  'names': the symbols' names and scores, without their options
+#  'all':   as an admin sees them, options included; users can search them too
+#  'none':  no symbols
+$show_user_rspamd_symbols = 'names';
+
 # Calculate statistics on mail search page
 $show_mail_stats = true;
 

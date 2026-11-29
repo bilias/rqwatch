@@ -830,6 +830,9 @@ final class MailLogController extends ViewController
 		$admin_notifications = App::migrationStatus()->adminNotifiedCompleted();
 		$admin_notified_expired = $ar['log']->created_day->format('Y-m-d') < MailLogService::adminNotificationCutoff();
 
+		// the symbols row: not for a user when $show_user_rspamd_symbols is 'none'
+		$show_symbols = MailLogService::symbolsShownTo($this->is_admin) !== 'none';
+
 		return new Response($this->twig->render('detail.twig', [
 			'qidform' => $qidform->createView(),
 			'mailreleaseform' => $mailreleaseform_t,
@@ -847,7 +850,8 @@ final class MailLogController extends ViewController
 			'error' => $error,
 			'mailreleaseform_disabled' => $mailreleaseform_disabled,
 			'symbols' => $ar['symbols'],
-			'symbol_links' => $this->symbolLinks($ar['log']->id),
+			'show_symbols' => $show_symbols,
+			'symbol_links' => $show_symbols ? $this->symbolLinks($ar['log']->id) : [],
 			'virus_found' => $ar['virus_found'],
 			'relays' => $ar['received'],
 			'map_configs' => $map_configs,
@@ -1097,6 +1101,7 @@ final class MailLogController extends ViewController
 			'log' => $mailobject->getMailLog(),
 			'virus_found' => $mailobject->getVirusFound(),
 			'symbols' => $mailobject->getSymbols(),
+			'show_symbols' => MailLogService::symbolsShownTo($this->is_admin) !== 'none',
 			...$this->fuzzyView($mailobject->getMailLog()),
 			'mailreleaseform' => $mailreleaseform,
 			'mailreleaseform_disabled' => $mailreleaseform_disabled,

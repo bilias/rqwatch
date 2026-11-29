@@ -18,13 +18,13 @@
 		"UnwrapArrayMerge": {
 			"ignore": [
 				// $release_to is still empty there
-				"App\\Controllers\\MailLogController::releaseMail::1009"
+				"App\\Controllers\\MailLogController::releaseMail::1013"
 			]
 		},
 		"UnwrapArrayUnique": {
 			"ignore": [
 				// a repeated address does not change array_intersect()'s count
-				"App\\Controllers\\MailLogController::releaseMail::976"
+				"App\\Controllers\\MailLogController::releaseMail::980"
 			]
 		},
 		"Catch_": {
@@ -124,9 +124,9 @@
 				// '8' and (int) '8' print the same; the prefix was checked to be digits
 				"App\\Inventory\\MapInventory::validateIpOrCidr::542",
 				// preg_match_all() false is not > 0 either
-				"App\\Utils\\Helper::extract_mail_relays::1132",
+				"App\\Utils\\Helper::extract_mail_relays::1133",
 				// a digits-only string compares with 0 as a number
-				"App\\Utils\\Helper::check_id_qid::805",
+				"App\\Utils\\Helper::check_id_qid::806",
 				// limit() casts to int itself, and paginate() replaces that limit
 				"App\\Services\\MailLogService::getPaginatedQuarantine::1389",
 				// the ids key the plucked rows: PHP makes them ints already
@@ -138,10 +138,10 @@
 		"CastString": {
 			"ignore": [
 				// a logged-in session always holds the user's email
-				"App\\Controllers\\MailLogController::releaseMail::976",
-				"App\\Controllers\\MailLogController::releaseMail::999",
+				"App\\Controllers\\MailLogController::releaseMail::980",
+				"App\\Controllers\\MailLogController::releaseMail::1003",
 				// a numeric map name as an int key: isset(), array_unique() and the URL read it as its text
-				"App\\Controllers\\MailLogController::symbolLinks::886",
+				"App\\Controllers\\MailLogController::symbolLinks::890",
 				// an int header value goes out as its digits, Symfony makes it text
 				"App\\Services\\FuzzyService::deleteHashes::706",
 				"App\\Services\\FuzzyService::fuzzyAdd::776",
@@ -164,7 +164,7 @@
 				// json_encode() of a decoded value does not fail
 				"App\\Utils\\Helper::log_to_files::698",
 				// preg_replace() with this byte pattern (no /u) does not fail
-				"App\\Utils\\Helper::oneLine::873",
+				"App\\Utils\\Helper::oneLine::874",
 				// json_encode() with JSON_PARTIAL_OUTPUT_ON_ERROR does not fail
 				"App\\Services\\FuzzyService::flags::112",
 				// inet_ntop() of a packed address does not fail
@@ -204,7 +204,7 @@
 				// checkSet() and checkInt() report the same for a missing or non-string value
 				"App\\Configuration\\EnvValidator::errors::96",
 				// mailparse always sets is_group; a group's ":;" is no address anyway
-				"App\\Utils\\Helper::getMailFromMime::1385",
+				"App\\Utils\\Helper::getMailFromMime::1386",
 				// the builders' charts always have datasets; without, both fail (the
 				// swap only adds an undefined-key warning, which still passes)
 				"App\\Charts\\ChartBuilder::addStoredRatio::307",
@@ -300,8 +300,8 @@
 				"App\\Utils\\Helper::getRuntime::445",
 				"App\\Utils\\Helper::getRuntime::446",
 				// -1 is below 1 as 0 is: no limit, or the default
-				"App\\Services\\MailLogService::notificationCutoff::2240",
-				"App\\Services\\MailLogService::adminNotificationCutoff::2252",
+				"App\\Services\\MailLogService::notificationCutoff::2241",
+				"App\\Services\\MailLogService::adminNotificationCutoff::2253",
 				"App\\Services\\MapService::userMapQuotaReached::180",
 				// page 0 is page 1: paginate() and the paginator take a falsy page as the current one (1, with no resolver set), and forPage() starts at offset 0
 				"App\\Services\\MailLogService::getPaginatedDay::1294",
@@ -329,17 +329,17 @@
 				"App\\Services\\MapService::addCustomMapConfig::1209",
 				"App\\Services\\MapService::updateCustomMapConfig::1273",
 				// mailparse always sets is_group
-				"App\\Utils\\Helper::getMailFromMime::1385",
+				"App\\Utils\\Helper::getMailFromMime::1386",
 				// inet_pton() of an address FILTER_VALIDATE_IP accepted does not fail
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::463",
 				// an answer found is cached for the full TTL whether or not it is called transient
-				"App\\Utils\\Helper::lookupPtr::1586",
-				"App\\Utils\\Helper::lookupA::1643",
+				"App\\Utils\\Helper::lookupPtr::1587",
+				"App\\Utils\\Helper::lookupA::1644",
 				// SafeLineFormatter replaces line breaks whatever allowInlineLineBreaks says
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
 				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::92",
 				// the status is already 200: getContent(true) throws only for 3xx-5xx
-				"App\\Services\\MailLogService::releaseMailViaApi::1940"
+				"App\\Services\\MailLogService::releaseMailViaApi::1941"
 			]
 		},
 		"GreaterThan": {
@@ -349,7 +349,7 @@
 				// no custom maps: the loop builds nothing and nothing is merged
 				"App\\Inventory\\MapInventory::getMapConfigs::243",
 				// no addresses matched leaves the loop empty either way
-				"App\\Utils\\Helper::extract_mail_relays::1132",
+				"App\\Utils\\Helper::extract_mail_relays::1133",
 				// one second at the idle limit; a test would race the clock
 				"App\\Controllers\\QuarantineController::sessionToken::329",
 				"App\\Core\\SessionManager::checkSessionExpired::205",
@@ -390,7 +390,7 @@
 				"App\\Utils\\Helper::fuzzySymbolClass::202",
 				"App\\Utils\\Helper::get_symbol_class::322",
 				// only frame [1] is read
-				"App\\Utils\\Helper::debugException::1493",
+				"App\\Utils\\Helper::debugException::1494",
 				// array_pad() to 3 leaves the two values destructured unchanged; the line's
 				// other mutant, explode() limit 3, is killed by the 'a second slash' cases
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::457",
@@ -418,7 +418,7 @@
 				// null and '' fall through the switch to the same "clean"
 				"App\\Utils\\Helper::get_row_class::372",
 				// every mailparse entry is an array
-				"App\\Utils\\Helper::getMailFromMime::1385",
+				"App\\Utils\\Helper::getMailFromMime::1386",
 				// an empty user context sets nothing: each value read from it is null, as it was
 				"App\\Services\\MailLogService::__construct::88",
 				// without ALLOW_DEGRADED_DB the boot exits: no unit test sees the difference
@@ -440,9 +440,9 @@
 				// a local file write that fails short or flushes nothing: no test can make one
 				"App\\Services\\MapService::updateMapFile::824",
 				// php-ip's isPrivate() or isReserved() already covers loopback and link-local
-				"App\\Utils\\Helper::isLocalOrReservedIp::1230",
+				"App\\Utils\\Helper::isLocalOrReservedIp::1231",
 				// valid UTF-8 comes out of toUtf8() unchanged
-				"App\\Utils\\Helper::normalizeToUtf8::1460",
+				"App\\Utils\\Helper::normalizeToUtf8::1461",
 				// authenticate() returns true or answers and exits: either way the
 				// condition is false, || or &&
 				"App\\Api\\RqwatchApi::checkAuth::121",
@@ -500,7 +500,7 @@
 				// the Y-m-d round trip refuses anything else
 				"App\\Utils\\Helper::check_date::651",
 				// no MimeCharset alias has these names past its start; unknown names become us-ascii
-				"App\\Utils\\Helper::mailCharset::1420"
+				"App\\Utils\\Helper::mailCharset::1421"
 			]
 		},
 		"PregMatchRemoveDollar": {
@@ -560,8 +560,8 @@
 		"ProtectedVisibility": {
 			// MailLogService is final: protected is private
 			"ignore": [
-				"App\\Services\\MailLogService::applyUserScope::1764",
-				"App\\Services\\MailLogService::applyRecipientScope::1797",
+				"App\\Services\\MailLogService::applyUserScope::1765",
+				"App\\Services\\MailLogService::applyRecipientScope::1798",
 				// CronUpdateMapFiles is final: protected is private
 				"App\\Console\\CronUpdateMapFiles::mapFileNeedsUpdate::54"
 			]
@@ -634,11 +634,11 @@
 				// the Y-m-d round trip refuses it too
 				"App\\Utils\\Helper::check_date::652",
 				// 'unknown' fails IP::create() and returns true there
-				"App\\Utils\\Helper::isLocalOrReservedIp::1221",
+				"App\\Utils\\Helper::isLocalOrReservedIp::1222",
 				// the function ends in return null too
-				"App\\Utils\\Helper::getCountry::1202",
+				"App\\Utils\\Helper::getCountry::1203",
 				// without a cache countByPrefix() on null throws, caught, and returns null too
-				"App\\Utils\\Helper::count_dns_cache::1673",
+				"App\\Utils\\Helper::count_dns_cache::1674",
 				// an unknown action falls out of the switch to the same return "clean"
 				"App\\Utils\\Helper::get_row_class::388",
 				// nothing to embed: the HTML comes back as it is either way
@@ -647,8 +647,8 @@
 				// inet_pton() fails on what FILTER_VALIDATE_IP refused, and the next check returns $value
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::459",
 				// without a cache, the calls on it fail inside their try and the same lookup follows
-				"App\\Utils\\Helper::my_gethostbyaddr::1532",
-				"App\\Utils\\Helper::my_gethostbyname::1602",
+				"App\\Utils\\Helper::my_gethostbyaddr::1533",
+				"App\\Utils\\Helper::my_gethostbyname::1603",
 				// a missing or empty _token is the empty token CsrfToken makes of null: never valid
 				"App\\Controllers\\Controller::csrfValid::105"
 			]
@@ -689,7 +689,9 @@
 				// route names are no numeric strings: == matches as === does
 				"App\\Core\\Routing\\Router::dispatch::167",
 				// a column name is no numeric string: == matches as === does
-				"App\\Utils\\FormHelper::getFilters::250",
+				"App\\Utils\\FormHelper::getFilters::254",
+				// a setting's text against three words, none numeric: in_array() matches loosely as strictly
+				"App\\Configuration\\ConfigValidator::errors::103",
 				// without a database warmCache() returns before it could replace the loaded state
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::211",
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::218",
@@ -718,8 +720,8 @@
 				"App\\Services\\MailLogService::getReports::1133",
 				"App\\Services\\MailLogService::getReports::1141",
 				// a column name or an address is no numeric string: == matches as === does
-				"App\\Services\\MailLogService::markNotificationsSkipped::2170",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2311",
+				"App\\Services\\MailLogService::markNotificationsSkipped::2171",
+				"App\\Services\\MailLogService::filterDisabledRecipients::2312",
 				// only the keys of $seen are read
 				"App\\Services\\MailLogService::getSymbolsReport::869",
 				// table names are no numeric strings: == matches as === does
@@ -746,8 +748,8 @@
 		"UnwrapArrayFilter": {
 			"ignore": [
 				// no recipient is blank: blanks and repeats change neither array_intersect()'s count nor the release list (mail_recipients is checked not empty first)
-				"App\\Controllers\\MailLogController::releaseMail::976",
-				"App\\Controllers\\MailLogController::releaseMail::1009",
+				"App\\Controllers\\MailLogController::releaseMail::980",
+				"App\\Controllers\\MailLogController::releaseMail::1013",
 				// http_build_query() leaves null values out anyway (the redirect and the page links)
 				"App\\Controllers\\MapController::searchMapEntry::1150",
 				// an empty whitelist entry only matches an empty client IP, which is never throttled
@@ -759,8 +761,8 @@
 		"UnwrapStrToLower": {
 			"ignore": [
 				// mail_recipients is lowercased already, and the disabled form field holds it
-				"App\\Controllers\\MailLogController::releaseMail::978",
-				"App\\Controllers\\MailLogController::releaseMail::980",
+				"App\\Controllers\\MailLogController::releaseMail::982",
+				"App\\Controllers\\MailLogController::releaseMail::984",
 				// mailparse gives the content type lowercased, without parameters
 				"App\\Inventory\\MailObject::embedImages::118",
 				// the form allows only lowercase map names
@@ -809,16 +811,16 @@
 				// only iterated
 				"App\\Utils\\Helper::symbolMatches::247",
 				// vsprintf() reads the values in order, whatever their keys
-				"App\\Utils\\Helper::sqlWithBindings::1403",
+				"App\\Utils\\Helper::sqlWithBindings::1404",
 				// pluck() gives a list, and array_merge() renumbers
 				"App\\Services\\MailLogService::getSymbolsReport::890",
 				"App\\Services\\MailLogService::getVirusMailIds::977",
 				// rsort() and array_chunk() renumber; the recipients are only iterated, or spread into to() by position
 				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1363",
-				"App\\Services\\MailLogService::releaseHtmlMail::1853",
-				"App\\Services\\MailLogService::notifyHtmlMail::1987",
-				"App\\Services\\MailLogService::markNotificationsSkipped::2173",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2287",
+				"App\\Services\\MailLogService::releaseHtmlMail::1854",
+				"App\\Services\\MailLogService::notifyHtmlMail::1988",
+				"App\\Services\\MailLogService::markNotificationsSkipped::2174",
+				"App\\Services\\MailLogService::filterDisabledRecipients::2288",
 				// pluck() gives the ids as a list already
 				"App\\Services\\FuzzyService::recordHits::471",
 				"App\\Services\\FuzzyService::getHitMailIds::497",
@@ -853,7 +855,7 @@
 		"UnwrapRtrim": {
 			"ignore": [
 				// netdns2 gives the name without its trailing dot: the rtrim() is a guard
-				"App\\Utils\\Helper::lookupPtr::1586",
+				"App\\Utils\\Helper::lookupPtr::1587",
 				// realpath() ends in a separator only for /, whose prefix is the same
 				"App\\Services\\MapService::updateMapFile::749",
 				// a trailing / in MAP_DIR makes the path's // , which the file system reads as /
@@ -874,7 +876,7 @@
 				// failRequest() exits: no unit test sees which catch took a non-query error
 				"App\\Services\\MailLogService::getPaginatedAll::1033",
 				// a TransportException is an Exception, and both catches do the same
-				"App\\Services\\MailLogService::getMailObjectViaApi::1658"
+				"App\\Services\\MailLogService::getMailObjectViaApi::1659"
 			]
 		},
 		"Identical": {

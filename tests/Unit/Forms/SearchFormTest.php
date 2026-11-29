@@ -82,7 +82,8 @@ final class SearchFormTest extends UnitTestCase
 		$user = self::factory()->create(SearchForm::class, null, ['is_admin' => false])->get('filter')->getConfig()->getOption('choices');
 		$this->assertSame(FormHelper::getSearchFilters(true), $admin);
 		$this->assertSame(FormHelper::getSearchFilters(false), $user);
-		$this->assertSame(['Server' => 'Server'], array_diff_key($admin, $user));
+		// a user has no symbols search unless shown their options ($show_user_rspamd_symbols 'all')
+		$this->assertSame(['Rspamd symbols' => 'Rspamd symbols', 'Server' => 'Server'], array_diff_key($admin, $user));
 	}
 
 	public function testFields(): void {

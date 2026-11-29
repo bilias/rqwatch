@@ -12,6 +12,7 @@ namespace App\Utils;
 
 use App\Models\MailLog;
 use App\Services\FuzzyService;
+use App\Services\MailLogService;
 use App\Services\MapService;
 use App\Services\VirusService;
 
@@ -244,10 +245,13 @@ final class FormHelper
 			return $filters;
 		}
 
+		// the symbols search matches their options too: only for users who are shown them
+		$symbols = MailLogService::symbolsShownTo(false) === 'all';
+
 		return array_filter(
 			$filters,
 			static fn(string $field): bool =>
-				!in_array($field, MailLog::ADMIN_ONLY_FIELDS, true)
+				!in_array($field, MailLog::ADMIN_ONLY_FIELDS, true) && ($symbols || $field !== 'symbols')
 		);
 	}
 

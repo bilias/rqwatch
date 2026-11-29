@@ -1351,6 +1351,56 @@ final class MailLogControllerTest extends ControllerTestCase
 	}
 
 	// no hit recorded: nothing else is read
+	// a mail whose FORGED_RECIPIENTS options name bob, another recipient who is in no header alice sees
+	private function symbolsNamingAnotherRecipient(): void {
+		$this->answers = array_merge([['from `mail_log_data`', [['mail_log_id' => 41, 'headers' => '', 'symbols' => json_encode([
+			['name' => 'FORGED_RECIPIENTS', 'score' => 2.0, 'options' => ['m:list@example.net', 's:alice@example.org', 's:bob@example.org']],
+			['name' => 'RQWATCH_SMTP_FROM_RCPT_TO_WHITELIST', 'score' => -5.0, 'options' => ['a@example.net|alice@example.org']],
+		])]]]], $this->answers);
+	}
+
+	/** @return array<string, array{array<string, mixed>, mixed, bool, bool}> session, $show_user_rspamd_symbols, the row is shown, with options */
+	public static function symbolsShown(): array {
+		return [
+			'user, unset: names and scores' => [self::USER, null, true, false],
+			'user, names' => [self::USER, 'names', true, false],
+			'user, all' => [self::USER, 'all', true, true],
+			'user, none: no row' => [self::USER, 'none', false, false],
+			'admin, none: all the same' => [self::ADMIN, 'none', true, true],
+		];
+	}
+
+	/*
+	 The symbols row of the detail page. A user reads no option unless
+	 show_user_rspamd_symbols is 'all' (bob stays unknown to alice), and with
+	 'none' there is no row and its map links are not asked for.
+	 */
+	/** @param array<string, mixed> $session */
+	#[DataProvider('symbolsShown')]
+	public function testDetailSymbolsShown(array $session, mixed $setting, bool $row, bool $options): void {
+		Config::set('show_user_rspamd_symbols', $setting);
+		$this->symbolsNamingAnotherRecipient();
+		$this->symbolHits();
+		$html = $this->detailHtml($session);
+		$this->assertSame($row, str_contains($html, 'Rspamd Symbols:'));
+		$this->assertSame($row, str_contains($html, '>FORGED_RECIPIENTS:2'));
+		$this->assertSame($options, str_contains($html, 'bob@example.org'));
+		$this->assertSame($row, $this->selected('from `mail_log_symbol_hits`') !== null);
+		$this->assertSame($row, str_contains($html, '?entry='));
+	}
+
+	/** @param array<string, mixed> $session */
+	#[DataProvider('symbolsShown')]
+	public function testShowMailSymbolsShown(array $session, mixed $setting, bool $row, bool $options): void {
+		Config::set('show_user_rspamd_symbols', $setting);
+		$this->symbolsNamingAnotherRecipient();
+		$html = $this->html($this->mails(self::request('/mail/41', $session))->showMail(41));
+		$this->assertStringContainsString('Please pay the held invoice', $html);
+		$this->assertSame($row, str_contains($html, 'Rspamd Symbols:'));
+		$this->assertSame($row, str_contains($html, 'FORGED_RECIPIENTS:2'));
+		$this->assertSame($options, str_contains($html, 'bob@example.org'));
+	}
+
 	public function testDetailNoSymbolHits(): void {
 		array_splice($this->answers, 0, 0, [['from `mail_log_symbol_hits` as `h` inner join `symbol_names`', []]]);
 		$this->html($this->mails(self::request('/admin/detail/id/41', self::ADMIN))->detail('id', 41));

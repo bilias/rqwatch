@@ -1530,8 +1530,9 @@ final class MailLogService
 		*/
 		$symbols = $log->symbols ?? [];
 
-		// order symbols by score and show printable information only
-		$ar = Helper::format_symbols($symbols, $log->score, $log->has_virus);
+		// order symbols by score and show printable information only: all of it, without options, or none
+		$shown = self::symbolsShownTo($this->adminFieldsAllowed());
+		$ar = Helper::format_symbols($symbols, $log->score, $log->has_virus, $shown === 'all');
 
 		/** @psalm-suppress RiskyTruthyFalsyComparison '' and '0' are no headers */
 		if ($log->headers) {
@@ -1542,7 +1543,7 @@ final class MailLogService
 
 		return array(
 			'log' => $log,
-			'symbols' => $ar['symbols'],
+			'symbols' => $shown === 'none' ? [] : $ar['symbols'],
 			'virus_found' => $ar['virus_found'],
 			'received' => $received,
 		);
@@ -2478,6 +2479,25 @@ final class MailLogService
 				fn ($e) => strtolower(trim((string) $e)),
 				array_merge([$this->email], $this->user_aliases ?? [])
 			));
+	}
+
+	/*
+	 What the viewer sees of a mail's Rspamd symbols: 'all', 'names' (names and
+	 scores, no options) or 'none'. An option can name another recipient of the
+	 mail, a BCC one too (FORGED_RECIPIENTS lists them), so only an admin always
+	 sees them; a user as $show_user_rspamd_symbols says, and names when that is
+	 unset or not one of the three (ConfigValidator reports it at boot).
+	*/
+	public static function symbolsShownTo(bool $is_admin): string {
+		if ($is_admin) {
+			return 'all';
+		}
+
+		return match (Config::getString('show_user_rspamd_symbols')) {
+			'all' => 'all',
+			'none' => 'none',
+			default => 'names',
+		};
 	}
 
 }

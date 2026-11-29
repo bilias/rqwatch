@@ -240,6 +240,61 @@ final class MailLogLookupTest extends UnitTestCase
 		$this->assertSame("select * from `mail_logs` where {$where} limit 1", $this->db->selects[0][0]);
 	}
 
+	private const string FORGED = '[{"name":"FORGED_RECIPIENTS","score":2,"options":["m:list@example.net","s:alice@example.org","s:bob@example.org"]},'
+		. '{"name":"CLAM_VIRUS","score":10,"group":"antivirus","options":["Eicar-Test"]},{"name":"R_DUMMY","score":0}]';
+
+	/** @return array<string, array{bool, mixed, list<string>}> an admin, $show_user_rspamd_symbols, the symbols shown */
+	public static function shownSymbols(): array {
+		$all = ['CLAM_VIRUS:10:[CLAM_VIRUS: Eicar-Test]', 'FORGED_RECIPIENTS:2:m:list@example.net, s:alice@example.org, s:bob@example.org', 'R_DUMMY:0'];
+		$names = ['CLAM_VIRUS:10', 'FORGED_RECIPIENTS:2', 'R_DUMMY:0'];
+		return [
+			'a user, unset: names and scores' => [false, null, $names],
+			'a user, names' => [false, 'names', $names],
+			'a user, all' => [false, 'all', $all],
+			'a user, none' => [false, 'none', []],
+			'a user, not one of the three: names' => [false, 'everything', $names],
+			'an admin, unset' => [true, null, $all],
+			'an admin, names' => [true, 'names', $all],
+			'an admin, none' => [true, 'none', $all],
+		];
+	}
+
+	/*
+	 A symbol's options can name the mail's other recipients (bob, who is in no
+	 header alice sees): a user gets them only with show_user_rspamd_symbols
+	 'all', an admin always. The virus is found whatever is shown.
+	 */
+	/** @param list<string> $symbols */
+	#[DataProvider('shownSymbols')]
+	public function testDetailSymbolsShown(bool $admin, mixed $setting, array $symbols): void {
+		Config::set('show_user_rspamd_symbols', $setting);
+		$this->mails[0]['has_virus'] = 1;
+		$this->db->answer = fn (string $sql, array $bindings): array => str_contains($sql, 'from `mail_log_data`')
+			? [['mail_log_id' => 7, 'symbols' => self::FORGED, 'headers' => null]]
+			: $this->rows($sql, array_values($bindings));
+		$detail = ($admin ? self::admin() : self::alice())->detail('id', 7);
+		$this->assertSame([$symbols, '[CLAM_VIRUS: Eicar-Test]'], [$detail['symbols'], $detail['virus_found']]);
+	}
+
+	/** @return array<string, array{bool, mixed, string}> */
+	public static function symbolsShownTo(): array {
+		return [
+			'admin, unset' => [true, null, 'all'],
+			'admin, none' => [true, 'none', 'all'],
+			'user, unset' => [false, null, 'names'],
+			'user, names' => [false, 'names', 'names'],
+			'user, all' => [false, 'all', 'all'],
+			'user, none' => [false, 'none', 'none'],
+			'user, another word' => [false, 'ALL', 'names'],
+		];
+	}
+
+	#[DataProvider('symbolsShownTo')]
+	public function testSymbolsShownTo(bool $admin, mixed $setting, string $shown): void {
+		Config::set('show_user_rspamd_symbols', $setting);
+		$this->assertSame($shown, MailLogService::symbolsShownTo($admin));
+	}
+
 	/** @return array<string, array{?string}> */
 	public static function noHeaders(): array {
 		return [

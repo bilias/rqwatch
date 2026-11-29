@@ -57,6 +57,18 @@ final class FormatSymbolsTest extends UnitTestCase
 		], Helper::format_symbols(self::symbols(), -1.0, false));
 	}
 
+	// without options: names and scores only, the antivirus symbol's too; the virus is still found
+	public function testWithoutOptions(): void {
+		$this->assertSame([
+			'symbols' => ['CLAM_VIRUS:12.5', 'BAYES_SPAM:5.1', 'MIME_GOOD:0', 'R_SPF_ALLOW:-0.2'],
+			'virus_found' => '[CLAM_VIRUS: Eicar-Test-Signature]',
+		], Helper::format_symbols(self::symbols(), 18.0, true, false));
+		$this->assertSame([
+			'symbols' => ['R_SPF_ALLOW:-0.2', 'MIME_GOOD:0', 'BAYES_SPAM:5.1', 'CLAM_VIRUS:12.5'],
+			'virus_found' => null,
+		], Helper::format_symbols(self::symbols(), -1.0, false, false));
+	}
+
 	// a NULL score (rspamd sent none) sorts ascending
 	public function testNullScore(): void {
 		$this->assertSame('R_SPF_ALLOW:-0.2:+ip4:192.0.2.0/24', Helper::format_symbols(self::symbols(), null, false)['symbols'][0]);

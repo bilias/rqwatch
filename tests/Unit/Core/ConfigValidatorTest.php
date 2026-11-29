@@ -57,6 +57,22 @@ final class ConfigValidatorTest extends UnitTestCase
 		], ConfigValidator::errors($vars));
 	}
 
+	// show_user_rspamd_symbols: one of its three values, and shipped as the first, the default
+	public function testUserSymbols(): void {
+		$this->assertSame('names', self::shipped()['show_user_rspamd_symbols'] ?? null);
+		foreach (['names', 'all', 'none'] as $value) {
+			$this->assertSame([], ConfigValidator::errors(['show_user_rspamd_symbols' => $value] + self::shipped()));
+		}
+		$this->assertSame(
+			["show_user_rspamd_symbols must be 'names', 'all', 'none', not 'All'"],
+			ConfigValidator::errors(['show_user_rspamd_symbols' => 'All'] + self::shipped())
+		);
+		$this->assertSame(
+			['show_user_rspamd_symbols must be a string, not bool'],
+			ConfigValidator::errors(['show_user_rspamd_symbols' => true] + self::shipped())
+		);
+	}
+
 	// API_SERVERS entries: each failing key reported, after the top-level settings
 	public function testApiServerEntries(): void {
 		$vars = ['MAP_FILE_PERM' => '0644', 'API_SERVERS' => [

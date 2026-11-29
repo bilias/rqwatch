@@ -760,11 +760,12 @@ final class Helper {
 	}
 
 	// $score is null when Rspamd sent none (the importer still stores the mail)
+	// without $options: names and scores only; the virus is still found
 	/**
 	 * @param array<array-key, RspamdSymbol> $symbols_ar
 	 * @return array{symbols: list<string>, virus_found: string|null}
 	 */
-	public static function format_symbols(array $symbols_ar, ?float $score, bool $has_virus): array {
+	public static function format_symbols(array $symbols_ar, ?float $score, bool $has_virus, bool $options = true): array {
 		$sorted_symbols = self::get_scores($symbols_ar, $score ?? 0.0);
 
 		$symbols = array();
@@ -775,9 +776,9 @@ final class Helper {
 			 $score = $symbol['score'];
 
 			 if ($has_virus && ($virus = Helper::check_virus($symbol)) !== false) {
-					$symbols[] = "$name:$score:$virus";
+					$symbols[] = $options ? "$name:$score:$virus" : "$name:$score";
 					$virus_found = $virus;
-			 } elseif (isset($symbol['options'])) {
+			 } elseif ($options && isset($symbol['options'])) {
 					$opts = implode(", ", $symbol['options']);
 					$symbols[] = "$name:$score:$opts";
 			 } else {
