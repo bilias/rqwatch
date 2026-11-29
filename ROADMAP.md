@@ -3,10 +3,10 @@
 ## In progress
 -
 
-## Features bellow are in todo list.
+## Features below are in todo list.
 -
 
-## Features bellow might be implemented (more like a notes table)
+## Features below might be implemented (more like a notes table)
 - Configs in DB and menu entry
 - Throttling mail reports to admin
 - Release audit trail

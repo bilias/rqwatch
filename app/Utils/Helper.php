@@ -883,7 +883,7 @@ final class Helper {
 		$ret = "The following mail has been released from quarantine storage
 and attached to this mail.
 
-Please be very carefull before opening any attachment the original mail might have!
+Please be very careful before opening any attachment the original mail might have!
 
 Date: {$ar['created_at']}
 From: {$from}
