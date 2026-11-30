@@ -127,8 +127,6 @@
 				"App\\Utils\\Helper::extract_mail_relays::1148",
 				// a digits-only string compares with 0 as a number
 				"App\\Utils\\Helper::check_id_qid::805",
-				// limit() casts to int itself, and paginate() replaces that limit
-				"App\\Services\\MailLogService::getPaginatedQuarantine::1389",
 				// the ids key the plucked rows: PHP makes them ints already
 				"App\\Services\\MapHitService::virusSkipEntries::151",
 				"App\\Services\\MapHitService::customEntries::285",
@@ -152,8 +150,6 @@
 				"App\\Services\\Import\\MailLogSpool::drain::349",
 				// a local drain's alias is already text
 				"App\\Services\\Import\\MailLogSpool::drain::410",
-				// route parameter and default names are never digits: the key is already a string
-				"App\\Core\\Routing\\Router::dispatch::79",
 				// a form field is text, and an upload PHP stored is readable
 				"App\\Api\\MetadataImporterMultipartApi::handle::248",
 				"App\\Api\\MetadataImporterMultipartApi::handle::281",
@@ -204,16 +200,7 @@
 				// checkSet() and checkInt() report the same for a missing or non-string value
 				"App\\Configuration\\EnvValidator::errors::96",
 				// mailparse always sets is_group; a group's ":;" is no address anyway
-				"App\\Utils\\Helper::getMailFromMime::1386",
-				// the builders' charts always have datasets; without, both fail (the
-				// swap only adds an undefined-key warning, which still passes)
-				"App\\Charts\\ChartBuilder::addStoredRatio::307",
-				// the picker always has its hidden model field
-				"App\\Forms\\MapSelectForm::check_form_show::101",
-				// without data, or a username in it, the swap only adds an
-				// undefined-key warning, which still passes
-				"App\\Forms\\UserDeleteForm::buildForm::34",
-				"App\\Forms\\UserDeleteForm::buildForm::36"
+				"App\\Utils\\Helper::getMailFromMime::1386"
 			]
 		},
 		"DecrementInteger": {
@@ -277,8 +264,6 @@
 				// an unset spool limit or TTL is unusable as -1 as it is as 0
 				"App\\Services\\Import\\MailLogSpool::push::199",
 				"App\\Services\\Import\\MailLogSpool::push::200",
-				// no attachments leave the list empty either way
-				"App\\Inventory\\MailObject::setAttached::150",
 				// a missing seen time expires the handle either way
 				"App\\Controllers\\QuarantineController::sessionToken::325",
 				// an empty password is refused by NotBlank before Length
@@ -310,9 +295,7 @@
 				"App\\Services\\MailLogService::getPaginatedQuarantinePerMonth::1404",
 				"App\\Services\\MailAliasService::getPaginatedAll::147",
 				"App\\Services\\MailAliasService::searchPaginatedAll::169",
-				"App\\Services\\UserService::getPaginatedAll::135",
-				// RedisCache::ttl() gives null for a key without expiry (-1) or gone (-2), never below 0
-				"App\\Controllers\\Controller::getRedisConfigTTLData::328"
+				"App\\Services\\UserService::getPaginatedAll::135"
 			]
 		},
 		"FalseValue": {
@@ -347,7 +330,7 @@
 				"App\\Utils\\Helper::extract_mail_relays::1148",
 				// one second at the idle limit; a test would race the clock
 				"App\\Controllers\\QuarantineController::sessionToken::329",
-				"App\\Core\\SessionManager::checkSessionExpired::205",
+				"App\\Core\\SessionManager::checkSessionExpired::207",
 				// 1 byte is "1B" in either branch
 				"App\\Utils\\Helper::formatSizeUnits::504",
 				// no rows without a location leave the loop empty either way
@@ -394,10 +377,7 @@
 				"App\\Charts\\ChartBuilder::createReportsDayChart::241",
 				// a byte more or less in a MB is a millionth: no %.2f figure shows it
 				"App\\Utils\\Helper::getRuntime::444",
-				"App\\Utils\\Helper::getRuntime::445",
-				// @rmdir() refuses a link, and a directory that is not empty, by itself
-				"App\\Console\\CronQuarantine::pruneEmptyQuarantineDateDirs::358",
-				"App\\Console\\CronQuarantine::pruneEmptyQuarantineDateDirs::372"
+				"App\\Utils\\Helper::getRuntime::445"
 			]
 		},
 		"LogicalAnd": {
@@ -441,8 +421,6 @@
 				// authenticate() returns true or answers and exits: either way the
 				// condition is false, || or &&
 				"App\\Api\\RqwatchApi::checkAuth::121",
-				// '.' and '..' fail the date pattern as well
-				"App\\Console\\CronQuarantine::pruneEmptyQuarantineDateDirs::320",
 				// @rmdir() refuses a link, and a directory that is not empty, by itself
 				"App\\Console\\CronQuarantine::pruneEmptyQuarantineDateDirs::352",
 				"App\\Console\\CronQuarantine::pruneEmptyQuarantineDateDirs::358",
@@ -551,15 +529,6 @@
 				"App\\Configuration\\Config::loadAndInit::154",
 				"App\\Utils\\Helper::checkForMap::258",
 				"App\\Utils\\Helper::convertSRSAddress::449"
-			]
-		},
-		"ProtectedVisibility": {
-			// MailLogService is final: protected is private
-			"ignore": [
-				"App\\Services\\MailLogService::applyUserScope::1765",
-				"App\\Services\\MailLogService::applyRecipientScope::1798",
-				// CronUpdateMapFiles is final: protected is private
-				"App\\Console\\CronUpdateMapFiles::mapFileNeedsUpdate::54"
 			]
 		},
 		"CloneRemoval": {
@@ -671,62 +640,18 @@
 			"ignore": [
 				// the map pages test is_admin before user_can_delete
 				"App\\Controllers\\MapController::getUserCanDelete::1335",
-				// an int status against ints: == matches as === does
-				"App\\Services\\FuzzyService::callApi::690",
-				// the values are text, none of them numeric: == matches as === does
-				"App\\Services\\MapService::updateMapFile::783",
 				// resyncCounters() reads only the keys of the aliases seen
 				"App\\Services\\Import\\MailLogSpool::drain::323",
 				"App\\Services\\Import\\MailLogSpool::drain::410",
-				// route names are no numeric strings: == matches as === does
-				"App\\Core\\Routing\\Router::dispatch::167",
-				// a column name is no numeric string: == matches as === does
-				"App\\Utils\\FormHelper::getFilters::254",
-				// a setting's text against three words, none numeric: in_array() matches loosely as strictly
-				"App\\Configuration\\ConfigValidator::errors::104",
 				// without a database warmCache() returns before it could replace the loaded state
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::211",
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::218",
-				// REMOTE_ADDR is an IP: no IP is a numeric string, so == matches as === does
-				"App\\Api\\RqwatchApi::checkIpAcl::81",
-				// filter, migration and status names are no numeric strings: == matches as === does
-				"App\\Services\\VirusService::reportFilters::58",
-				"App\\Services\\VirusService::markIgnoredFilters::69",
-				"App\\Core\\Database\\MigrationStatus::setMigrationState::135",
-				"App\\Core\\Database\\MigrationStatus::getMigrationState::150",
-				"App\\Core\\Database\\MigrationStatus::mailLogVirusesWritable::327",
-				"App\\Core\\Database\\MigrationStatus::mailLogFuzzyHitsMailsWritable::340",
-				// operators are no numeric strings: in_array() matches loosely as strictly; the
-				// 0/1 value's strict in_array() on 253, 279 and 325 is killed (01 and 00)
-				"App\\Services\\MailLogService::filterByNotificationSkipped::254",
-				"App\\Services\\MailLogService::filterByFuzzyHit::280",
-				"App\\Services\\MailLogService::filterByMapHit::326",
-				"App\\Services\\MailLogService::filterByMapHit::338",
-				"App\\Services\\MailLogService::filterByRecipient::360",
-				"App\\Services\\MailLogService::filterByMailLogData::409",
-				"App\\Services\\MailLogService::filterByVirus::455",
-				"App\\Services\\MailLogService::filterByLocalSymbol::502",
-				// report field and mode names are no numeric strings: == matches as === does
-				"App\\Services\\MailLogService::getReports::1077",
-				"App\\Services\\MailLogService::getReports::1078",
-				"App\\Services\\MailLogService::getReports::1133",
-				"App\\Services\\MailLogService::getReports::1141",
-				// a column name or an address is no numeric string: == matches as === does
-				"App\\Services\\MailLogService::markNotificationsSkipped::2226",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2367",
 				// only the keys of $seen are read
 				"App\\Services\\MailLogService::getSymbolsReport::869",
-				// table names are no numeric strings: == matches as === does
-				"App\\Console\\OptimizeTable::execute::63",
 				// only the keys of $named are read (isset() of false is true too)
 				"App\\Console\\CronQuarantine::namedMailDirs::282",
 				// only the keys of $hashes are read
-				"App\\Services\\FuzzyService::sharedWith::399",
-				// a non-empty address against the user's (or ''), no numeric string: in_array() matches loosely as strictly
-				"App\\Services\\MapService::addMapCombinedEntry::936",
-				"App\\Services\\MapService::updateMapCombinedEntry::1006",
-				// flags are ints both sides (the cast and Row::int()): in_array() matches loosely as strictly
-				"App\\Services\\FuzzyService::orphanedSlotHolders::551"
+				"App\\Services\\FuzzyService::sharedWith::399"
 			]
 		},
 		"UnwrapFinally": {
@@ -879,8 +804,6 @@
 			"ignore": [
 				// UTF-8 is PHP's internal encoding by default already
 				"App\\Api\\MetadataImporterMultipartApi::handle::290",
-				// the handle closes when the method returns
-				"App\\Console\\CronUpdateMapFiles::mapFileNeedsUpdate::67",
 				// a diagnostic needs a server's reply: without one it stays the '' it starts as
 				"App\\Core\\Auth\\LDAP\\PhpLdapDirectory::diagnosticMessage::81"
 			]
@@ -909,10 +832,6 @@
 			// a key's second form is the first without its ":<check>:<+|->", so has as many
 			// "|" parts: when the first is skipped, so is the second
 			"ignore": ["App\\Services\\MapHitService::combinedEntries::245"]
-		},
-		"CastBool": {
-			// the user was found, so delete() gives true
-			"ignore": ["App\\Services\\UserService::userDel::424"]
 		},
 		"ArrayOneItem": {
 			// with no ids the result is empty
