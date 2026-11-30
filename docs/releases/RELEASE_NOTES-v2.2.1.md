@@ -39,6 +39,10 @@ Rqwatch 2.x+ contains updates to the database schema.
 - Copy the four `contrib/rspamd/lua.local.d/rqwatch_*_from_rcpt_to_*.lua` rules to Rspamd's `lua.local.d`
   on each mail server and reload Rspamd. See **Security**: a personal whitelist/blacklist entry no longer
   decides for the other recipients of a message.
+- Optional: in Rspamd's `local.d/multimap.conf`, write each Rqwatch map as
+  `map = { url = "http://..."; watch_interval = 300; }`, as `contrib/rspamd/local.d/multimap.conf` has them now.
+  Rspamd then checks the maps every 5 minutes, whatever its `map_watch_interval`
+  (see [Basic Maps](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md#basic-maps)).
 - Optional: add `php_admin_flag[display_errors] = off` to the PHP-FPM pool, as in
   [INSTALL](https://github.com/bilias/rqwatch/blob/master/docs/INSTALL.md). It covers a PHP error before Rqwatch runs.
 
@@ -85,6 +89,9 @@ Rqwatch 2.x+ contains updates to the database schema.
   an entry, is scored as if there were none. Needs the updated Rspamd rules, see **Upgrade**.
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
   for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
+- API credentials in `.env` made only of blanks are refused, as empty ones already were. LDAP logins with a
+  blank username or a NUL byte in the password are refused before the directory is asked.
+- Components updated, `twig` and `symfony` among them.
 
 # Behaviour changes
 - Rqwatch does not start while a secret it reads is a published one. See **Upgrade**.
@@ -92,6 +99,9 @@ Rqwatch 2.x+ contains updates to the database schema.
   [OPENIDC_TRUSTED_HOSTS](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md#openid-connect-settings).
 - `WEB_HOST` and `WEB_HOST_NOTIFICATIONS` are trusted with `WEB_SCHEME` and its default port only.
 - LDAP: .env LDAP_TIMEOUT (5 seconds by default)
+- The mail APIs answer 422 for a mail that is not found (was 400).
+- Users' email addresses are stored and used in lower case. An existing address is normalized when the user is
+  next saved or logs in.
 - `cron:updatemapfiles` exits with failure when a map file could not be written, `cron:cleanupdb` when it refuses an unsafe `DATABASE_DAYS`.
 - `contrib/cron` runs the cron jobs as `rqwatch` instead of root. See **Upgrade**.
 - `Mail Relays` in the detail page shows each relay's name as its `Received:` line gives it (the name beside
@@ -120,10 +130,15 @@ Rqwatch 2.x+ contains updates to the database schema.
 
 # Bug fixes
 - OpenID Connect logout did not sign out at the provider (broken in v2.2.0)
+- With sessions in Redis and no `IDLE_TIMEOUT`, no session was stored and nobody could log in
 - With Redis sessions, the request after a login could arrive before the session was stored
 - Passwords set in user edit and profile are trimmed, as the login does
 - A map change whose map file could not be written was reported as failed, though it was saved
 - Users whose stored email had capitals could not add or edit map entries for their own address
+- A user's page listed the viewing admin's aliases
+- LDAP: a server failure counted as a failed login. It is now told to the user and not counted by the login throttle
+- `url` map entries with an IP host are stored as Rspamd reads them: a host canonical and without brackets,
+  a full URL with its IP canonical (an IPv6 one in brackets)
 - Opening a stored mail whose file did not end with a newline added one to the file. A stored mail is no
   longer written to
 - LDAP/OpenID Connect: a user added to or removed from `LDAP_ADMINS`/`OPENIDC_ADMINS` after their first login

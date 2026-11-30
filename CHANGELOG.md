@@ -4,6 +4,7 @@
 
 ### 2026-11-30
 - Fix: with sessions in Redis and no `IDLE_TIMEOUT`, no session was stored and nobody could log in
+- Fix: admin user edit refuses a password of `0` instead of ignoring it and saying the user was updated
 
 ### 2026-11-29
 - Security: pages are sent with `Cache-Control: no-store`
@@ -12,7 +13,7 @@
 - Security: users (non-admins) see a mail's Rspamd symbols by name and score only,
   without their options, and no longer have the `Rspamd symbols` search filter
 - Security: an attachment could be listed and saved under another file name
-- Security: the detail page no longer looks up (DNS) the names and addresses of a mail's `Received:` lines.
+- Security: the detail page no longer looks up (DNS) the names and addresses of a mail's `Received:` lines
 - Security: a user can release a mail to at most 5 alternate recipients at once
 - Security: a mail with more `Content-Type`/`Content-Disposition` headers than a mail has
   (over 200,000 of them, their lines and parameters together) is not parsed
@@ -26,7 +27,7 @@
   `contrib/maps-htaccess` allows
 - Notifications: the `To:` row is the message's own `To:` header
 - Fix: opening a stored mail whose file does not end with a newline added one to the file
-- Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.
+- Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login
 - Login as: while an admin is logged in as a user, every log line of those requests names the admin too
 - contrib/cron: the cron jobs run as the `rqwatch` user instead of root
 - Fix: a mail stored on the local server with more parts than the mail parser reads
@@ -38,6 +39,8 @@
 - Fix: sessions are saved before the response is sent; with Redis sessions the next request could arrive before the login was stored
 - Fix: a map change and its activity log are saved together; a map file that cannot be written no longer reports the saved change as failed
 - Fix: OIDC: a username or email claim of blanks denies the login (a blank username was an error 500)
+- Fix: database errors in map entry delete/toggle and custom map add show a message instead of an error 500;
+  a failed user edit no longer shows the database's own error
 
 ### 2026-11-27
 - Fix: OpenID Connect logout signs out at the provider again (broken in v2.2.0)
@@ -75,6 +78,13 @@
 
 ### 2026-11-24
 - Security: Update twig/twig
+
+### 2026-11-17
+- Mail detail: the dot marking an invisible character is drawn in CSS, so copied text has neither the dot nor the character
+
+### 2026-11-13
+- Fix: MIME From shows the header's first real address, not a fragment the mail parser makes of a quoted name with a comma
+- Fix: a map entry added from a mail takes the MIME From address from the mail parser, not the first email-shaped text in the header
 
 ## Version v2.2.0 - Released: 2026-11-13
 
