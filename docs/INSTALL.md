@@ -45,7 +45,7 @@ However, Rqwatch should run on any system with minor adjustments, as it requires
 
 - php-pecl-redis6
 
-- php-gmp (required only when GeoIP support is enabled)
+- php-gmp (the dependencies do not install without it; used when GeoIP support is enabled)
 
 - glibc-gconv-extra (EL9: iconv's character sets beyond the basic ones, used to decode 8-bit mail headers in KOI8-R, Windows-125x and others; minimal installs lack it)
 
