@@ -18,7 +18,8 @@
  symbols formatted and the relays of its headers. A page holds
  items_per_page mails, newest first: of ids resolved elsewhere (a user's
  kept only when in scope), of a search capped at max_items (a timeout is a
- QueryTimeoutException), of a day, of a day's or a month's quarantine (a
+ QueryTimeoutException; any other failure of these two ends the request
+ with "Query error", 500, the error in the log), of a day, of a day's or a month's quarantine (a
  month given as YYYY-MM, the current one by default, counting mail ever
  stored); the quarantine pages count q_items_per_page days or months.
  DEBUG_SEARCH_SQL logs the queries.
@@ -43,6 +44,7 @@ use PDOException;
 use PhpMimeMailParser\Attachment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
+use RuntimeException;
 use Tests\Unit\CountingCache;
 use Tests\Unit\RecordingDatabase;
 use Tests\Unit\UnitTestCase;
@@ -455,6 +457,38 @@ final class MailLogLookupTest extends UnitTestCase
 			$this->assertSame(['The search took too long and was stopped', 0, $e], [$timeout->getMessage(), $timeout->getCode(), $timeout->getPrevious()]);
 		}
 		$this->assertSame(['warning MailLogService_getPaginatedAll query stopped by max_statement_time: ' . $e->getMessage()], $this->log->lines);
+	}
+
+	// a query error that is no timeout, and any other failure: the same end
+	/** @return array<string, array{\Exception}> */
+	public static function failures(): array {
+		return [
+			'a query error' => [new QueryException('default', 'select 1', [], new PDOException('server has gone away'))],
+			'another failure' => [new RuntimeException('no rows')],
+		];
+	}
+
+	#[DataProvider('failures')]
+	public function testPaginatedAllQueryError(\Exception $e): void {
+		$this->db->answer = fn (): never => throw $e;
+		$this->assertSame([500, 'Query error'], $this->refusal(fn (): mixed => self::admin()->getPaginatedAll([], '/search')));
+		$this->assertSame(['error MailLogService_getPaginatedAll Query error: ' . $e->getMessage()], $this->log->lines);
+	}
+
+	/** @return array<string, array{Closure(): MailLogService}> an admin's page reads the mails, a user's the ids in scope first */
+	public static function viewers(): array {
+		return [
+			'an admin' => [self::admin(...)],
+			'a user' => [self::alice(...)],
+		];
+	}
+
+	/** @param Closure(): MailLogService $service */
+	#[DataProvider('viewers')]
+	public function testPaginatedByIdsQueryError(Closure $service): void {
+		$this->db->answer = fn (): never => throw new RuntimeException('server has gone away');
+		$this->assertSame([500, 'Query error'], $this->refusal(fn (): mixed => $service()->getPaginatedByIds([9, 8], '/hits')));
+		$this->assertSame(['error MailLogService_getPaginatedByIds Query error: server has gone away'], $this->log->lines);
 	}
 
 	public function testPaginatedDay(): void {

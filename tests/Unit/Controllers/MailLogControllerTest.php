@@ -36,6 +36,7 @@ use App\Controllers\MailLogController;
 use App\Core\Routing\RouteName;
 use App\Inventory\Migrations;
 use App\Services\ApiClient;
+use App\Services\MailLogService;
 use App\Services\MailerService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Redis;
@@ -1821,6 +1822,15 @@ final class MailLogControllerTest extends ControllerTestCase
 	public function testSaveAttachmentType(string $given, string $type): void {
 		file_put_contents("{$this->dir}/Q41/Q41", str_replace('Content-Type: application/pdf; name="inv.pdf"', "Content-Type: {$given}; name=\"inv.pdf\"", self::EML));
 		$this->assertSame($type, $this->attachment('save', 0)->headers->get('Content-Type'));
+	}
+
+	// what the quarantine pages never ask (they total only a page that has mails): no days or months, no totals and no query
+	public function testQuarantineTotalsOfNothing(): void {
+		$mails = $this->mails(self::request('/quarantine', self::ADMIN));
+		$service = new MailLogService(['is_admin' => true]);
+		$this->assertSame([], (new ReflectionMethod(MailLogController::class, 'getQuarantineDayTotals'))->invoke($mails, $service, []));
+		$this->assertSame([], (new ReflectionMethod(MailLogController::class, 'getQuarantineMonthTotals'))->invoke($mails, $service, []));
+		$this->assertSame([], $this->db->selects);
 	}
 
 	// what mailparse never hands over, refused or kept all the same: a line feed at the end, capitals

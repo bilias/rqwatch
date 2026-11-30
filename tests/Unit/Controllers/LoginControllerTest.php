@@ -320,6 +320,17 @@ final class LoginControllerTest extends ControllerTestCase
 		$this->assertFalse($request->getSession()->has('username'));
 	}
 
+	// the login not recorded (an update refused without an error): no login
+	public function testLoginNotRecorded(): void {
+		$this->cancel(User::class, 'saving');
+		[$response, $request] = $this->postLogin('alice');
+		$this->assertRedirect($this->url(RouteName::LOGIN), $response);
+		$this->assertSame(['error' => ['Authentication problem. Contact admin']], self::flashes($request));
+		$this->assertSame(["error Failed to update user 'alice' in DB", "error Authenticated user 'alice' not found in DB after auth"], array_slice($this->log->lines, 1));
+		$this->assertStringStartsWith("info User login: 'alice' (DB)", $this->log->lines[0] ?? '');
+		$this->assertSame([[], false], [$this->db->changes, $request->getSession()->has('username')]);
+	}
+
 	public function testUnknownUser(): void {
 		[$response] = $this->postLogin('nobody');
 		$this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());

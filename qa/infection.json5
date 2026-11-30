@@ -317,17 +317,11 @@
 		},
 		"FalseValue": {
 			"ignore": [
-				// Eloquent's save()/delete() is false only when a model event cancels it (none on these models); a failing query throws
-				"App\\Services\\MapService::delMapEntry::1358",
-				"App\\Services\\MapService::toggleMapEntry::1470",
 				// with a row id the reply is 'saved': spooled is read only without one
 				"App\\Api\\MetadataImporterMultipartApi::save::130",
 				"App\\Api\\MetadataImporterMultipartApi::save::147",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
-				"App\\Services\\MapService::addMapCombinedEntry::957",
 				"App\\Services\\MapService::addMapCustomEntry::1116",
-				"App\\Services\\MapService::addCustomMapConfig::1209",
-				"App\\Services\\MapService::updateCustomMapConfig::1273",
 				// mailparse always sets is_group
 				"App\\Utils\\Helper::getMailFromMime::1386",
 				// inet_pton() of an address FILTER_VALIDATE_IP accepted does not fail
@@ -589,16 +583,10 @@
 			"ignore": [
 				// no recipient: without the return nothing is sent or saved either, and the same empty result follows
 				"App\\Services\\MailLogService::releaseHtmlMail::1864",
-				// Eloquent's save()/delete() is false only when a model event cancels it (none on these models); a failing query throws
-				"App\\Services\\MapService::delMapEntry::1358",
-				"App\\Services\\MapService::toggleMapEntry::1470",
 				// the same redirect follows the try
 				"App\\Controllers\\LoginController::logout_openidc::134",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
-				"App\\Services\\MapService::addMapCombinedEntry::957",
 				"App\\Services\\MapService::addMapCustomEntry::1116",
-				"App\\Services\\MapService::addCustomMapConfig::1209",
-				"App\\Services\\MapService::updateCustomMapConfig::1273",
 				// the map pages test is_admin before user_can_delete
 				"App\\Controllers\\MapController::getUserCanDelete::1335",
 				// the same redirect follows the try
@@ -877,8 +865,6 @@
 			"ignore": [
 				// their exceptions come from the database lookups; Integration's FuzzyApiTest covers them
 				"App\\Api\\FuzzyMailApi::handle::80",
-				// failRequest() exits: no unit test sees which catch took a non-query error
-				"App\\Services\\MailLogService::getPaginatedAll::1033",
 				// a TransportException is an Exception, and both catches do the same
 				"App\\Services\\MailLogService::getMailObjectViaApi::1659"
 			]

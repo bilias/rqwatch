@@ -13,7 +13,9 @@
  completed, on RecordingDatabase: a session passes while its version is
  the user's in users; a bumped version, a user gone, or a session from
  before the version (none in it) ends the session, logged, with the
- message to log in again.
+ message to log in again. A version that cannot be read ends the request
+ with "Service temporarily unavailable" (503), the error in the log, and
+ the controller is not reached.
 */
 
 namespace Tests\Unit\Routing;
@@ -27,6 +29,7 @@ use App\Inventory\Migrations;
 use Illuminate\Database\Eloquent\Model;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -110,6 +113,13 @@ final class SessionVersionTest extends UnitTestCase
 		$this->assertSame('/login', $response->getTargetUrl());
 		$this->assertSame(["info Session of 'alice' ended: account changed"], $this->log->lines);
 		$this->assertCount(1, $this->db->selects);
+	}
+
+	public function testVersionNotRead(): void {
+		$this->db->answer = fn (): never => throw new RuntimeException('server has gone away');
+		$this->assertSame([503, 'Service temporarily unavailable'], $this->refusal(fn (): Response => $this->handle(['user_id' => 7, 'session_version' => 3])));
+		$this->assertFalse($this->reached);
+		$this->assertSame(['error [AuthMiddleware] session check failed: server has gone away'], $this->log->lines);
 	}
 
 	public function testNoUserIdReadsNone(): void {

@@ -13,6 +13,7 @@
  mail detail): escapes everything, marks non-Latin letters in words that
  mix scripts and every invisible format char (\p{Cf}), letter or not.
  A format char's dot comes from CSS, so the copied text has no dot.
+ When PCRE fails it only escapes, marking nothing.
  The linkify filter (is_safe html): escapes everything and links only
  http(s) URLs, and only escapes when PCRE fails. jsJson: JSON for a
  <script> block, no tag can close it. Through Twig: the functions and
@@ -29,6 +30,8 @@ use App\Core\Routing\Routes;
 use App\Twig\RqwatchExtension;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Security\Csrf\CsrfToken;
@@ -90,6 +93,23 @@ final class RqwatchExtensionTest extends UnitTestCase
 		$out = RqwatchExtension::markHomoglyphs($text);
 		$rest = (string) preg_replace('#<mark class="homoglyph( invisible)?" title="(invisible )?U\+[0-9A-F]{4,6}">|</mark>#', '', $out);
 		$this->assertDoesNotMatchRegularExpression('/[<>"\']/', $rest, $out);
+	}
+
+	// in its own process: a pattern compiled before with JIT ignores the limit
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testMarkHomoglyphsPcreFailure(): void {
+		$jit = (string) ini_get('pcre.jit');
+		$limit = (string) ini_get('pcre.backtrack_limit');
+		ini_set('pcre.jit', '0');
+		ini_set('pcre.backtrack_limit', '1');
+		try {
+			// still escaped, the filter is is_safe; the Cyrillic о is not marked, an invalid byte shows as U+FFFD
+			$this->assertSame("&quot;Eur\u{43E}bank&#039; &lt;caf\u{FFFD}&gt;", RqwatchExtension::markHomoglyphs("\"Eur\u{43E}bank' <caf\xE9>"));
+		} finally {
+			ini_set('pcre.jit', $jit);
+			ini_set('pcre.backtrack_limit', $limit);
+		}
 	}
 
 	// what a copy from the page gives: the text nodes, without the CSS dots and the format chars

@@ -11,7 +11,9 @@
 /*
  Base for the unit tests: an App with a recording logger and no database,
  cache or DNS, and a config holding only what each test sets. setEnv()
- changes a .env value for one test.
+ changes a .env value for one test. Helper::failRequest() throws a
+ RequestRefused in place of answering and ending the run: refusal() gives
+ its status and message. cancel() makes a model's save() or delete() false.
 */
 
 namespace Tests\Unit;
@@ -21,6 +23,9 @@ use App\Core\App;
 use App\Core\AppContainer;
 use App\Core\Logging\ImpersonationProcessor;
 use App\Utils\Helper;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Events\Dispatcher;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
@@ -31,6 +36,9 @@ abstract class UnitTestCase extends TestCase
 	/** @var array<non-empty-string, string|null> .env values setEnv() changed, as they were */
 	private array $envSaved = [];
 
+	/** @var list<class-string<Model>> the models cancel() gave an event listener */
+	private array $cancelled = [];
+
 	#[\Override]
 	protected function setUp(): void {
 		$this->log = new RecordingLogger();
@@ -38,6 +46,7 @@ abstract class UnitTestCase extends TestCase
 		Config::init(['dns_resolv' => false, 'geoip_enable' => false]);
 		// Helper caches the *_symbol_patterns config per process
 		(new ReflectionProperty(Helper::class, 'symbolPatterns'))->setValue(null, []);
+		self::failRequestSeam(static fn (string $message, int $status): never => throw new RequestRefused($message, $status));
 	}
 
 	#[\Override]
@@ -53,6 +62,46 @@ abstract class UnitTestCase extends TestCase
 		App::reset();
 		Config::init([]);
 		ImpersonationProcessor::actingAdmin(null);
+		self::failRequestSeam(null);
+		foreach ($this->cancelled as $model) {
+			$model::flushEventListeners();
+		}
+		if ($this->cancelled !== []) {
+			Model::unsetEventDispatcher();
+			$this->cancelled = [];
+		}
+	}
+
+	/**
+	 * A $model's save() ('saving') or delete() ('deleting') is false from
+	 * here on, as when a model event cancels it: the one way either is
+	 * false without a query error. Undone in tearDown().
+	 * @param class-string<Model> $model
+	 * @param 'saving'|'deleting' $event
+	 */
+	protected function cancel(string $model, string $event): void {
+		if ($this->cancelled === []) {
+			Model::setEventDispatcher(new Dispatcher());
+		}
+		$model::{$event}(static fn (): bool => false);
+		$this->cancelled[] = $model;
+	}
+
+	private static function failRequestSeam(?Closure $fail): void {
+		(new ReflectionProperty(Helper::class, 'fail'))->setValue(null, $fail);
+	}
+
+	/**
+	 * the refusal $call ends in (Helper::failRequest())
+	 * @return array{int, string} its status and message
+	 */
+	protected function refusal(Closure $call): array {
+		try {
+			$call();
+		} catch (RequestRefused $refused) {
+			return [$refused->status, $refused->said];
+		}
+		$this->fail('The request was not refused');
 	}
 
 	/**

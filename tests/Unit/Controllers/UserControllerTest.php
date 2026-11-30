@@ -34,6 +34,7 @@ use App\Core\App;
 use App\Core\AppContainer;
 use App\Core\Cache\RedisCache;
 use App\Core\Routing\RouteName;
+use App\Models\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Redis;
 use ReflectionProperty;
@@ -432,6 +433,15 @@ final class UserControllerTest extends ControllerTestCase
 		$this->assertSame(["error Update of user id 9 by 'root' failed: gone away"], $this->log->lines);
 	}
 
+	// not saved, and no error: said as a message, nothing logged
+	public function testEditNotSaved(): void {
+		$this->cancel(User::class, 'saving');
+		[$response, $request] = $this->postUser('edit', ['username' => 'bob', 'email' => 'robert@example.org']);
+		$this->assertRedirect($this->url(RouteName::ADMIN_USERS), $response);
+		$this->assertSame(['error' => ['User update failed']], self::flashes($request));
+		$this->assertSame([[], []], [$this->db->changes, $this->log->lines]);
+	}
+
 	public function testDelete(): void {
 		$request = self::request('/admin/user/9/edit', self::ADMIN);
 		$request->setMethod('POST');
@@ -583,6 +593,14 @@ final class UserControllerTest extends ControllerTestCase
 		$this->assertSame([], $this->db->changes);
 	}
 
+	// trimmed, it is "0": no password to hash
+	public function testProfilePasswordOfBlanksAndAZero(): void {
+		[$response, $request] = $this->postProfile(['current_password' => 'old-pass', 'password' => ['first' => '       0', 'second' => '       0']]);
+		$this->assertRedirect($this->url(RouteName::PROFILE), $response);
+		$this->assertSame(['error' => ['Password not changed']], self::flashes($request));
+		$this->assertSame([[], []], [$this->db->changes, $this->log->lines]);
+	}
+
 	// an external user's password is the provider's
 	public function testProfileExternalPasswordIgnored(): void {
 		$this->bob['auth_provider'] = 1;
@@ -597,6 +615,15 @@ final class UserControllerTest extends ControllerTestCase
 		[$response] = $this->postProfile(['firstname' => 'Robert']);
 		$this->assertStringContainsString('Profile update failed', $this->html($response));
 		$this->assertSame(["error Profile update of 'bob' failed: gone away"], $this->log->lines);
+	}
+
+	// not saved, and no error: said as a message, nothing logged
+	public function testProfileNotSaved(): void {
+		$this->cancel(User::class, 'saving');
+		[$response, $request] = $this->postProfile(['firstname' => 'Robert']);
+		$this->assertRedirect($this->url(RouteName::DAY_LOGS), $response);
+		$this->assertSame(['error' => ['Profile update failed']], self::flashes($request));
+		$this->assertSame([[], []], [$this->db->changes, $this->log->lines]);
 	}
 
 	public function testThrottlesWithoutRedis(): void {

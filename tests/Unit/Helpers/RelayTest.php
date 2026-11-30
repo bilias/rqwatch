@@ -15,7 +15,8 @@
  Nothing is looked up in the DNS,
  whatever $dns_resolv says: the lines came with the mail, and a lookup of a
  name or address its sender wrote would tell them the mail was opened. A
- line without an address is left out. And the local/reserved check that
+ line without an address is left out. Headers that cannot be split into
+ lines (PCRE's limits) give no relays. And the local/reserved check that
  keeps GeoIP lookups off private addresses.
 */
 
@@ -26,6 +27,8 @@ use App\Core\App;
 use App\Core\AppContainer;
 use App\Utils\Helper;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Tests\Unit\CountingCache;
 use Tests\Unit\UnitTestCase;
 
@@ -186,6 +189,22 @@ final class RelayTest extends UnitTestCase
 
 	public function testNoHeaders(): void {
 		$this->assertSame([], Helper::extract_mail_relays(''));
+	}
+
+	// in its own process: a pattern compiled before with JIT ignores the limit
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testSplitFailureGivesNoRelays(): void {
+		$jit = (string) ini_get('pcre.jit');
+		$limit = (string) ini_get('pcre.backtrack_limit');
+		ini_set('pcre.jit', '0');
+		ini_set('pcre.backtrack_limit', '1');
+		try {
+			$this->assertSame([], Helper::extract_mail_relays("Received: from client.example.org (client.example.org [8.8.8.1])\r\n\tby mx.example.net\r\n"));
+		} finally {
+			ini_set('pcre.jit', $jit);
+			ini_set('pcre.backtrack_limit', $limit);
+		}
 	}
 
 	/** @return array<string, array{string, bool}> */

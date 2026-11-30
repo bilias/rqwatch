@@ -27,6 +27,7 @@ use App\Configuration\Config;
 use App\Controllers\MapController;
 use App\Core\Routing\RouteName;
 use App\Inventory\Migrations;
+use App\Models\CustomMapConfig;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
@@ -506,6 +507,14 @@ final class MapControllerTest extends ControllerTestCase
 		[$response, $request] = $this->delConfig(1);
 		$this->assertRedirect($this->url(RouteName::ADMIN_MAPS_CUSTOM_SHOW), $response);
 		$this->assertSame(['success' => ["Custom Map 'phish' deleted."]], self::flashes($request));
+	}
+
+	// the service could not delete it (here: a delete refused without an error)
+	public function testDelConfigFails(): void {
+		$this->cancel(CustomMapConfig::class, 'deleting');
+		[$response, $request] = $this->delConfig(1);
+		$this->assertRedirect($this->url(RouteName::ADMIN_MAPS_CUSTOM_SHOW), $response);
+		$this->assertSame(['error' => ["Failed to delete custom map 'phish'."]], self::flashes($request));
 	}
 
 	/** @return array<string, array{int, string|null, string}> */

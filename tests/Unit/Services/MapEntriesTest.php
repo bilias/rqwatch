@@ -30,6 +30,7 @@ namespace Tests\Unit\Services;
 
 use App\Configuration\Config;
 use App\Inventory\Migrations;
+use App\Models\MapActivityLog;
 use App\Models\MapCombined;
 use App\Models\MapCustom;
 use App\Services\MapService;
@@ -236,6 +237,23 @@ final class MapEntriesTest extends MapDatabaseTestCase
 		$this->assertFalse(self::admin()->addMapCombinedEntry(self::MAP, self::FIELDS, ['mail_from' => 'a@example.net', 'rcpt_to' => 'b@example.org']));
 		$this->assertSame(["error [addMapCombinedEntry] Query save error: Duplicate entry\n"], $this->log->lines);
 		$this->assertSame([], $this->changedMaps());
+	}
+
+	// not saved, and no error: logged, the map not marked changed
+	public function testAddMapCombinedEntryNotSaved(): void {
+		$this->cancel(MapCombined::class, 'saving');
+		$this->assertFalse(self::admin()->addMapCombinedEntry(self::MAP, self::FIELDS, ['mail_from' => 'a@example.net', 'rcpt_to' => 'b@example.org']));
+		$this->assertSame(['error [addMapCombinedEntry] Query save failed'], $this->log->lines);
+		$this->assertSame([[], [], null], [$this->db->rows('maps_combined'), $this->changedMaps(), $this->mapFile(self::MAP)]);
+	}
+
+	// the entry saved, its activity log not: neither is kept
+	public function testAddMapCombinedEntryActivityLogNotSaved(): void {
+		$this->cancel(MapActivityLog::class, 'saving');
+		$this->assertFalse(self::admin()->addMapCombinedEntry(self::MAP, self::FIELDS, ['mail_from' => 'a@example.net', 'rcpt_to' => 'b@example.org']));
+		$this->assertSame([1], $this->db->rolledBack);
+		$this->assertSame(["error [addMapCombinedEntry] Query save error: Activity log of map 'mail_from_rcpt_to_whitelist' not saved\n"], $this->log->lines);
+		$this->assertSame([[], null], [$this->changedMaps(), $this->mapFile(self::MAP)]);
 	}
 
 	// the entry saved, its file not written: saved all the same, the file behind, logged
@@ -486,6 +504,15 @@ final class MapEntriesTest extends MapDatabaseTestCase
 		$this->assertSame([], $this->log->lines);
 	}
 
+	// not deleted, and no error: the map not marked changed
+	public function testDelMapEntryNotDeleted(): void {
+		$this->answers[] = ['`id` = ?', [['id' => 11]]];
+		$this->cancel(MapCombined::class, 'deleting');
+		$this->assertFalse(self::admin()->delMapEntry('MapCombined', self::MAP, self::FIELDS, 11));
+		$this->assertSame([[], [], null], [$this->db->changes, $this->changedMaps(), $this->mapFile(self::MAP)]);
+		$this->assertSame([], $this->log->lines);
+	}
+
 	public function testDelMapEntryNoFile(): void {
 		$this->answers[] = ['`id` = ?', [['id' => 11]]];
 		$log = $this->noMapDir(self::MAP);
@@ -583,6 +610,15 @@ final class MapEntriesTest extends MapDatabaseTestCase
 		$this->assertFalse(self::user()->toggleMapEntry('MapCustom', 'phish', ['pattern'], 11));
 		$this->assertFalse(self::admin()->toggleMapEntry('MapOther', 'phish', ['pattern'], 11));
 		$this->assertSame([[], [], 1], [$this->db->changes, $this->changedMaps(), count($this->db->selects)]);
+	}
+
+	// not saved, and no error: the map not marked changed
+	public function testToggleMapEntryNotSaved(): void {
+		$this->answers[] = ['`id` = ?', [['id' => 11, 'disabled' => 0]]];
+		$this->cancel(MapCombined::class, 'saving');
+		$this->assertFalse(self::admin()->toggleMapEntry('MapCombined', self::MAP, self::FIELDS, 11));
+		$this->assertSame([[], [], null], [$this->db->changes, $this->changedMaps(), $this->mapFile(self::MAP)]);
+		$this->assertSame([], $this->log->lines);
 	}
 
 	public function testToggleMapEntryNoFile(): void {

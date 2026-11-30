@@ -19,7 +19,8 @@
  may manage, logged with who did it, and marks those maps changed; then
  the alias, and ends its user's sessions (after the SESSION_VERSION
  migration). An alias of no address leaves the maps alone; a failure is
- logged, the alias kept. DEBUG_SEARCH_SQL logs each query.
+ logged, the alias kept. DEBUG_SEARCH_SQL logs each query. A query error
+ of a page ends the request with "Query error" (500), the error in the log.
 */
 
 namespace Tests\Unit\Services;
@@ -31,8 +32,10 @@ use App\Core\Database\MigrationStatus;
 use App\Inventory\Migrations;
 use App\Models\MailAlias;
 use App\Services\MailAliasService;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Unit\RecordingDatabase;
 use Tests\Unit\UnitTestCase;
@@ -196,6 +199,22 @@ final class MailAliasServiceTest extends UnitTestCase
 		$this->db->affect = fn (string $sql): never => throw new RuntimeException('server has gone away');
 		$this->assertFalse((new MailAliasService())->aliasDel(self::alias('Alias@example.org'), 'admin'));
 		$this->assertSame(["error aliasDel error: delete of 'alias@example.org' by 'admin' failed: server has gone away"], $this->log->lines);
+	}
+
+	/** @return array<string, array{Closure(): mixed}> */
+	public static function pages(): array {
+		return [
+			'all aliases' => [static fn (): mixed => (new MailAliasService())->getPaginatedAll('/aliases')],
+			'a search' => [static fn (): mixed => (new MailAliasService())->searchPaginatedAll('/aliases/search', 'ali')],
+		];
+	}
+
+	/** @param Closure(): mixed $page */
+	#[DataProvider('pages')]
+	public function testPageQueryError(Closure $page): void {
+		$this->db->answer = fn (): never => throw new RuntimeException('server has gone away');
+		$this->assertSame([500, 'Query error'], $this->refusal($page));
+		$this->assertSame(["error Query error: server has gone away\n"], $this->log->lines);
 	}
 
 	public function testPaginatedAll(): void {

@@ -12,14 +12,18 @@
  Helper::isPublishedSecret() and hasPublishedSecret(): a CHANGE_ME_
  placeholder or a secret shipped before them is refused, alone or inside a
  DSN; anything else, however close, is not. The code's hash list matches the
- published values exactly, so a wrong or missing hash fails here.
+ published values exactly, so a wrong or missing hash fails here. A DSN
+ that cannot be split (PCRE's limits) throws, rather than pass unchecked.
 */
 
 namespace Tests\Unit\Helpers;
 
 use App\Utils\Helper;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use ReflectionClassConstant;
+use RuntimeException;
 use Tests\PublishedSecrets;
 use Tests\Unit\UnitTestCase;
 
@@ -91,5 +95,23 @@ final class PublishedSecretTest extends UnitTestCase
 	#[DataProvider('dsns')]
 	public function testDsn(string $dsn, bool $published): void {
 		$this->assertSame($published, Helper::hasPublishedSecret($dsn));
+	}
+
+	// in its own process: a pattern compiled before with JIT ignores the limit
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testSplitFailureThrows(): void {
+		$jit = (string) ini_get('pcre.jit');
+		$limit = (string) ini_get('pcre.backtrack_limit');
+		ini_set('pcre.jit', '0');
+		ini_set('pcre.backtrack_limit', '1');
+		try {
+			$this->expectException(RuntimeException::class);
+			$this->expectExceptionMessage('Splitting a DSN failed: Backtrack limit exhausted');
+			Helper::hasPublishedSecret('redis:rqwatch:my-0wn_pass@?host[10.10.10.2:5000]');
+		} finally {
+			ini_set('pcre.jit', $jit);
+			ini_set('pcre.backtrack_limit', $limit);
+		}
 	}
 }

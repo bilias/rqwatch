@@ -24,14 +24,21 @@
  items_per_page each, with the URL given. A map's page is one entry's, or
  the idle ones with map hits on. The active virus skip map's enabled
  patterns, or null when they cannot be read. DEBUG_SEARCH_SQL logs the
- queries.
+ queries. A query error of a page, the configs or a custom map's field ends
+ the request with "Query error" (500), the error in the log. A save or
+ delete that is refused without an error (a model event cancels it) fails
+ the change, and what follows it is not done.
 */
 
 namespace Tests\Unit\Services;
 
 use App\Configuration\Config;
 use App\Inventory\Migrations;
+use App\Models\CustomMapConfig;
+use App\Models\MapActivityLog;
+use App\Models\MapCustom;
 use App\Services\MapService;
+use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 
@@ -50,6 +57,29 @@ final class MapConfigTest extends MapDatabaseTestCase
 	public function testGetCustomFieldNone(): void {
 		$this->assertSame(['field_name' => '', 'field_label' => ''], MapService::getCustomField('phish'));
 		$this->assertSame(["error getCustomField: no custom_map_config row for map 'phish'"], $this->log->lines);
+	}
+
+	/** @return array<string, array{Closure(): mixed}> each read that ends the request when its query fails */
+	public static function reads(): array {
+		return [
+			'custom map configs' => [static fn (): mixed => MapService::getCustomMapConfigs()],
+			'a custom map field' => [static fn (): mixed => MapService::getCustomField('phish')],
+			'combined entries searched' => [static fn (): mixed => self::user()->searchPaginatedMapCombined(1, '/maps', [], 'x', null)],
+			'all combined entries' => [static fn (): mixed => self::user()->getPaginatedAllMapCombined(1, '/maps', [])],
+			'custom entries searched' => [static fn (): mixed => self::admin()->searchPaginatedMapCustom(1, '/maps', 'x', null)],
+			'all custom entries' => [static fn (): mixed => self::admin()->getPaginatedAllMapCustom(1, '/maps')],
+			'the configs page' => [static fn (): mixed => self::admin()->getPaginatedCustomMapConfigs(1, '/configs')],
+			'a custom map page' => [static fn (): mixed => self::admin()->getPaginatedMapCustom('phish', 1, '/map')],
+			'a combined map page' => [static fn (): mixed => self::user()->getPaginatedMapCombined('mail_from_rcpt_to_whitelist', ['mail_from', 'rcpt_to'], 1, '/map')],
+		];
+	}
+
+	/** @param Closure(): mixed $read */
+	#[DataProvider('reads')]
+	public function testQueryError(Closure $read): void {
+		$this->answers = [['select', fn (): never => throw new RuntimeException('server has gone away')]];
+		$this->assertSame([500, 'Query error'], $this->refusal($read));
+		$this->assertSame(["error Query error: server has gone away\n"], $this->log->lines);
 	}
 
 	/** @return array<string, array{string, bool}> */
@@ -91,6 +121,30 @@ final class MapConfigTest extends MapDatabaseTestCase
 		$this->answers = [['map_activity_logs', [['map_name' => 'phish']]]];
 		$this->assertTrue(MapService::delMapActivityLog('phish'));
 		$this->assertSame([['delete from `map_activity_logs` where `map_name` = ?', ['phish']]], $this->db->changes);
+	}
+
+	public function testUpdateMapActivityLogNotSaved(): void {
+		$this->cancel(MapActivityLog::class, 'saving');
+		$this->assertFalse(self::admin()->updateMapActivityLog('phish', '2026-11-20 10:00:00'));
+		$this->assertSame([], $this->changedMaps());
+	}
+
+	// each map's is tried, and each failure logged
+	public function testUpdateMapActivityLogsNotSaved(): void {
+		$this->cancel(MapActivityLog::class, 'saving');
+		self::admin()->updateMapActivityLogs(['phish', 'ips', 'phish']);
+		$this->assertSame([
+			"warning updateMapActivityLogs: cannot update MapActivityLog for 'phish'",
+			"warning updateMapActivityLogs: cannot update MapActivityLog for 'ips'",
+		], $this->log->lines);
+		$this->assertSame([], $this->changedMaps());
+	}
+
+	public function testDelMapActivityLogNotDeleted(): void {
+		$this->cancel(MapActivityLog::class, 'deleting');
+		$this->answers = [['map_activity_logs', [['map_name' => 'phish']]]];
+		$this->assertFalse(MapService::delMapActivityLog('phish'));
+		$this->assertSame([], $this->db->changes);
 	}
 
 	// the configured maps get an activity log, the others lose theirs and their files
@@ -165,6 +219,23 @@ final class MapConfigTest extends MapDatabaseTestCase
 		$this->assertSame([[], ["error [addCustomMapConfig] Query insert error: server has gone away\n"]], [$this->changedMaps(), $this->log->lines]);
 	}
 
+	// the config not saved: no activity log, no file
+	public function testAddCustomMapConfigNotSaved(): void {
+		$this->cancel(CustomMapConfig::class, 'saving');
+		$this->assertFalse(self::admin()->addCustomMapConfig(self::CONFIG));
+		$this->assertSame([[], [], null], [$this->db->rows('custom_map_config'), $this->changedMaps(), $this->mapFile('phish')]);
+		$this->assertSame([], $this->log->lines);
+	}
+
+	// the config saved, its activity log not: neither is kept
+	public function testAddCustomMapConfigActivityLogNotSaved(): void {
+		$this->cancel(MapActivityLog::class, 'saving');
+		$this->assertFalse(self::admin()->addCustomMapConfig(self::CONFIG));
+		$this->assertSame([1], $this->db->rolledBack);
+		$this->assertSame([[], null], [$this->changedMaps(), $this->mapFile('phish')]);
+		$this->assertSame(["error [addCustomMapConfig] Query insert error: Activity log of map 'phish' not saved\n"], $this->log->lines);
+	}
+
 	private function storedConfig(string $name = 'phish'): void {
 		$this->answers = [['`custom_map_config`.`id` = ?', [['id' => 5, 'map_name' => $name, 'map_description' => 'Phishing', 'field_name' => 'url', 'field_label' => 'URL']]]];
 	}
@@ -228,6 +299,38 @@ final class MapConfigTest extends MapDatabaseTestCase
 		$this->assertTrue($service->mapFileBehind());
 		$this->assertSame(['phish'], $this->changedMaps());
 		$this->assertSame($log, $this->log->lines);
+	}
+
+	// a rename's entries are not moved either
+	public function testUpdateCustomMapConfigNotSaved(): void {
+		$this->storedConfig();
+		$this->cancel(CustomMapConfig::class, 'saving');
+		$this->assertFalse(self::admin()->updateCustomMapConfig(5, ['map_name' => 'phishing'] + self::CONFIG));
+		$this->assertSame([[], [], null], [$this->db->changes, $this->changedMaps(), $this->mapFile('phishing')]);
+		$this->assertSame(['error [updateCustomMapConfig] Query update failed'], $this->log->lines);
+	}
+
+	/** @return array<string, array{class-string<\Illuminate\Database\Eloquent\Model>, list<string>}> what is not deleted, the deletes made before it */
+	public static function notDeleted(): array {
+		return [
+			'an entry' => [MapCustom::class, []],
+			'the activity log' => [MapActivityLog::class, ['delete from `maps_custom` where `id` = ?', 'delete from `maps_custom` where `id` = ?']],
+			'the config' => [CustomMapConfig::class, ['delete from `maps_custom` where `id` = ?', 'delete from `maps_custom` where `id` = ?', 'delete from `map_activity_logs` where `map_name` = ?']],
+		];
+	}
+
+	/**
+	 * @param class-string<\Illuminate\Database\Eloquent\Model> $model
+	 * @param list<string> $deletes
+	 */
+	#[DataProvider('notDeleted')]
+	public function testDelCustomMapNotDeleted(string $model, array $deletes): void {
+		$this->storedConfig();
+		$this->answers[] = ['from `maps_custom`', [['id' => 21, 'map_name' => 'phish'], ['id' => 22, 'map_name' => 'phish']]];
+		$this->answers[] = ['from `map_activity_logs`', [['map_name' => 'phish']]];
+		$this->cancel($model, 'deleting');
+		$this->assertFalse(self::admin()->delCustomMap(5));
+		$this->assertSame($deletes, array_column($this->db->changes, 0));
 	}
 
 	public function testDelCustomMap(): void {

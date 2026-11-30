@@ -18,7 +18,8 @@
  year and month, counting mail ever stored once migrated); any other
  field, or an admin field for a user, is refused with no query. Rows are
  ordered by count, size, stored or, for the date by day or month, date,
- top_reports of them (30 by default). The statistics count the matching
+ top_reports of them (30 by default); a query error ends the request with
+ "Query error" (500), the error in the log. The statistics count the matching
  mails, read the first and last mail's date by id, count the stored,
  notified, released and virus mails and the mails per action (the five
  actions always present, '' for none); a timeout is a QueryTimeoutException,
@@ -168,6 +169,12 @@ final class MailLogReportTest extends UnitTestCase
 				. ' group by `mail_recipients_domain` order by `total` desc limit 30', ['%@%', self::ALICE, self::ALIAS, self::ALICE, self::ALIAS]]],
 			$this->selects()
 		);
+	}
+
+	public function testReportQueryError(): void {
+		$this->db->answer = fn (): never => throw new RuntimeException('server has gone away');
+		$this->assertSame([500, 'Query error'], $this->refusal(fn (): mixed => self::alice()->getReports([], 'ip')));
+		$this->assertSame(['error MailLogService_getReports Query error: server has gone away'], $this->log->lines);
 	}
 
 	// another field: the user's mails, but no recipient join to scope

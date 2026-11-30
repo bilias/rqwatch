@@ -21,7 +21,8 @@
  marked changed; the rest of their entries move to the acting user,
  logged; then the user goes. A failure is logged, the user kept. A user
  added is stored with its username and email trimmed and lower case; a
- failure is logged. DEBUG_SEARCH_SQL logs each query.
+ failure is logged. DEBUG_SEARCH_SQL logs each query. A query error of a
+ page ends the request with "Query error" (500), the error in the log.
 */
 
 namespace Tests\Unit\Services;
@@ -30,7 +31,9 @@ use App\Configuration\Config;
 use App\Core\App;
 use App\Core\AppContainer;
 use App\Core\Database\MigrationStatus;
+use App\Models\User;
 use App\Services\UserService;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -188,6 +191,22 @@ final class UserServiceAccountsTest extends UnitTestCase
 			. self::ORDER], $this->log->lines);
 	}
 
+	/** @return array<string, array{Closure(): mixed}> */
+	public static function pages(): array {
+		return [
+			'all users' => [static fn (): mixed => (new UserService())->getPaginatedAll('/users')],
+			'a search' => [static fn (): mixed => (new UserService())->searchPaginatedAll(1, '/users/search', 'ali')],
+		];
+	}
+
+	/** @param Closure(): mixed $page */
+	#[DataProvider('pages')]
+	public function testPageQueryError(Closure $page): void {
+		$this->db->answer = fn (): never => throw new RuntimeException('server has gone away');
+		$this->assertSame([500, 'Query error'], $this->refusal($page));
+		$this->assertSame(["error Query error: server has gone away\n"], $this->log->lines);
+	}
+
 	public function testUserDel(): void {
 		$this->assertTrue((new UserService())->userDel(7, 1, 'admin'));
 		$personal = [7, ...self::USER_MAPS, 'alice@example.org', 'other@example.org'];
@@ -282,6 +301,13 @@ final class UserServiceAccountsTest extends UnitTestCase
 		$row = $this->db->rows('users')[0] ?? [];
 		$this->assertSame(['bob', 'EXTERNAL_AUTH', 'bob@example.org', 0], [$row['username'] ?? null, $row['password'] ?? null, $row['email'] ?? null, $row['disable_notifications'] ?? null]);
 		$this->assertSame([], $this->log->lines);
+	}
+
+	// not saved, and no error: nothing logged
+	public function testUserAddNotSaved(): void {
+		$this->cancel(User::class, 'saving');
+		$this->assertFalse((new UserService())->userAdd(['username' => 'bob', 'password' => 'EXTERNAL_AUTH']));
+		$this->assertSame([[], []], [$this->db->rows('users'), $this->log->lines]);
 	}
 
 	public function testUserAddFails(): void {

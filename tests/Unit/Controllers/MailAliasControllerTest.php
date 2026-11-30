@@ -23,6 +23,7 @@ namespace Tests\Unit\Controllers;
 
 use App\Controllers\MailAliasController;
 use App\Core\Routing\RouteName;
+use App\Models\MailAlias;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
@@ -295,6 +296,16 @@ final class MailAliasControllerTest extends ControllerTestCase
 		$this->assertMatchesRegularExpression("#<div class='user_errors'>\\s*Duplicate entry#", $html);
 		$this->assertMatchesRegularExpression('#<div class="flash-error">\\s*Duplicate entry#', $html);
 		$this->assertStringContainsString('name="mail_alias_form[alias]"', $html);
+	}
+
+	// not saved, and no error: said as a message, back on the list; nothing logged
+	public function testAddNotSaved(): void {
+		$this->alice();
+		$this->cancel(MailAlias::class, 'saving');
+		[$response, $request] = $this->postAdd();
+		$this->assertRedirect($this->url(RouteName::ADMIN_ALIASES), $response);
+		$this->assertSame(['error' => ['Alias creation failed']], self::flashes($request));
+		$this->assertSame([[], []], [$this->db->rows('mail_aliases'), $this->log->lines]);
 	}
 
 	public function testAddInvalidShowsForm(): void {

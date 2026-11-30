@@ -16,8 +16,9 @@
  prune removes the empty unknown/ and invalid/ groups of each real dated
  directory (YYYY-MM-DD, a calendar date, inside QUARANTINE_DIR), then the
  dated directory itself if empty, saying so in verbose output; it skips
- without QUARANTINE_DIR or when it is missing. Its options: -d, -l, -p and
- -s, flags.
+ without QUARANTINE_DIR, when it is missing or cannot be read. The sweep of
+ the mail directories no row names leaves a QUARANTINE_DIR it cannot read
+ alone, silently. Its options: -d, -l, -p and -s, flags.
 */
 
 namespace Tests\Unit\Console;
@@ -179,6 +180,39 @@ final class CronQuarantineDirsTest extends UnitTestCase
 		$this->setEnv('QUARANTINE_DIR', "{$this->dir}/link/");
 		$this->assertSame('', $this->prune(OutputInterface::VERBOSITY_NORMAL));
 		$this->assertFalse(is_dir("{$this->dir}/q/2026-01-02"));
+	}
+
+	// a QUARANTINE_DIR that is there and cannot be listed; root reads any directory, so not as root
+	private function unreadableRoot(): void {
+		if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+			$this->markTestSkipped('root reads anywhere');
+		}
+		$this->make('q/2026-01-02/unknown');
+		chmod("{$this->dir}/q", 0);
+	}
+
+	public function testPruneUnreadableRoot(): void {
+		$this->unreadableRoot();
+		try {
+			$this->assertSame("Quarantine root not readable: {$this->dir}/q; skipping prune\n", $this->prune(OutputInterface::VERBOSITY_NORMAL));
+		} finally {
+			chmod("{$this->dir}/q", 0700);
+		}
+		$this->assertTrue(is_dir("{$this->dir}/q/2026-01-02/unknown"));
+	}
+
+	// before any row is looked up: these tests have no database
+	public function testSweepUnreadableRoot(): void {
+		$this->unreadableRoot();
+		$output = new BufferedOutput(OutputInterface::VERBOSITY_DEBUG);
+		try {
+			(new ReflectionMethod(CronQuarantine::class, 'removeUnreferencedMailDirs'))->invoke(new CronQuarantine(), $output, 1, true, true);
+		} finally {
+			chmod("{$this->dir}/q", 0700);
+		}
+		$this->assertSame('', $output->fetch());
+		$this->assertTrue(is_dir("{$this->dir}/q/2026-01-02/unknown"));
+		$this->assertSame([], $this->log->lines);
 	}
 
 	/** @return array<string, array{?string, string}> QUARANTINE_DIR (under the temp dir), what is said */

@@ -10,9 +10,9 @@
 
 /*
  cron:updatemapfiles decides per map, without the database, whether its
- file in MAP_DIR needs writing: when there is none, it is empty, its first
- line is not "# Last-Modified: <date> GMT", that date cannot be read
- (logged), or the map changed after it. The date is GMT, compared in the
+ file in MAP_DIR needs writing: when there is none, it is empty, it cannot
+ be opened (PHP warns), its first line is not "# Last-Modified: <date>
+ GMT", that date cannot be read (logged), or the map changed after it. The date is GMT, compared in the
  local time zone with the last activity, which is local. Its one option,
  -m, may name a map.
 */
@@ -69,6 +69,29 @@ final class CronUpdateMapFilesTest extends UnitTestCase
 
 	public function testOptions(): void {
 		$this->assertSame([['map', 'm', true, false, null]], self::options(new CronUpdateMapFiles()));
+	}
+
+	// a file not changed since, which would be left alone; root reads any file, so not as root
+	public function testFileNotOpened(): void {
+		if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+			$this->markTestSkipped('root reads anywhere');
+		}
+		$file = "{$this->dir}/whitelist.txt";
+		file_put_contents($file, self::HEADER . "example.org\n");
+		chmod($file, 0);
+		$warnings = [];
+		set_error_handler(function (int $no, string $message) use (&$warnings): bool {
+			$warnings[] = $message;
+			return true;
+		}, E_WARNING);
+		try {
+			$needs = self::needsUpdate('whitelist', self::activity(-1));
+		} finally {
+			restore_error_handler();
+			chmod($file, 0600);
+		}
+		$this->assertTrue($needs);
+		$this->assertSame(["fopen({$file}): Failed to open stream: Permission denied"], $warnings);
 	}
 
 	// the last activity, in the process's own time zone, $seconds after the header's time
