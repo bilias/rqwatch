@@ -205,8 +205,12 @@ esac
 cp "qa/fuzz/seeds/${name}/"* "${work}/corpus/"
 echo "=== fuzzing ${name} for ${minutes} minute(s); progress in ${work}/fuzz.log"
 status=0
-(cd "${work}" && XDEBUG_MODE=off timeout "${minutes}m" "${PHP}" -d pcov.enabled=0 "${fuzzer}" fuzz "${target}" corpus) \
+# Ctrl-C: timeout --foreground stays in the terminal's process group, so PHP
+# is stopped with the script, which then says so and reports no result
+trap 'echo "=== ${name}: interrupted" >&2; exit 130' INT
+(cd "${work}" && XDEBUG_MODE=off timeout --foreground "${minutes}m" "${PHP}" -d pcov.enabled=0 "${fuzzer}" fuzz "${target}" corpus) \
 	> "${work}/fuzz.log" 2>&1 || status=$?
+trap - INT
 # timeout's 124 is the run's normal end
 [[ ${status} -eq 124 ]] && status=0
 got=$(progress "${name}")
