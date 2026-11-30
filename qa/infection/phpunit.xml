@@ -17,4 +17,11 @@
 			<directory>../../app</directory>
 		</include>
 	</source>
+	<!-- every PHPUnit process Infection starts (the initial run, with coverage,
+	     and each mutant) gets this limit, whatever php.ini says: the suite with
+	     coverage needs more than PHP's default 128M, and qa/infection.sh's own
+	     limit is Infection's alone -->
+	<php>
+		<ini name="memory_limit" value="1G"/>
+	</php>
 </phpunit>
