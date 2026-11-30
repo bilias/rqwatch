@@ -45,6 +45,10 @@ Rqwatch 2.x+ contains updates to the database schema.
   (see [Basic Maps](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md#basic-maps)).
 - Optional: add `php_admin_flag[display_errors] = off` to the PHP-FPM pool, as in
   [INSTALL](https://github.com/bilias/rqwatch/blob/master/docs/INSTALL.md). It covers a PHP error before Rqwatch runs.
+## From 1.8.x
+Follow [**From 1.8.x** in the 2.1.2 release notes](https://github.com/bilias/rqwatch/blob/master/docs/releases/RELEASE_NOTES-v2.1.2.md#from-18x).
+The same `db:migrate` run also applies this release's migration.
+Then follow the steps of **From 2.x** above after `db:migrate`.
 
 # Security
 - Secrets that were published in `.env-example` or `contrib/` (the `CHANGE_ME_` placeholders,
