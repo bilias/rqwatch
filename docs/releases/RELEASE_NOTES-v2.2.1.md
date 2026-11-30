@@ -50,9 +50,20 @@ Rqwatch 2.x+ contains updates to the database schema.
 - Optional: add `php_admin_flag[display_errors] = off` to the PHP-FPM pool, as in
   [INSTALL](https://github.com/bilias/rqwatch/blob/master/docs/INSTALL.md). It covers a PHP error before Rqwatch runs.
 ## From 1.8.x
-Follow [**From 1.8.x** in the 2.1.2 release notes](https://github.com/bilias/rqwatch/blob/master/docs/releases/RELEASE_NOTES-v2.1.2.md#from-18x).
-The same `db:migrate` run applies every 2.x migration up to this release.
-Then follow the **From 2.x** steps of each later release's notes, oldest first, ending with the ones above.
+
+1. **Upgrade to the latest 1.8.x version first**
+   - Follow the [Rqwatch 1.8.4 Upgrade Guide](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_1.8_plus.md) to get the latest 1.8.x code
+   - Follow the [1.8.x DB MIGRATION GUIDE](https://github.com/bilias/rqwatch/blob/master/docs/DB_MIGRATION_1.8.md) to perform the database migrations of 1.8.x
+
+   **Perform the 1.8.x database migrations** in order to be able to update to 2.x version.
+
+2. **Upgrade to the latest 2.x version**
+   - Follow the [Rqwatch 2.x Upgrade Guide](https://github.com/bilias/rqwatch/blob/master/docs/UPDATE_2_plus.md) to get the latest code
+   - Follow [2.x DB UPDATE Guide](https://github.com/bilias/rqwatch/blob/master/docs/DB_UPDATE_2_plus.md)
+
+   The same `db:migrate` run applies every 2.x migration up to this release.\
+   Then follow the **From 2.x** steps of the [2.1.2](https://github.com/bilias/rqwatch/blob/master/docs/releases/RELEASE_NOTES-v2.1.2.md#from-2x)
+   and [2.2.0](https://github.com/bilias/rqwatch/blob/master/docs/releases/RELEASE_NOTES-v2.2.0.md#from-2x) release notes, in that order, and the ones above.
 
 # Security
 - Secrets that were published in `.env-example` or `contrib/` (the `CHANGE_ME_` placeholders,
