@@ -1043,10 +1043,10 @@ final class MailLogController extends ViewController
 
 			// Mail stored locally
 			if (Helper::serverAlias() === $maillog->server) {
-				$success = $service->releaseHtmlMail($release_to, $maillog, $this->twig);
+				$result = $service->releaseHtmlMail($release_to, $maillog, $this->twig);
 			// Mail stored in remote server. Call their API
 			} else {
-				$success = $service->releaseMailViaApi(
+				$result = $service->releaseMailViaApi(
 				   $release_to,
 					$maillog->id,
 					$maillog->server,
@@ -1054,7 +1054,7 @@ final class MailLogController extends ViewController
 				);
 			}
 
-			if ($success) {
+			if ($result->complete()) {
 				// per-mail trail of who released it; a remote node also logs its own send
 				$msg = "Message {$maillog->qid} released to '" . implode(', ', $release_to)
 					. "' by '{$this->email}' from '" . Helper::remote_addr()
@@ -1064,6 +1064,18 @@ final class MailLogController extends ViewController
 				$this->flashbag->add('success', 
 					"Mail {$maillog->qid} released to " .
 					implode(', ', $release_to));
+				return $this->getDetailIdResponse($maillog->id);
+			} elseif ($result->partial()) {
+				// one mail per address, and the mail server refused some: both lists hold only addresses of $release_to
+				$sent = implode(', ', $result->sent);
+				$failed = implode(', ', $result->failed);
+				$msg = "Message {$maillog->qid} released to '{$sent}' but not to '{$failed}' by '{$this->email}' from '"
+					. Helper::remote_addr() . "' via web (sent by {$maillog->server})";
+				$this->fileLogger->warning($msg);
+				$this->syslogLogger->warning($msg);
+				$this->flashbag->add('warning',
+					"Mail {$maillog->qid} released to " . count($result->sent) . ' of ' . count($release_to)
+					. " addresses: {$sent}. Failed for: {$failed}");
 				return $this->getDetailIdResponse($maillog->id);
 			} else {
 				$this->flashbag->add('error', "Message failed to be released");

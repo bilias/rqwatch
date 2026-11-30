@@ -16,6 +16,7 @@ use App\Services\MailLogService;
 use App\Services\MailerService;
 use App\Utils\Helper;
 
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 use InvalidArgumentException;
@@ -123,7 +124,9 @@ final class ReleaseMailApi extends RqwatchApi
 				$err_msg, 'error');
 		}
 
-		if ($service->releaseHtmlMail($recipients, $maillog)) {
+		$result = $service->releaseHtmlMail($recipients, $maillog);
+
+		if ($result->complete()) {
 			$runtime = $this->getRuntime();
 			$msg = "Message {$maillog->qid} released to '" .
 				implode(', ', $recipients) .
@@ -138,6 +141,19 @@ final class ReleaseMailApi extends RqwatchApi
 			$response->setStatusCode(Response::HTTP_OK);
 			$response->prepare($this->request);
 			$this->respond($response);
+		}
+
+		// only some of the addresses got it: the caller is told which
+		if ($result->partial()) {
+			$runtime = $this->getRuntime();
+			$msg = "Message {$maillog->qid} released to '" . implode(', ', $result->sent) .
+				"' but not to '" . implode(', ', $result->failed) .
+				"' via {$this->logPrefix} from '{$remote_user}' by '{$this->clientIp}' | {$runtime}";
+
+			$this->fileLogger->warning($msg);
+			$this->syslogLogger->warning($msg);
+
+			$this->respond(new JsonResponse(['sent' => $result->sent, 'failed' => $result->failed], Response::HTTP_MULTI_STATUS));
 		}
 		
 		// we're here only if send mail failed

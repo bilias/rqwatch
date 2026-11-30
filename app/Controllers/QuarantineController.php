@@ -225,9 +225,9 @@ final class QuarantineController extends ViewController
 		$recipient = $tokenRow->recipient_email;
 
 		if (Helper::serverAlias() === $maillog->server) {
-			$released = $service->releaseHtmlMail([$recipient], $maillog);
+			$released = $service->releaseHtmlMail([$recipient], $maillog)->complete();
 		} else {
-			$released = $service->releaseMailViaApi([$recipient], $maillog->id, $maillog->server, $recipient);
+			$released = $service->releaseMailViaApi([$recipient], $maillog->id, $maillog->server, $recipient)->complete();
 		}
 
 		if (!$released) {

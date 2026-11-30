@@ -219,9 +219,22 @@ final class MailLogNotifyTest extends UnitTestCase
 		}
 	}
 
+	/**
+	 * Releases $mail (the stored one) to $to: the addresses it was sent to, and those it failed for.
+	 * @param list<string> $to
+	 * @return array{list<string>, list<string>}
+	 */
+	private function released(array $to, ?MailLog $mail = null): array {
+		$result = (new MailLogService())->releaseHtmlMail($to, $mail ?? $this->mail(), self::twig());
+		return [$result->sent, $result->failed];
+	}
+
 	public function testRelease(): void {
 		$mail = $this->mail();
-		$this->assertTrue((new MailLogService())->releaseHtmlMail(['alice@example.org, bob@example.org', ' bob@example.org', '', 'carol@example.org '], $mail, self::twig()));
+		$this->assertSame(
+			[['alice@example.org', 'bob@example.org', 'carol@example.org'], []],
+			$this->released(['alice@example.org, bob@example.org', ' bob@example.org', '', 'carol@example.org '], $mail)
+		);
 		// To: the mail's own To: header; rcpt_to, which this template would print too, is not given: no envelope recipient is listed
 		$html = '2026-11-26 10:00|Invoice|Q7|<m1@example.net>|15.5|virus|[CLAM_VIRUS: Eicar-Signature]|a@example.net|team@example.org||reject|The postmaster';
 		// one mail per address: nobody sees who else it was released to
@@ -258,7 +271,7 @@ final class MailLogNotifyTest extends UnitTestCase
 	public function testReleaseWithoutMailer(?string $dsn, ?string $from): void {
 		$this->setEnv('MAILER_DSN', $dsn);
 		$this->setEnv('MAILER_FROM', $from);
-		$this->assertFalse((new MailLogService())->releaseHtmlMail(['alice@example.org'], $this->mail(), self::twig()));
+		$this->assertSame([[], []], $this->released(['alice@example.org']));
 		$this->assertSame([['error [releaseHtmlMail] Q7: MAILER_DSN or MAILER_FROM is not set in .env'], [], []], [$this->log->lines, $this->sent, $this->db->changes]);
 	}
 
@@ -276,12 +289,12 @@ final class MailLogNotifyTest extends UnitTestCase
 	public function testReleaseWithoutFile(array $attributes, string $location): void {
 		$attributes = array_map(fn (mixed $v): mixed => is_string($v) ? str_replace('{dir}', $this->dir, $v) : $v, $attributes);
 		$location = str_replace('{dir}', $this->dir, $location);
-		$this->assertFalse((new MailLogService())->releaseHtmlMail(['alice@example.org'], $this->mail($attributes), self::twig()));
+		$this->assertSame([[], []], $this->released(['alice@example.org'], $this->mail($attributes)));
 		$this->assertSame([["error [releaseHtmlMail] Q7: not in quarantine or file missing: {$location}"], [], []], [$this->log->lines, $this->sent, $this->db->changes]);
 	}
 
 	public function testReleaseWithoutRecipient(): void {
-		$this->assertFalse((new MailLogService())->releaseHtmlMail([' ', ', ,'], $this->mail(), self::twig()));
+		$this->assertSame([[], []], $this->released([' ', ', ,']));
 		$this->assertSame([['error [releaseHtmlMail] Q7: no recipient'], [], []], [$this->log->lines, $this->sent, $this->db->changes]);
 	}
 
@@ -296,7 +309,7 @@ final class MailLogNotifyTest extends UnitTestCase
 	#[DataProvider('notSent')]
 	public function testReleaseNotSent(array $to): void {
 		$this->failFor = ['alice@example.org', 'bob@example.org'];
-		$this->assertFalse((new MailLogService())->releaseHtmlMail($to, $this->mail(), self::twig()));
+		$this->assertSame([[], $to], $this->released($to));
 		$this->assertSame([
 			[...array_map(fn (string $address): string => "error [MailerService] Email failed: 550 rejected {$address}", $to),
 				'error [releaseHtmlMail] Q7: release failed for: ' . implode(', ', $to)],
@@ -304,10 +317,13 @@ final class MailLogNotifyTest extends UnitTestCase
 		], [$this->log->lines, $this->sent, $this->db->changes]);
 	}
 
-	// one address fails: the others still get it and the mail is released, but the release is reported as failed
+	// one address fails: the others still get it and the mail is released; the caller is told who got it and who did not
 	public function testReleaseSentToSome(): void {
 		$this->failFor = ['bob@example.org'];
-		$this->assertFalse((new MailLogService())->releaseHtmlMail(['alice@example.org', 'bob@example.org', 'carol@example.org'], $this->mail(), self::twig()));
+		$this->assertSame(
+			[['alice@example.org', 'carol@example.org'], ['bob@example.org']],
+			$this->released(['alice@example.org', 'bob@example.org', 'carol@example.org'])
+		);
 		$this->assertSame([['alice@example.org'], ['carol@example.org']], array_column($this->sentMails(), 0));
 		$this->assertSame(
 			['error [MailerService] Email failed: 550 rejected bob@example.org', 'error [releaseHtmlMail] Q7: release failed for: bob@example.org'],

@@ -131,9 +131,17 @@ final class MailLogControllerTest extends ControllerTestCase
 		parent::tearDown();
 	}
 
+	/** @var list<string> the addresses the mail server refuses */
+	private array $failFor = [];
+
 	private function record(SentMessage $message): void {
 		$email = $message->getOriginalMessage();
 		$this->assertInstanceOf(Email::class, $email);
+		foreach ($email->getTo() as $address) {
+			if (in_array($address->getAddress(), $this->failFor, true)) {
+				throw new \RuntimeException('550 rejected ' . $address->getAddress());
+			}
+		}
 		$this->sent[] = $email;
 	}
 
@@ -1464,6 +1472,33 @@ final class MailLogControllerTest extends ControllerTestCase
 		$this->assertSame(['alice@example.org', 'bob@example.org'], $this->sentTo());
 	}
 
+	// the mail server refuses one of three: who got it and who did not, as a warning
+	public function testReleasePartly(): void {
+		$this->failFor = ['bob@example.org'];
+		[$response, $request] = $this->release(['email' => 'alice@example.org', 'release' => '1', 'release_alt' => '1', 'email_alt' => 'bob@example.org, carol@example.org']);
+		$this->assertRedirect($this->detailUrl(), $response);
+		$this->assertSame(
+			['warning' => ['Mail Q41 released to 2 of 3 addresses: alice@example.org, carol@example.org. Failed for: bob@example.org']],
+			self::flashes($request)
+		);
+		$this->assertSame(['alice@example.org', 'carol@example.org'], $this->sentTo());
+		// once in each log
+		$line = "warning Message Q41 released to 'alice@example.org, carol@example.org' but not to 'bob@example.org' by 'root@example.org' from '192.0.2.7' via web (sent by mx1)";
+		$this->assertCount(2, array_keys($this->log->lines, $line, true));
+		$this->assertSame([], array_filter($this->log->lines, fn (string $l): bool => str_starts_with($l, 'info Message Q41 released') || str_contains($l, 'failed to be released')));
+	}
+
+	// the mail server refuses every address
+	public function testReleaseFails(): void {
+		$this->failFor = ['alice@example.org', 'bob@example.org'];
+		[$response, $request] = $this->release(['email' => 'alice@example.org', 'release' => '1', 'release_alt' => '1', 'email_alt' => 'bob@example.org']);
+		$this->assertRedirect($this->detailUrl(), $response);
+		$this->assertSame(['error' => ['Message failed to be released']], self::flashes($request));
+		$this->assertSame([], $this->sent);
+		$this->assertContains('error Message Q41 failed to be released', $this->log->lines);
+		$this->assertSame([], array_filter($this->log->lines, fn (string $l): bool => str_contains($l, 'Message Q41 released')));
+	}
+
 	// a user releasing a mail to two recipients, one hers by an alias
 	public function testUserReleaseByAlias(): void {
 		// in place: a user's mail query holds the recipients in a subquery
@@ -1639,6 +1674,30 @@ final class MailLogControllerTest extends ControllerTestCase
 		$this->onMx2(new MockResponse('Message Released'));
 		$this->release(['email' => 'alice@example.org', 'release' => '1', 'release_alt' => '1', 'email_alt' => 'alice@example.org, bob@example.org']);
 		$this->assertSame(['POST https://mx2.example.org/api/release_mail.php id=41&email[0]=alice@example.org&email[1]=bob@example.org&remote_user=root@example.org'], $this->apiRequests);
+	}
+
+	// the other node's mail server refused one address: its answer says who got it
+	public function testReleaseOnAnotherNodePartly(): void {
+		$this->onMx2(new MockResponse('{"sent":["bob@example.org"],"failed":["alice@example.org"]}', ['http_code' => 207]));
+		[$response, $request] = $this->release(['email' => 'alice@example.org', 'release' => '1', 'release_alt' => '1', 'email_alt' => 'bob@example.org']);
+		$this->assertRedirect($this->detailUrl(), $response);
+		$this->assertSame(['warning' => ['Mail Q41 released to 1 of 2 addresses: bob@example.org. Failed for: alice@example.org']], self::flashes($request));
+		$line = "warning Message Q41 released to 'bob@example.org' but not to 'alice@example.org' by 'root@example.org' from '192.0.2.7' via web (sent by mx2)";
+		$this->assertCount(2, array_keys($this->log->lines, $line, true));
+	}
+
+	// only the addresses released to are shown: one the other node adds to its answer (a recipient this user does not see, say) is not
+	public function testReleaseOnAnotherNodePartlyShowsNoOtherAddress(): void {
+		$this->onMx2(new MockResponse(
+			'{"sent":["bob@example.org","hidden@example.org"],"failed":["alice@example.org","other@example.org"]}',
+			['http_code' => 207]
+		));
+		[, $request] = $this->release(['email' => 'alice@example.org', 'release' => '1', 'release_alt' => '1', 'email_alt' => 'bob@example.org']);
+		$this->assertSame(['warning' => ['Mail Q41 released to 1 of 2 addresses: bob@example.org. Failed for: alice@example.org']], self::flashes($request));
+		foreach ($this->log->lines as $line) {
+			$this->assertStringNotContainsString('hidden@example.org', $line);
+			$this->assertStringNotContainsString('other@example.org', $line);
+		}
 	}
 
 	public function testReleaseOnAnotherNodeFails(): void {

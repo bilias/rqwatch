@@ -223,7 +223,7 @@
 				// $m[0] is the whole 'Y-m', which (int) reads as its year
 				"App\\Controllers\\MailLogController::showResults::214",
 				// an id that is not digits is refused either way ($id <= 0)
-				"App\\Api\\ReleaseMailApi::handle::63",
+				"App\\Api\\ReleaseMailApi::handle::64",
 				// showMap(): ?entry= of 0 or below is no entry either way ($entry_filter > 0)
 				"App\\Controllers\\MapController::showMap::555",
 				// the quota is reached only with USER_MAP_MAX_ENTRIES set above 0, so the fallback never shows
@@ -300,8 +300,8 @@
 				"App\\Utils\\Helper::getRuntime::445",
 				"App\\Utils\\Helper::getRuntime::446",
 				// -1 is below 1 as 0 is: no limit, or the default
-				"App\\Services\\MailLogService::notificationCutoff::2264",
-				"App\\Services\\MailLogService::adminNotificationCutoff::2276",
+				"App\\Services\\MailLogService::notificationCutoff::2296",
+				"App\\Services\\MailLogService::adminNotificationCutoff::2308",
 				"App\\Services\\MapService::userMapQuotaReached::180",
 				// page 0 is page 1: paginate() and the paginator take a falsy page as the current one (1, with no resolver set), and forPage() starts at offset 0
 				"App\\Services\\MailLogService::getPaginatedDay::1294",
@@ -338,8 +338,9 @@
 				// SafeLineFormatter replaces line breaks whatever allowInlineLineBreaks says
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
 				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
-				// the status is already 200: getContent(true) throws only for 3xx-5xx
-				"App\\Services\\MailLogService::releaseMailViaApi::1963"
+				// the status is already 200, or 207: getContent(true) throws only for 3xx-5xx
+				"App\\Services\\MailLogService::releaseMailViaApi::1967",
+				"App\\Services\\MailLogService::releaseMailViaApi::1976"
 			]
 		},
 		"GreaterThan": {
@@ -467,7 +468,7 @@
 				// a new response's status is 200 already
 				"App\\Api\\FuzzyMailApi::handle::129",
 				"App\\Api\\GetMailApi::handle::88",
-				"App\\Api\\ReleaseMailApi::handle::138",
+				"App\\Api\\ReleaseMailApi::handle::141",
 				// nothing reads the home or search URL before the login sets the user
 				"App\\Controllers\\LoginController::login::240",
 				// loginAs(): setSessionVars() sets every var again and refreshUrls() runs at the end, and nothing
@@ -585,6 +586,8 @@
 		},
 		"ReturnRemoval": {
 			"ignore": [
+				// no recipient: without the return nothing is sent or saved either, and the same empty result follows
+				"App\\Services\\MailLogService::releaseHtmlMail::1864",
 				// Eloquent's save()/delete() is false only when a model event cancels it (none on these models); a failing query throws
 				"App\\Services\\MapService::delMapEntry::1358",
 				"App\\Services\\MapService::toggleMapEntry::1470",
@@ -720,8 +723,8 @@
 				"App\\Services\\MailLogService::getReports::1133",
 				"App\\Services\\MailLogService::getReports::1141",
 				// a column name or an address is no numeric string: == matches as === does
-				"App\\Services\\MailLogService::markNotificationsSkipped::2194",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2335",
+				"App\\Services\\MailLogService::markNotificationsSkipped::2226",
+				"App\\Services\\MailLogService::filterDisabledRecipients::2367",
 				// only the keys of $seen are read
 				"App\\Services\\MailLogService::getSymbolsReport::869",
 				// table names are no numeric strings: == matches as === does
@@ -785,7 +788,7 @@
 				"App\\Controllers\\MailAliasController::add::184",
 				"App\\Controllers\\MailAliasController::add::185",
 				// the addresses are used past the database lookup
-				"App\\Api\\ReleaseMailApi::handle::101",
+				"App\\Api\\ReleaseMailApi::handle::102",
 				// mailparse gives the content type lowercased, without parameters
 				"App\\Inventory\\MailObject::embedImages::128",
 				// the message starts with "error:" and ends with a quote: nothing to trim
@@ -818,9 +821,9 @@
 				// rsort() and array_chunk() renumber; the recipients are only iterated, or spread into to() by position
 				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1363",
 				"App\\Services\\MailLogService::releaseHtmlMail::1859",
-				"App\\Services\\MailLogService::notifyHtmlMail::2010",
-				"App\\Services\\MailLogService::markNotificationsSkipped::2197",
-				"App\\Services\\MailLogService::filterDisabledRecipients::2311",
+				"App\\Services\\MailLogService::notifyHtmlMail::2042",
+				"App\\Services\\MailLogService::markNotificationsSkipped::2229",
+				"App\\Services\\MailLogService::filterDisabledRecipients::2343",
 				// pluck() gives the ids as a list already
 				"App\\Services\\FuzzyService::recordHits::471",
 				"App\\Services\\FuzzyService::getHitMailIds::497",

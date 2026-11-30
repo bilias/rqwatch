@@ -95,9 +95,13 @@ final class MailReleaseApiTest extends UnitTestCase
 		$this->replies[] = new MockResponse($body, ['http_code' => $code]);
 	}
 
-	/** @param list<string> $to */
-	private static function release(array $to = ['alice@example.org', 'bob@example.org'], int $id = 7, string $server = 'mx2', string $user = 'carol@example.org'): bool {
-		return (new MailLogService())->releaseMailViaApi($to, $id, $server, $user);
+	/**
+	 * @param array<array-key, string> $to
+	 * @return array{list<string>, list<string>} the addresses it was sent to, and those it failed for
+	 */
+	private static function release(array $to = ['alice@example.org', 'bob@example.org'], int $id = 7, string $server = 'mx2', string $user = 'carol@example.org'): array {
+		$result = (new MailLogService())->releaseMailViaApi($to, $id, $server, $user);
+		return [$result->sent, $result->failed];
 	}
 
 	/** @return array<string, array{string, string, array<string, mixed>}> server, url, client options */
@@ -112,7 +116,7 @@ final class MailReleaseApiTest extends UnitTestCase
 	#[DataProvider('servers')]
 	public function testReleased(string $server, string $url, array $options): void {
 		$this->reply("  Message Released\n");
-		$this->assertTrue(self::release(server: $server));
+		$this->assertSame([['alice@example.org', 'bob@example.org'], []], self::release(server: $server));
 		$this->assertSame([], $this->log->lines);
 		$this->assertSame([$options], $this->clients);
 		$this->assertCount(1, $this->requests);
@@ -141,13 +145,13 @@ final class MailReleaseApiTest extends UnitTestCase
 	/** @param list<string> $to */
 	#[DataProvider('missing')]
 	public function testNothingSentWithout(array $to, int $id, string $server, string $user, string $error): void {
-		$this->assertFalse(self::release($to, $id, $server, $user));
+		$this->assertSame([[], []], self::release($to, $id, $server, $user));
 		$this->assertSame([['error ' . self::LF . " {$error}"], [], []], [$this->log->lines, $this->clients, $this->requests]);
 	}
 
 	public function testNothingSentWithoutCredentials(): void {
 		$this->setEnv('MAIL_API_PASS', 'CHANGE_ME_mail_api_pass');
-		$this->assertFalse(self::release());
+		$this->assertSame([[], []], self::release());
 		$this->assertSame(
 			[['warning ' . self::LF . ' MAIL_API_USER or MAIL_API_PASS not set or a published example value'], [], []],
 			[$this->log->lines, $this->clients, $this->requests]
@@ -165,7 +169,7 @@ final class MailReleaseApiTest extends UnitTestCase
 
 	#[DataProvider('withoutUrl')]
 	public function testNothingSentWithoutUrl(string $server): void {
-		$this->assertFalse(self::release(server: $server));
+		$this->assertSame([[], []], self::release(server: $server));
 		$this->assertSame(
 			[['error ' . self::LF . " API server '{$server}' does not exist in API_SERVERS or has an empty url. Check config.local.php"], [], []],
 			[$this->log->lines, $this->clients, $this->requests]
@@ -197,14 +201,60 @@ final class MailReleaseApiTest extends UnitTestCase
 	#[DataProvider('failures')]
 	public function testReleaseFails(int $code, string $body, array $lines): void {
 		$this->reply($body, $code);
-		$this->assertFalse(self::release());
+		$this->assertSame([[], []], self::release());
+		$this->assertSame($lines, $this->log->lines);
+		$this->assertCount(1, $this->requests);
+	}
+
+	// all sent: the addresses as asked, trimmed, whatever their keys
+	public function testReleasedAddresses(): void {
+		$this->reply('Message Released');
+		$this->assertSame([['alice@example.org', 'bob@example.org'], []], self::release(['a' => ' alice@example.org ', 'b' => 'bob@example.org']));
+	}
+
+	/** @return array<string, array{array<array-key, string>, string, array{list<string>, list<string>}, list<string>}> asked, the 207 answer, sent and failed, lines logged */
+	public static function partly(): array {
+		[$a, $b, $c] = ['alice@example.org', 'bob@example.org', 'carol@example.org'];
+		$unexpected = fn (string $body): array => ['error ' . self::LF . " unexpected reply from API server 'mx2': 207 '{$body}'"];
+		$long = '{"sent":["' . str_repeat('é', 250) . '"]}';
+		return [
+			'one of two' => [[$a, $b], '{"sent":["alice@example.org"],"failed":["bob@example.org"]}', [[$a], [$b]], []],
+			'in the order asked' => [[$a, $b, $c], '{"sent":["carol@example.org","alice@example.org"],"failed":["bob@example.org"]}', [[$a, $c], [$b]], []],
+			// the page shows these lists: nothing the answer adds reaches it
+			'an address that was not asked for is dropped' => [[$a, $b], '{"sent":["alice@example.org","hidden@example.org"],"failed":["bob@example.org","other@example.org"]}', [[$a], [$b]], []],
+			'failed is what was asked for and not sent, whatever the answer says' => [[$a, $b, $c], '{"sent":["alice@example.org"],"failed":[]}', [[$a], [$b, $c]], []],
+			'no failed list' => [[$a, $b], '{"sent":["alice@example.org"]}', [[$a], [$b]], []],
+			'the asked addresses trimmed, whatever their keys' => [['x' => ' alice@example.org ', 'y' => 'bob@example.org'], '{"sent":["bob@example.org"]}', [[$b], [$a]], []],
+			'all sent' => [[$a, $b], '{"sent":["alice@example.org","bob@example.org"]}', [[$a, $b], []], []],
+			'another case is another address' => [[$a, $b], '{"sent":["ALICE@example.org"]}', [[], []], $unexpected('{"sent":["ALICE@example.org"]}')],
+			'only an address that was not asked for' => [[$a, $b], '{"sent":["hidden@example.org"]}', [[], []], $unexpected('{"sent":["hidden@example.org"]}')],
+			'nothing sent' => [[$a, $b], '{"sent":[],"failed":["alice@example.org"]}', [[], []], $unexpected('{"sent":[],"failed":["alice@example.org"]}')],
+			'sent holds no address' => [[$a, $b], '{"sent":[true,0]}', [[], []], $unexpected('{"sent":[true,0]}')],
+			'sent is no list' => [[$a, $b], '{"sent":"alice@example.org"}', [[], []], $unexpected('{"sent":"alice@example.org"}')],
+			'no sent' => [[$a, $b], '{"failed":["bob@example.org"]}', [[], []], $unexpected('{"failed":["bob@example.org"]}')],
+			'a JSON string' => [[$a, $b], '"alice@example.org"', [[], []], $unexpected('"alice@example.org"')],
+			'no JSON' => [[$a, $b], 'Message Released', [[], []], $unexpected('Message Released')],
+			'a long answer, cut in the log' => [[$a, $b], $long, [[], []], $unexpected(mb_substr($long, 0, 197) . '...')],
+		];
+	}
+
+	/**
+	 * 207: the mail reached only some of the addresses
+	 * @param array<array-key, string> $to
+	 * @param array{list<string>, list<string>} $result
+	 * @param list<string> $lines
+	 */
+	#[DataProvider('partly')]
+	public function testReleasedPartly(array $to, string $body, array $result, array $lines): void {
+		$this->reply($body, 207);
+		$this->assertSame($result, self::release($to));
 		$this->assertSame($lines, $this->log->lines);
 		$this->assertCount(1, $this->requests);
 	}
 
 	public function testUnreachable(): void {
 		$this->replies[] = new MockResponse('', ['error' => 'Connection refused']);
-		$this->assertFalse(self::release());
+		$this->assertSame([[], []], self::release());
 		$this->assertSame(['error ' . self::LF . ' problem: Connection refused'], $this->log->lines);
 	}
 }

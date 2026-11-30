@@ -95,8 +95,10 @@ Rqwatch 2.x+ contains updates to the database schema.
 - The `To:` row of the release notice (the mail a released message is attached to) shows the message's own
   `To:` header (`MIME To` on the pages), not its envelope recipients.
 - A mail released to several addresses is sent to each in a mail of its own, with the released message attached
-  to each. If an address fails, the others still get it and the mail counts as released, but the release is
-  reported as failed and the log names the address.
+  to each. If the mail server refuses some of the addresses, the others still get it and the mail counts as
+  released: the page says, as a warning, who got it and who did not (`released to 2 of 3 addresses`), and the
+  log has the same. In distributed mode update every server: the release API answers such a release with 207
+  and the two lists, which an older web server shows as a failed release.
 - The `To:` row of the notification mails shows the message's own `To:` header too (it was the notified
   address, and for admins the envelope recipients). The admin notification has the envelope recipients in a new
   `RCPT To:` row, next to `MAIL From:`.

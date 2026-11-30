@@ -1813,16 +1813,16 @@ final class MailLogService
 
 	// twig can be null, it will be created
 	/** @param array<array-key, string> $release_to */
-	public function releaseHtmlMail(array $release_to, MailLog $maillog, ?Environment $twig = null): bool {
+	public function releaseHtmlMail(array $release_to, MailLog $maillog, ?Environment $twig = null): ReleaseResult {
 		if (!MailerService::isConfigured()) {
 			$this->logger->error("[releaseHtmlMail] {$maillog->qid}: MAILER_DSN or MAILER_FROM is not set in .env");
-			return false;
+			return new ReleaseResult();
 		}
 
 		// release means sending the stored original: refuse rather than send the notice without it
 		if (!$maillog->mail_stored || $maillog->mail_location === null || !is_file($maillog->mail_location)) {
 			$this->logger->error("[releaseHtmlMail] {$maillog->qid}: not in quarantine or file missing: " . ($maillog->mail_location ?? 'no location'));
-			return false;
+			return new ReleaseResult();
 		}
 
 		$mailer = new MailerService($this->logger, $twig);
@@ -1861,7 +1861,7 @@ final class MailLogService
 		)));
 		if (empty($recipients)) {
 			$this->logger->error("[releaseHtmlMail] {$maillog->qid}: no recipient");
-			return false;
+			return new ReleaseResult();
 		}
 
 		/*
@@ -1869,6 +1869,7 @@ final class MailLogService
 		 In one mail to all, the recipients an admin releases a mail to would
 		 see each other, those who were BCC on the original too.
 		*/
+		$sent = [];
 		$failed = [];
 		foreach ($recipients as $recipient) {
 			$send_mail = $mailer->sendTemplatedEmail(
@@ -1882,13 +1883,15 @@ final class MailLogService
 				attachmentName: 'Original Message.eml',
 			);
 
-			if (!$send_mail) {
+			if ($send_mail) {
+				$sent[] = $recipient;
+			} else {
 				$failed[] = $recipient;
 			}
 		}
 
 		// released once any address got it
-		if ($failed !== $recipients) {
+		if ($sent !== []) {
 			$maillog->released = 1;
 			$maillog->setAttribute('release_date', date("Y-m-d H:i:s"));
 			$maillog->save();
@@ -1896,35 +1899,34 @@ final class MailLogService
 
 		if ($failed !== []) {
 			$this->logger->error("[releaseHtmlMail] {$maillog->qid}: release failed for: " . implode(', ', $failed));
-			return false;
 		}
-		return true;
+		return new ReleaseResult($sent, $failed);
 	}
 
 	/** @param array<array-key, string> $release_to */
-	public function releaseMailViaApi(array $release_to, int $id, string $api_server, string $remote_user): bool {
+	public function releaseMailViaApi(array $release_to, int $id, string $api_server, string $remote_user): ReleaseResult {
 		$lf = "[releaseMailViaApi]";
 
 		if (empty($id)) {
 			$this->logger->error("{$lf} empty mail id");
-			return false;
+			return new ReleaseResult();
 		}
 		if (empty($api_server)) {
 			$this->logger->error("{$lf} empty api server");
-			return false;
+			return new ReleaseResult();
 		}
 		if (empty($release_to)) {
 			$this->logger->error("{$lf} empty recipients");
-			return false;
+			return new ReleaseResult();
 		}
 		if (empty($remote_user)) {
 			$this->logger->error("{$lf} empty local user email");
-			return false;
+			return new ReleaseResult();
 		}
 
 		if (!Helper::mailApiCredentialsSet()) {
 			$this->logger->warning("{$lf} MAIL_API_USER or MAIL_API_PASS not set or a published example value");
-			return false;
+			return new ReleaseResult();
 		}
 
 		$api_servers = Config::apiServers();
@@ -1932,7 +1934,7 @@ final class MailLogService
 		$base = $api_servers[$api_server]['url'] ?? '';
 		if (!array_key_exists($api_server, $api_servers) || $base === '') {
 			$this->logger->error("{$lf} API server '{$api_server}' does not exist in API_SERVERS or has an empty url. Check config.local.php");
-			return false;
+			return new ReleaseResult();
 		}
 		// XXX have not checked if it works with remote /subfolder in WEB_BASE
 		$url = $base . Config::getRequiredString('RELEASE_MAIL_API_PATH');
@@ -1956,17 +1958,22 @@ final class MailLogService
 			Helper::env_required('MAIL_API_PASS')
 		);
 
+		$asked = array_values(array_map('trim', $release_to));
+
 		try {
 			$statusCode = $response->getStatusCode();
 			if ($statusCode === Response::HTTP_OK) {
 				// only ReleaseMailApi's exact reply counts as success
 				$body = trim($response->getContent(false));
 				if ($body === 'Message Released') {
-					return true;
+					return new ReleaseResult($asked);
 				}
 				$this->logger->error("{$lf} unexpected reply from API server '{$api_server}': 200 '" .
 					mb_strimwidth($body, 0, 200, '...') . "'");
-				return false;
+				return new ReleaseResult();
+			} elseif ($statusCode === Response::HTTP_MULTI_STATUS) {
+				// only some of the addresses got it
+				return $this->partialRelease($asked, $response->getContent(false), $api_server);
 			} elseif ($statusCode === Response::HTTP_FORBIDDEN) {
 				$error_msg = $response->getContent(false); // Don't throw on error status
 				$this->logger->error("{$lf} wrong response code: {$statusCode} Forbidden, from API server '{$api_server}'. API server said: '" . mb_strimwidth($error_msg, 0, 200, '...') . "'");
@@ -1977,17 +1984,42 @@ final class MailLogService
 					// apache returns full http response
 					$this->logger->warning("{$lf} Check remote web server access control as well as local and remote MAIL_API_USER, MAIL_API_PASS, MAIL_API_ACL, API_ENABLE");
 				}
-				return false;
+				return new ReleaseResult();
 			} else {
 				$error_msg = mb_strimwidth($response->getContent(false), 0, 200, '...'); // Don't throw on error status
 				$this->logger->error("{$lf} wrong response code: {$statusCode} from API server '{$api_server}'. API server said: '{$error_msg}'");
-				return false;
+				return new ReleaseResult();
 			}
 		// SSL/TLS problems
 		} catch (TransportException $e) {
 			$this->logger->error("{$lf} problem: " . $e->getMessage());
-			return false;
+			return new ReleaseResult();
 		}
+	}
+
+	/*
+	 ReleaseMailApi's answer when the mail reached only some of the addresses:
+	 {"sent": [...], "failed": [...]}. Only "sent" is read, and of it only the
+	 addresses this node asked for: the page shows these lists, so an address
+	 that was not asked for is never passed on. What else was asked for failed.
+	*/
+	/** @param list<string> $asked */
+	private function partialRelease(array $asked, string $body, string $api_server): ReleaseResult {
+		/** @var mixed $reply */
+		$reply = json_decode($body, true);
+		/** @var mixed $said */
+		$said = is_array($reply) ? ($reply['sent'] ?? null) : null;
+		$sent = is_array($said)
+			? array_values(array_filter($asked, fn (string $address): bool => in_array($address, $said, true)))
+			: [];
+
+		if ($sent === []) {
+			$this->logger->error("[releaseMailViaApi] unexpected reply from API server '{$api_server}': 207 '" .
+				mb_strimwidth($body, 0, 200, '...') . "'");
+			return new ReleaseResult();
+		}
+
+		return new ReleaseResult($sent, array_values(array_diff($asked, $sent)));
 	}
 
 	public function notifyHtmlMail(

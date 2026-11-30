@@ -19,6 +19,7 @@
 
 namespace Tests\Integration\Delivery;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Integration\IntegrationTestCase;
 use Tests\WebClient;
@@ -93,22 +94,32 @@ final class WebReleaseTest extends IntegrationTestCase
 		$this->assertReleased(9110);
 	}
 
-	#[TestDox('Local mail (mx1), the mail server refuses the alternate address: alice still receives it and it is released, but she is told the release failed')]
-	public function testLocalReleaseWithARefusedAddress(): void {
-		$qid = $this->quarantined(9111, 'mx1');
+	/** @return array<string, array{int, string}> the mail's id and the server it is stored on */
+	public static function refusedAddress(): array {
+		return ['local (mx1)' => [9111, 'mx1'], 'remote (mx2), through release_mail.php' => [9112, 'mx2']];
+	}
+
+	#[TestDox('The mail server refuses the alternate address: alice still receives it and it is released, and she is told who got it and who did not')]
+	#[DataProvider('refusedAddress')]
+	public function testReleaseWithARefusedAddress(int $id, string $server): void {
+		$qid = $this->quarantined($id, $server);
 		$refused = self::address('refused');
 		$count = self::mailCount();
 
-		[$client, $next] = $this->release(9111, ['release' => '1', 'release_alt' => '1', 'email_alt' => $refused]);
+		[$client, $next] = $this->release($id, ['release' => '1', 'release_alt' => '1', 'email_alt' => $refused]);
 
-		$this->assertReleaseDelivered($qid, [self::ALICE], 9111);
+		$this->assertReleaseDelivered($qid, [self::ALICE], $id);
 		$this->assertSame([], self::mailsFor($refused), "mail to {$refused}: is Mailpit started with MP_SMTP_ALLOWED_RECIPIENTS?");
 		$this->assertSame($count + 1, self::mailCount(), 'messages sent');
-		$this->assertReleased(9111);
+		$this->assertReleased($id);
 		$page = $client->get($next);
 		$this->assertSame(200, $page['status'], "page after the release: {$next}");
-		$this->assertStringContainsString('Message failed to be released', $page['body']);
-		$this->assertStringNotContainsString("Mail {$qid} released to", $page['body']);
+		$this->assertStringContainsString(
+			"Mail {$qid} released to 1 of 2 addresses: " . self::ALICE . ". Failed for: {$refused}",
+			$page['body']
+		);
+		$this->assertStringContainsString('flash-warning', $page['body']);
+		$this->assertStringNotContainsString('Message failed to be released', $page['body']);
 	}
 
 	#[TestDox('Local mail (mx1) to an alternate address only: the alternate receives it, alice does not')]

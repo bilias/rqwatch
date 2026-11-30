@@ -56,6 +56,9 @@ final class MailApiStoreTest extends ApiTestCase
 
 	private bool $failSend = false;
 
+	/** @var list<string> the addresses the mail server refuses */
+	private array $failFor = [];
+
 	#[\Override]
 	protected function setUp(): void {
 		parent::setUp();
@@ -116,7 +119,11 @@ final class MailApiStoreTest extends ApiTestCase
 		}
 		$email = $message->getOriginalMessage();
 		$this->assertInstanceOf(Email::class, $email);
-		$this->sent[] = array_values(array_map(fn (Address $address): string => $address->getAddress(), $email->getTo()));
+		$to = array_values(array_map(fn (Address $address): string => $address->getAddress(), $email->getTo()));
+		if (array_intersect($to, $this->failFor) !== []) {
+			throw new RuntimeException('550 rejected');
+		}
+		$this->sent[] = $to;
 	}
 
 	private function release(): Response {
@@ -156,6 +163,23 @@ final class MailApiStoreTest extends ApiTestCase
 		$this->assertAnswer(500, 'Message Release Failed', $this->release());
 		$failed = array_values(array_filter($this->log->lines, fn (string $line): bool => str_starts_with($line, 'error [ReleaseMailApi] Message Q7 failed to be released via API by 192.0.2.7 | ')));
 		$this->assertCount(2, $failed);
+	}
+
+	// the mail server refuses one address: the other got it, and the caller is told who did and who did not
+	public function testReleasePartly(): void {
+		$this->failFor = ['carol@example.org'];
+		$response = $this->release();
+		$this->assertSame(
+			[207, '{"sent":["bob@example.org"],"failed":["carol@example.org"]}', 'application/json'],
+			[$response->getStatusCode(), $response->getContent(), $response->headers->get('Content-Type')]
+		);
+		$this->assertSame([['bob@example.org']], $this->sent);
+		$start = fn (string $text): int => count(array_filter($this->log->lines, fn (string $line): bool => str_starts_with($line, $text)));
+		// to the file log and to syslog
+		$this->assertSame(2, $start("warning Message Q7 released to 'bob@example.org' but not to 'carol@example.org' via ReleaseMailApi from 'alice@example.org' by '192.0.2.7' | "));
+		$this->assertSame(0, $start('info Message Q7 released'));
+		$this->assertSame(0, $start('error [ReleaseMailApi] Message Q7 failed'));
+		$this->assertContains('error [releaseHtmlMail] Q7: release failed for: carol@example.org', $this->log->lines);
 	}
 
 	public function testGet(): void {
