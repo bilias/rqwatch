@@ -20,6 +20,9 @@ PHP="${PHP:-php}"
 LIB_CIDS=()
 LIB_PIDS=()
 WORK=
+# where start_container keeps each container's output: qa-logs/ of the project
+# (ignored by git), one file per harness and container, written anew each run
+QA_LOG_DIR="${QA_LOG_DIR:-${PWD}/qa-logs}"
 
 lib_cleanup() {
 	local pid cid
@@ -46,12 +49,20 @@ free_port() {
 
 # start_container VAR PODMAN_RUN_ARGS...: podman run -d --rm --pull=newer,
 # the container id stored in VAR (a variable, not output: a $(...) subshell
-# would lose the cleanup record)
+# would lose the cleanup record). Its output goes to
+# $QA_LOG_DIR/<harness>-<name>.log, the name being VAR without _CID in lower
+# case (qa-logs/e2e-tests-rspamd.log). k8s-file: with journald, Podman's
+# default on systemd hosts, every line would land in the system log instead.
 start_container() {
-	local var=$1 cid
+	local var=$1 cid name harness
 	shift
-	cid=$(podman run -d --rm --pull=newer "$@")
+	name=${var%_CID}
+	harness=${0##*/}
+	cid=$(podman run -d --rm --pull=newer --log-driver=k8s-file "$@")
 	LIB_CIDS+=("${cid}")
+	mkdir -p "${QA_LOG_DIR}"
+	podman logs -f "${cid}" > "${QA_LOG_DIR}/${harness%.sh}-${name,,}.log" 2>&1 &
+	LIB_PIDS+=("$!")
 	printf -v "${var}" '%s' "${cid}"
 }
 

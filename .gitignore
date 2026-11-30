@@ -21,6 +21,7 @@ gh-md-toc
 /qa/.phpunit.result.cache
 /zap-report/
 /infection-report/
+/qa-logs/
 /corgea-report/
 /coverage-report/
 /fuzz-work/
