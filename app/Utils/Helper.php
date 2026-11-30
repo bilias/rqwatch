@@ -1725,12 +1725,20 @@ Mail details:
 	 controllers, and Router::run() only send()s the controller's Response
 	 after dispatch() returns, so nothing has been written yet and headers
 	 are still settable. Mirrors Kernel::bootFailure(): the client message
-	 stays generic because the remedy is in the log.
+	 stays generic because the remedy is in the log. A unit test sets $fail
+	 (it throws) to read the message and status instead.
 	*/
+	/** @var (\Closure(string, int): never)|null message, status */
+	private static ?\Closure $fail = null; // @phpstan-ignore property.unusedType (the unit tests set it, through reflection)
+
 	public static function failRequest(
 		string $message,
 		int $status = Response::HTTP_INTERNAL_SERVER_ERROR
 	): never {
+		if (self::$fail !== null) {
+			(self::$fail)($message, $status);
+		}
+
 		/** @psalm-suppress RedundantCondition CLI_MODE is defined per entry point */
 		if (defined('CLI_MODE') && CLI_MODE) {
 			fwrite(STDERR, $message . PHP_EOL);

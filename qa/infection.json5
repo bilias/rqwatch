@@ -493,7 +493,8 @@
 			// the test seams: negated, the unit tests' answers are sent for real and exit
 			"ignore": [
 				"App\\Core\\Auth\\BasicAuth::doBasicAuth::83",
-				"App\\Api\\RqwatchApi::respond::157"
+				"App\\Api\\RqwatchApi::respond::157",
+				"App\\Utils\\Helper::failRequest::1738"
 			]
 		},
 		"PregMatchRemoveCaret": {
