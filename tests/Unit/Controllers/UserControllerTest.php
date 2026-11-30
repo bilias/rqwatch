@@ -375,6 +375,14 @@ final class UserControllerTest extends ControllerTestCase
 		$this->assertStringNotContainsString('`password`', $this->db->changes[0][0] ?? '');
 	}
 
+	// trimmed, it is "0": no password to hash, and the other fields are not saved either
+	public function testEditPasswordOfBlanksAndAZero(): void {
+		[$response, $request] = $this->postUser('edit', ['username' => 'bob', 'email' => 'robert@example.org', 'password' => ['first' => '       0', 'second' => '       0']]);
+		$this->assertRedirect($this->url(RouteName::ADMIN_USERS), $response);
+		$this->assertSame(['error' => ["User 'bob' not updated: password not allowed"]], self::flashes($request));
+		$this->assertSame([[], []], [$this->db->changes, $this->log->lines]);
+	}
+
 	/** @param list<mixed> $bindings */
 	private static function hashIn(array $bindings): string {
 		/** @var mixed $binding */

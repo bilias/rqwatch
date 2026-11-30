@@ -522,8 +522,13 @@ final class UserController extends ViewController
 				$newPassword = trim(FormHelper::optionalText($userform->get('password')->getData(), 'password') ?? '');
 				if ($newPassword !== '') {
 					$newHash = Helper::passwordHash($newPassword);
+					// trimmed, it is "0": no password to hash. Nothing is saved, as in the profile
+					if ($newHash === null) {
+						$this->flashbag->add('error', "User '{$user->username}' not updated: password not allowed");
+						return new RedirectResponse($this->getAdminUsersUrl());
+					}
 				}
-				// a null hash leaves the password as it is ("Password not changed")
+				// no new password leaves it as it is
 
 				try {
 					//DB::connection()->enableQueryLog();

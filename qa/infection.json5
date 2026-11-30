@@ -394,8 +394,8 @@
 				"App\\Controllers\\LoginController::login::240",
 				// loginAs(): setSessionVars() sets every var again and refreshUrls() runs at the end, and nothing
 				// between reads a URL or var: each of unsetSessionVars() and the final refreshUrls() covers the other
-				"App\\Controllers\\UserController::loginAs::638",
-				"App\\Controllers\\UserController::loginAs::664",
+				"App\\Controllers\\UserController::loginAs::643",
+				"App\\Controllers\\UserController::loginAs::669",
 				// requireColumn() checks the table first, with the same message
 				"App\\Core\\Database\\Database::verifyMailLogTokens::163",
 				"App\\Core\\Database\\Database::verifyMailRecipients::181",
@@ -621,7 +621,7 @@
 				"App\\Controllers\\MailLogController::showResults::180",
 				"App\\Controllers\\MailLogController::showResults::216",
 				// its callers only implode() the list
-				"App\\Controllers\\UserController::getMailAliases::610",
+				"App\\Controllers\\UserController::getMailAliases::615",
 				// a header's values are sent in order, their keys not at all
 				"App\\Services\\FuzzyService::deleteHashes::707",
 				// implode() ignores the keys, and an empty array is [] with gaps or without
