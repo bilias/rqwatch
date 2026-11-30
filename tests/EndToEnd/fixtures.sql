@@ -1,4 +1,5 @@
--- Map entries for tests/EndToEnd, one per map the tests use, owned by the admin
+-- Map entries for tests/EndToEnd, one per map the tests use (two recipients of
+-- one sender in mail_from_rcpt_to_blacklist), owned by the admin
 -- qa/e2e-tests.sh creates. cron:updatemapfiles writes them to web/maps/.
 INSERT INTO maps_combined (map_name, user_id, ip, mail_from, rcpt_to, mime_from)
 SELECT m.map_name, u.id, m.ip, m.mail_from, m.rcpt_to, m.mime_from
@@ -8,6 +9,8 @@ FROM users u, (
 	UNION ALL SELECT 'mime_from_blacklist', NULL, NULL, NULL, 'mime-bl@sender.test'
 	UNION ALL SELECT 'mail_from_whitelist', NULL, 'smtp-wl@sender.test', NULL, NULL
 	UNION ALL SELECT 'mail_from_rcpt_to_blacklist', NULL, 'pair-bl@sender.test', 'bob@rqwatch.test', NULL
+	UNION ALL SELECT 'mail_from_rcpt_to_blacklist', NULL, 'pair-bl@sender.test', 'carol@rqwatch.test', NULL
+	UNION ALL SELECT 'mail_from_rcpt_to_whitelist', NULL, 'pair-wl@sender.test', 'bob@rqwatch.test', NULL
 ) m
 WHERE u.username = 'admin';
 

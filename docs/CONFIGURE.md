@@ -99,6 +99,9 @@ The fields entries in those maps are seperated by `|` for example:
 ```
 sender@example1.com|recipient@example2.com
 ```
+Rspamd gives a message one score and one action, shared by all its recipients. So an entry is applied only
+when every recipient of the message has one for the sender: a user's entry does not decide for the other
+recipients. A mail to several recipients, of which only some have an entry, is scored as if there were none.
 Users have access to those maps depending on their email address as well as aliases
 created for them.\
 If one of those addreses matches recipient address address then access to that user is granted.

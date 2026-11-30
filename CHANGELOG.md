@@ -17,6 +17,8 @@
 - Security: the `To:` row of the release mail is the message's own `To:` header
 - Security: a mail released to several addresses is sent to each in a mail of its own
 - Release: when the mail server refuses some of the addresses, the page says who got the mail and who did not
+- Security: a personal whitelist/blacklist entry is applied only when every recipient of the message has one
+  (new `contrib/rspamd/lua.local.d/rqwatch_*_from_rcpt_to_*.lua`)
 - Notifications: the `To:` row is the message's own `To:` header
 - Fix: opening a stored mail whose file does not end with a newline added one to the file
 - Fix: LDAP/OpenID Connect: a user's admin flag in the database follows `LDAP_ADMINS`/`OPENIDC_ADMINS` at each login.

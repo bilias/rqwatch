@@ -122,12 +122,14 @@ seed_e2e() {
 	"${PHP}" bin/cli.php cron:updatemapfiles
 	local map entries
 	# grep -c fails on a count of 0 and on a missing file: the count says which
-	for map in ip_blacklist mail_from_blacklist mime_from_blacklist mail_from_whitelist mail_from_rcpt_to_blacklist body_url_full white_url_host; do
+	for map in ip_blacklist mail_from_blacklist mime_from_blacklist mail_from_whitelist mail_from_rcpt_to_whitelist body_url_full white_url_host; do
 		entries=$(grep -vc '^#' "web/maps/${map}.txt" 2>/dev/null || true)
 		[[ "${entries}" = 1 ]] || { echo "web/maps/${map}.txt: expected one entry" >&2; exit 1; }
 	done
-	entries=$(grep -vc '^#' web/maps/body_url_host.txt 2>/dev/null || true)
-	[[ "${entries}" = 2 ]] || { echo "web/maps/body_url_host.txt: expected two entries" >&2; exit 1; }
+	for map in body_url_host mail_from_rcpt_to_blacklist; do
+		entries=$(grep -vc '^#' "web/maps/${map}.txt" 2>/dev/null || true)
+		[[ "${entries}" = 2 ]] || { echo "web/maps/${map}.txt: expected two entries" >&2; exit 1; }
+	done
 }
 seed_e2e
 

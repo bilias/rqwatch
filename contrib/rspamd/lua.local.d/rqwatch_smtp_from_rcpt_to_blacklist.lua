@@ -18,24 +18,46 @@ rspamd_config:register_symbol{
     local rcpt = task:get_recipients('smtp') -- SMTP only
 
     if from and rcpt then
-      for _, f in ipairs(from) do
-        for _, r in ipairs(rcpt) do
-		    if f.addr and r.addr then
-            local key = string.format("%s|%s", trim(f.addr:lower()), trim(r.addr:lower()))
-            logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: checking key: %s", key)
+      -- Rspamd has one result for a message, shared by all its recipients: the
+      -- symbol is inserted only when every recipient has an entry for the
+      -- sender. One user's entry does not decide for the other recipients.
+      local keys = {}
 
-            if from_to_map:get_key(key) then
-              logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: Match for key: %s", key)
-              task:insert_result("RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST", 1.0, key)
-              return true
+      for _, r in ipairs(rcpt) do
+        local match = nil
+
+        if r.addr then
+          for _, f in ipairs(from) do
+            if f.addr then
+              local key = string.format("%s|%s", trim(f.addr:lower()), trim(r.addr:lower()))
+              logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: checking key: %s", key)
+
+              if from_to_map:get_key(key) then
+                logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: Match for key: %s", key)
+                match = key
+                break
+              else
+                logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: No match for key: %s", key)
+              end
             else
-              logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: No match for key: %s", key)
+              logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: Missing from or to addr")
             end
+          end
+        else
+          logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: Missing from or to addr")
+        end
 
-			 else
-            logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: Missing from or to addr")
-		    end
-		  end
+        if not match then
+          logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: not every recipient has an entry: not applied")
+          return false
+        end
+
+        keys[#keys + 1] = match
+      end
+
+      if #keys > 0 then
+        task:insert_result("RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST", 1.0, keys)
+        return true
       end
     else
       logger.infox(task, "RQWATCH_SMTP_FROM_RCPT_TO_BLACKLIST: Missing from or to")

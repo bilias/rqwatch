@@ -36,6 +36,9 @@ Rqwatch 2.x+ contains updates to the database schema.
   chown -R rqwatch:rqwatch /var/www/html/rqwatch/logs /var/www/html/rqwatch/tmp /var/www/html/rqwatch/web/maps
   ```
   See [Cron jobs](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md#cron-jobs).
+- Copy the four `contrib/rspamd/lua.local.d/rqwatch_*_from_rcpt_to_*.lua` rules to Rspamd's `lua.local.d`
+  on each mail server and reload Rspamd. See **Security**: a personal whitelist/blacklist entry no longer
+  decides for the other recipients of a message.
 - Optional: add `php_admin_flag[display_errors] = off` to the PHP-FPM pool, as in
   [INSTALL](https://github.com/bilias/rqwatch/blob/master/docs/INSTALL.md). It covers a PHP error before Rqwatch runs.
 
@@ -75,6 +78,11 @@ Rqwatch 2.x+ contains updates to the database schema.
 - A release to several addresses was one mail with all of them in its `To:`. When an admin released a mail to
   its original recipients they saw each other, those who were BCC on the original too. Each address now gets
   a mail of its own. See **Behaviour changes**.
+- A user's personal whitelist or blacklist entry (the `From/RCPT_TO` maps) scored the whole message, for all
+  its recipients: a blacklist entry rejected it for the others too, and a whitelist entry let spam through to
+  them (with the `MIME From` maps, on a `From:` header the sender writes). The entry is now applied only when
+  every recipient of the message has one for the sender. A mail to several recipients, of which only some have
+  an entry, is scored as if there were none. Needs the updated Rspamd rules, see **Upgrade**.
 - A PHP error is logged and never shown in a page or an API answer: Rqwatch turns `display_errors` off
   for web and API requests, whatever php.ini says. The command line keeps php.ini's setting.
 
