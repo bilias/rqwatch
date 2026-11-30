@@ -2,6 +2,8 @@
 
 ## Master Dev Branch
 
+## Version v2.2.1 - Released: 2026-11-30
+
 ### 2026-11-30
 - Fix: with sessions in Redis and no `IDLE_TIMEOUT`, no session was stored and nobody could log in
 - Fix: admin user edit refuses a password of `0` instead of ignoring it and saying the user was updated
