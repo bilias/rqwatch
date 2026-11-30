@@ -7,6 +7,9 @@
 	"source": {
 		"directories": ["../app"]
 	},
+	// a mutant on a line many tests run through needs more than the default 10 seconds
+	// to be judged: below that it is reported as skipped ("required more time than configured")
+	"timeout": 60,
 	"phpUnit": {
 		"configDir": "infection"
 	},
