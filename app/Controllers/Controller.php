@@ -122,8 +122,8 @@ class Controller
 		$this->session = $session;
 		$this->flashbag = $session->getFlashBag();
 
-		// an admin logged in as this user is named in every log line of the request
-		ImpersonationProcessor::actingAdmin(SessionManager::getString($session, 'old_username'));
+		// an admin logged in as this user is named in every log line of the request; nobody once the login is gone (idle timeout)
+		ImpersonationProcessor::actingAdmin($session->has('username') ? SessionManager::getString($session, 'old_username') : null);
 
 		$this->setSessionVars($this->session);
 	}

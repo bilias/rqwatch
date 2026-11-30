@@ -23,7 +23,8 @@
  of a missing migrations table (and of nothing else then), of each
  migration not completed (a running one as info, others with what to
  run), in the flash messages, again on every page. An admin logged in as
- the user is told to the loggers for the request.
+ the user is told to the loggers for the request, not once the login is
+ gone from the session.
 */
 
 namespace Tests\Unit\Controllers;
@@ -84,6 +85,12 @@ final class ControllerHelpersTest extends UnitTestCase
 		$this->assertSame(['qid' => 'Q1', 'impersonated_by' => 'root'], self::loggedContext());
 
 		$this->controller(self::session(['username' => 'bob']));
+		$this->assertSame(['qid' => 'Q1'], self::loggedContext());
+	}
+
+	// an idle timeout takes the login from the session and leaves old_username: the lines are then nobody's
+	public function testNoActingAdminOnceTheLoginIsGone(): void {
+		$this->controller(self::session(['old_username' => 'root']));
 		$this->assertSame(['qid' => 'Q1'], self::loggedContext());
 	}
 
