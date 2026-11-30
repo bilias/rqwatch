@@ -992,6 +992,10 @@ on maillogs pages.\
  Scan failures are the antivirus symbols ending in `_FAIL`, Rspamd's default
  `symbol_fail`; a failure symbol with another name is listed among the viruses.
 
+- `$search_filters_max` - How many search filters a search can have at once, from `1` to `100`.
+ One more is refused with a message until a filter is removed.\
+ Default is `20`
+
 - `$show_mail_stats` - Calculate and show statistics on the mail search page.\
  Default is `true`
 

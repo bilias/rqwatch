@@ -104,6 +104,35 @@ final class ConfigValidatorTest extends UnitTestCase
 	}
 
 	// API_SERVERS entries: each failing key reported, after the top-level settings
+	/** @return array<string, array{mixed, list<string>}> search_filters_max, the errors */
+	public static function searchFiltersMax(): array {
+		return [
+			'the least' => [1, []],
+			'the most the search page lists' => [100, []],
+			'none' => [0, ['search_filters_max must be 1 to 100, not 0']],
+			'below none' => [-1, ['search_filters_max must be 1 to 100, not -1']],
+			'one more than the page lists' => [101, ['search_filters_max must be 1 to 100, not 101']],
+			'no integer' => ['20', ['search_filters_max must be an integer, not string']],
+		];
+	}
+
+	/**
+	 * search_filters_max: shipped as 20; from 1 to as many as the search page's Remove links can number
+	 * @param list<string> $errors
+	 */
+	#[DataProvider('searchFiltersMax')]
+	public function testSearchFiltersMax(mixed $max, array $errors): void {
+		$this->assertSame(20, self::shipped()['search_filters_max'] ?? null);
+		$this->assertSame($errors, ConfigValidator::errors(['search_filters_max' => $max] + self::shipped()));
+	}
+
+	// left out, it is no error: the search then takes the most the page lists
+	public function testSearchFiltersMaxLeftOut(): void {
+		$vars = self::shipped();
+		unset($vars['search_filters_max']);
+		$this->assertSame([], ConfigValidator::errors($vars));
+	}
+
 	public function testApiServerEntries(): void {
 		$vars = ['MAP_FILE_PERM' => '0644', 'API_SERVERS' => [
 			0 => ['url' => 'https://mx5.example'],

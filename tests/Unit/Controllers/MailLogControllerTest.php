@@ -615,6 +615,71 @@ final class MailLogControllerTest extends ControllerTestCase
 		return $value;
 	}
 
+	/** @return list<array{filter: string, choice: string, value: string}> $count filters */
+	private static function heldFilters(int $count): array {
+		return array_fill(0, $count, ['filter' => 'Action', 'choice' => 'is equal to', 'value' => 'reject']);
+	}
+
+	/** @return array{Response, Request} a filter added with the search form by an admin holding $held */
+	private function postSearchFilter(int $held): array {
+		$request = self::request('/admin/search', self::withFilters(self::ADMIN, self::heldFilters($held)));
+		$request->setMethod('POST');
+		$request->request->replace(['search_form' => ['filter' => 'Score', 'choice' => 'is greater than', 'value' => '5', '_token' => self::csrf($request, 'search_form')]]);
+		return [$this->mails($request)->search(), $request];
+	}
+
+	/** @return array<string, array{int|null, int, int, string|null}> $search_filters_max, filters held, filters after, the limit said */
+	public static function filterLimits(): array {
+		return [
+			'one below the limit' => [3, 2, 3, null],
+			'at the limit' => [3, 3, 3, '3'],
+			'past a lowered limit' => [3, 5, 5, '3'],
+			'unset, one below the most the page lists' => [null, 99, 100, null],
+			'unset, at the most the page lists' => [null, 100, 100, '100'],
+		];
+	}
+
+	// as many filters as $search_filters_max and no more: the next one is refused with a message, the others stay
+	#[DataProvider('filterLimits')]
+	public function testSearchFiltersMax(?int $max, int $held, int $after, ?string $said): void {
+		Config::set('search_filters_max', $max);
+		[$response, $request] = $this->postSearchFilter($held);
+		$this->assertRedirect($this->url(RouteName::ADMIN_SEARCH), $response);
+		$filters = json_decode(self::sessionText($request, 'filters'), true);
+		$this->assertIsArray($filters);
+		$this->assertCount($after, $filters);
+		$this->assertSame($after > $held ? ['filter' => 'Score', 'choice' => 'is greater than', 'value' => '5'] : ['filter' => 'Action', 'choice' => 'is equal to', 'value' => 'reject'], $filters[$after - 1]);
+		$this->assertSame($said === null ? [] : ['error' => ["At most {$said} search filters: remove one to add another"]], self::flashes($request));
+	}
+
+	/** @return array<string, array{string}> the action of each date shortcut */
+	public static function dateActions(): array {
+		return array_map(fn (array $set): array => [$set[0]], self::dateFilters());
+	}
+
+	// the date shortcuts add a filter too, and are refused alike
+	#[DataProvider('dateActions')]
+	public function testDateFilterRefusedAtMax(string $action): void {
+		Config::set('search_filters_max', 1);
+		$request = self::request('/search', self::withFilters(self::USER, self::heldFilters(1)));
+		$mails = $this->mails($request);
+		$response = match ($action) {
+			'search_filter_add_day' => $mails->search_filter_add_day(),
+			'search_filter_add_week' => $mails->search_filter_add_week(),
+			default => $mails->search_filter_add_month(),
+		};
+		$this->assertRedirect($this->url(RouteName::SEARCH), $response);
+		$this->assertSame('[{"filter":"Action","choice":"is equal to","value":"reject"}]', $request->getSession()->get('filters'));
+		$this->assertSame(['error' => ['At most 1 search filters: remove one to add another']], self::flashes($request));
+	}
+
+	// the most filters a session can hold are listed, each with its Remove link: one more had no link and failed the page
+	public function testSearchPageListsTheMostFilters(): void {
+		$html = $this->html($this->mails(self::request('/admin/search', self::withFilters(self::ADMIN, self::heldFilters(100))))->search());
+		$this->assertSame(100, substr_count($html, "<li class='filtername'>"));
+		$this->assertStringContainsString('href="' . $this->url(RouteName::ADMIN_SEARCH_FILTER_DEL, ['filter_id' => 99]) . '"', $html);
+	}
+
 	public function testDeleteFilter(): void {
 		$filters = [['filter' => 'Action', 'choice' => 'is equal to', 'value' => 'reject'], ['filter' => 'Score', 'choice' => 'is greater than', 'value' => '5']];
 		$request = self::request('/search', self::withFilters(self::USER, $filters));

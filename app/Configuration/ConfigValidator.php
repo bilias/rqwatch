@@ -51,7 +51,7 @@ final class ConfigValidator
 		'dns_resolv_redis_fail_cache_ttl' => 'int',
 		'import_spool' => 'bool', 'import_spool_redis_key' => 'string', 'import_spool_ttl' => 'int',
 		'import_spool_max' => 'int', 'migration_status_redis_key' => 'string',
-		'release_alt_max' => 'int', 'notification_domains' => 'array',
+		'release_alt_max' => 'int', 'notification_domains' => 'array', 'search_filters_max' => 'int',
 		'log_to_files' => 'bool', 'log_to_files_dir' => 'string',
 	];
 
@@ -63,6 +63,9 @@ final class ConfigValidator
 
 	// show_user_rspamd_symbols: what a user sees of a mail's Rspamd symbols; the first is the default
 	public const array USER_SYMBOLS = ['names', 'all', 'none'];
+
+	// search_filters_max at most: the Remove links of the search page number a filter with one or two digits (the routes' filter_id)
+	public const int SEARCH_FILTERS_LIMIT = 100;
 
 	private const array EXPECTED = [
 		'int' => 'an integer',
@@ -108,6 +111,11 @@ final class ConfigValidator
 		$domains = $vars['notification_domains'] ?? null;
 		if (is_array($domains) && array_filter($domains, fn (mixed $d): bool => !is_string($d) || trim($d) === '') !== []) {
 			$errors[] = 'notification_domains must be a list of domain names';
+		}
+		/** @var mixed $max */
+		$max = $vars['search_filters_max'] ?? null;
+		if (is_int($max) && ($max < 1 || $max > self::SEARCH_FILTERS_LIMIT)) {
+			$errors[] = 'search_filters_max must be 1 to ' . self::SEARCH_FILTERS_LIMIT . ", not {$max}";
 		}
 		return $errors;
 	}

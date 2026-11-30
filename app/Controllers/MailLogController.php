@@ -22,6 +22,7 @@ use App\Core\SessionManager;
 use App\Core\Routing\RouteName;
 use App\Core\Routing\Router;
 use App\Configuration\Config;
+use App\Configuration\ConfigValidator;
 use App\Utils\Helper;
 use App\Utils\FormHelper;
 
@@ -1249,14 +1250,11 @@ final class MailLogController extends ViewController
 		if ($searchform->isSubmitted() && $searchform->isValid()) {
 			$data = FormHelper::submittedData($searchform);
 
-			$filters = $this->getFiltersFromSession();
-			// add new filters
-			$filters[] = [
+			$this->addFilterToSession([
 				'filter' => FormHelper::text($data['filter'], 'filter'),
 				'choice' => FormHelper::text($data['choice'], 'choice'),
 				'value' => FormHelper::text($data['value'], 'value'),
-			];
-			$this->saveFiltersToSession($filters);
+			]);
 
 			// back to a GET page: refresh or Back must not add the filter again
 			return new RedirectResponse($this->getSearchUrl());
@@ -1307,9 +1305,7 @@ final class MailLogController extends ViewController
 			'value' => $today
 		);
 
-		$filters = $this->getFiltersFromSession();
-		$filters[] = $today_filter;
-		$this->saveFiltersToSession($filters);
+		$this->addFilterToSession($today_filter);
 
 		// get back to search page
 		return new RedirectResponse($this->getSearchUrl());
@@ -1323,9 +1319,7 @@ final class MailLogController extends ViewController
 			'value' => $last_7_days
 		);
 
-		$filters = $this->getFiltersFromSession();
-		$filters[] = $last_7_days_filter;
-		$this->saveFiltersToSession($filters);
+		$this->addFilterToSession($last_7_days_filter);
 
 		// get back to search page
 		return new RedirectResponse($this->getSearchUrl());
@@ -1339,9 +1333,7 @@ final class MailLogController extends ViewController
 			'value' => $last_31_days
 		);
 
-		$filters = $this->getFiltersFromSession();
-		$filters[] = $last_31_days_filter;
-		$this->saveFiltersToSession($filters);
+		$this->addFilterToSession($last_31_days_filter);
 
 		// get back to search page
 		return new RedirectResponse($this->getSearchUrl());
@@ -1624,6 +1616,23 @@ final class MailLogController extends ViewController
 	/** @param array<array-key, SearchFilter> $filters */
 	private function saveFiltersToSession(array $filters): void {
 		$this->session->set('filters', json_encode(array_values($filters)));
+	}
+
+	/**
+	 * One more search filter for the session, unless it holds as many as
+	 * $search_filters_max already: then the user is told and none is added.
+	 * Unset, the limit is the most the page can list.
+	 * @param SearchFilter $filter
+	 */
+	private function addFilterToSession(array $filter): void {
+		$filters = $this->getFiltersFromSession();
+		$max = Config::getInt('search_filters_max') ?? ConfigValidator::SEARCH_FILTERS_LIMIT;
+		if (count($filters) >= $max) {
+			$this->flashbag->add('error', "At most {$max} search filters: remove one to add another");
+			return;
+		}
+		$filters[] = $filter;
+		$this->saveFiltersToSession($filters);
 	}
 
 	// name for filename* (path separators replaced) and an ASCII-only fallback

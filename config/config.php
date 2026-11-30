@@ -295,6 +295,9 @@ $subject_privacy = false;
 #  'none':  no symbols
 $show_user_rspamd_symbols = 'names';
 
+# How many search filters a search can have at once (1 to 100)
+$search_filters_max = 20;
+
 # Calculate statistics on mail search page
 $show_mail_stats = true;
 

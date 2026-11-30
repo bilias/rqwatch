@@ -21,13 +21,13 @@
 		"UnwrapArrayMerge": {
 			"ignore": [
 				// $release_to is still empty there
-				"App\\Controllers\\MailLogController::releaseMail::1013"
+				"App\\Controllers\\MailLogController::releaseMail::1014"
 			]
 		},
 		"UnwrapArrayUnique": {
 			"ignore": [
 				// a repeated address does not change array_intersect()'s count
-				"App\\Controllers\\MailLogController::releaseMail::980"
+				"App\\Controllers\\MailLogController::releaseMail::981"
 			]
 		},
 		"Catch_": {
@@ -99,8 +99,8 @@
 		"CastInt": {
 			"ignore": [
 				// the page prints it through |nf, which formats '30' as 30
-				"App\\Controllers\\MailLogController::showQuarantine::666",
-				"App\\Controllers\\MailLogController::showQuarantinePerMonth::713",
+				"App\\Controllers\\MailLogController::showQuarantine::667",
+				"App\\Controllers\\MailLogController::showQuarantinePerMonth::714",
 				// a weight checked to be digits compares and adds as its number
 				"App\\Controllers\\FuzzyController::learn::187",
 				"App\\Controllers\\FuzzyController::boost::281",
@@ -127,10 +127,10 @@
 		"CastString": {
 			"ignore": [
 				// a logged-in session always holds the user's email
-				"App\\Controllers\\MailLogController::releaseMail::980",
-				"App\\Controllers\\MailLogController::releaseMail::1003",
+				"App\\Controllers\\MailLogController::releaseMail::981",
+				"App\\Controllers\\MailLogController::releaseMail::1004",
 				// a numeric map name as an int key: isset(), array_unique() and the URL read it as its text
-				"App\\Controllers\\MailLogController::symbolLinks::890",
+				"App\\Controllers\\MailLogController::symbolLinks::891",
 				// an int header value goes out as its digits, Symfony makes it text
 				"App\\Services\\FuzzyService::deleteHashes::706",
 				"App\\Services\\FuzzyService::fuzzyAdd::776",
@@ -188,7 +188,7 @@
 				// the closure sets it before it is read
 				"App\\Services\\MapService::delMapAllEntries::1407",
 				// $m[0] is the whole 'Y-m', which (int) reads as its year
-				"App\\Controllers\\MailLogController::showResults::214",
+				"App\\Controllers\\MailLogController::showResults::215",
 				// an id that is not digits is refused either way ($id <= 0)
 				"App\\Api\\ReleaseMailApi::handle::64",
 				// showMap(): ?entry= of 0 or below is no entry either way ($entry_filter > 0)
@@ -207,14 +207,14 @@
 				"App\\Controllers\\FuzzyController::showHitMails::137",
 				"App\\Controllers\\MailAliasController::showAll::73",
 				"App\\Controllers\\MailAliasController::searchAlias::130",
-				"App\\Controllers\\MailLogController::showAll::117",
-				"App\\Controllers\\MailLogController::showResults::235",
-				"App\\Controllers\\MailLogController::showVirusMails::478",
-				"App\\Controllers\\MailLogController::showDay::517",
-				"App\\Controllers\\MailLogController::showQuarantineDay::552",
-				"App\\Controllers\\MailLogController::showQuarantineMonth::591",
-				"App\\Controllers\\MailLogController::showQuarantine::637",
-				"App\\Controllers\\MailLogController::showQuarantinePerMonth::684",
+				"App\\Controllers\\MailLogController::showAll::118",
+				"App\\Controllers\\MailLogController::showResults::236",
+				"App\\Controllers\\MailLogController::showVirusMails::479",
+				"App\\Controllers\\MailLogController::showDay::518",
+				"App\\Controllers\\MailLogController::showQuarantineDay::553",
+				"App\\Controllers\\MailLogController::showQuarantineMonth::592",
+				"App\\Controllers\\MailLogController::showQuarantine::638",
+				"App\\Controllers\\MailLogController::showQuarantinePerMonth::685",
 				"App\\Controllers\\MapController::showAllMaps::183",
 				"App\\Controllers\\MapController::showCustomMapsConfig::297",
 				"App\\Controllers\\MapController::showMap::549",
@@ -313,7 +313,7 @@
 		"IncrementInteger": {
 			"ignore": [
 				// every month has a day 2: checkdate() only tells whether the month and year are real
-				"App\\Controllers\\MailLogController::showResults::213",
+				"App\\Controllers\\MailLogController::showResults::214",
 				// the quota is reached only with USER_MAP_MAX_ENTRIES set above 0, so the fallback never shows
 				"App\\Controllers\\MapController::addMapEntry::729",
 				// a prefix is 0 bits or more: starting at 0 credits the entries -1 does
@@ -577,8 +577,8 @@
 		"UnwrapArrayFilter": {
 			"ignore": [
 				// no recipient is blank: blanks and repeats change neither array_intersect()'s count nor the release list (mail_recipients is checked not empty first)
-				"App\\Controllers\\MailLogController::releaseMail::980",
-				"App\\Controllers\\MailLogController::releaseMail::1013",
+				"App\\Controllers\\MailLogController::releaseMail::981",
+				"App\\Controllers\\MailLogController::releaseMail::1014",
 				// http_build_query() leaves null values out anyway (the redirect and the page links)
 				"App\\Controllers\\MapController::searchMapEntry::1150",
 				// an empty whitelist entry only matches an empty client IP, which is never throttled
@@ -590,8 +590,8 @@
 		"UnwrapStrToLower": {
 			"ignore": [
 				// mail_recipients is lowercased already, and the disabled form field holds it
-				"App\\Controllers\\MailLogController::releaseMail::982",
-				"App\\Controllers\\MailLogController::releaseMail::984",
+				"App\\Controllers\\MailLogController::releaseMail::983",
+				"App\\Controllers\\MailLogController::releaseMail::985",
 				// the form allows only lowercase map names
 				"App\\Controllers\\MapController::customMapConfigValues::80"
 			]
@@ -621,8 +621,8 @@
 		"UnwrapArrayValues": {
 			"ignore": [
 				// the filters are only iterated, and appended to after: their keys show nowhere
-				"App\\Controllers\\MailLogController::showResults::180",
-				"App\\Controllers\\MailLogController::showResults::216",
+				"App\\Controllers\\MailLogController::showResults::181",
+				"App\\Controllers\\MailLogController::showResults::217",
 				// its callers only implode() the list
 				"App\\Controllers\\UserController::getMailAliases::615",
 				// a header's values are sent in order, their keys not at all

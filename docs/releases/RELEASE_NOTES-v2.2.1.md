@@ -100,6 +100,9 @@ Rqwatch 2.x+ contains updates to the database schema.
 - `WEB_HOST` and `WEB_HOST_NOTIFICATIONS` are trusted with `WEB_SCHEME` and its default port only.
 - LDAP: .env LDAP_TIMEOUT (5 seconds by default)
 - The mail APIs answer 422 for a mail that is not found (was 400).
+- A search takes at most 20 filters at once; one more is refused with a message until a filter is removed.
+  Set `$search_filters_max` in `config.local.php` for another limit, up to 100
+  (see [$search_filters_max](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).
 - Users' email addresses are stored and used in lower case. An existing address is normalized when the user is
   next saved or logs in.
 - `cron:updatemapfiles` exits with failure when a map file could not be written, `cron:cleanupdb` when it refuses an unsafe `DATABASE_DAYS`.
@@ -136,6 +139,8 @@ Rqwatch 2.x+ contains updates to the database schema.
 - A map change whose map file could not be written was reported as failed, though it was saved
 - Users whose stored email had capitals could not add or edit map entries for their own address
 - A user's page listed the viewing admin's aliases
+- The search page failed (error 500) once a session held more than 100 search filters, until the next login.
+  See **Behaviour changes**
 - LDAP: a server failure counted as a failed login. It is now told to the user and not counted by the login throttle
 - `url` map entries with an IP host are stored as Rspamd reads them: a host canonical and without brackets,
   a full URL with its IP canonical (an IPv6 one in brackets)

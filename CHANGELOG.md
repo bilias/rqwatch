@@ -5,6 +5,8 @@
 ### 2026-11-30
 - Fix: with sessions in Redis and no `IDLE_TIMEOUT`, no session was stored and nobody could log in
 - Fix: admin user edit refuses a password of `0` instead of ignoring it and saying the user was updated
+- Fix: the search page failed (error 500) once a session held more than 100 search filters;
+  config `$search_filters_max` (default 20), one more filter is refused with a message
 
 ### 2026-11-29
 - Security: pages are sent with `Cache-Control: no-store`
