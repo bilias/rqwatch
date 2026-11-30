@@ -85,3 +85,56 @@ rules:
             - pattern-not: "'...'"
       # report the SQL argument, so nosemgrep goes next to it
       - focus-metavariable: $SQL
+
+  - id: rqwatch-log-secret
+    languages: [php]
+    severity: WARNING
+    message: >-
+      A value named like a credential (password, secret, token, DSN, API key,
+      session id) in a log line. Credentials must not reach the logs. If this
+      value is not one, mark the line with nosemgrep and the reason.
+    metadata:
+      category: security
+      cwe: ["CWE-532: Insertion of Sensitive Information into Log File"]
+    patterns:
+      # the log sinks: a PSR logger, the APIs' dropLogResponse() and the
+      # debug_exception_*() helpers
+      - pattern-either:
+          - patterns:
+              - pattern-inside: $LOGGER->$LEVEL(...)
+              - metavariable-regex:
+                  metavariable: $LEVEL
+                  regex: ^(debug|info|notice|warning|error|critical|alert|emergency|log)$
+              - metavariable-regex:
+                  metavariable: $LOGGER
+                  regex: (?i).*logger
+          - pattern-inside: $API->dropLogResponse(...)
+          - pattern-inside: $HELPER::debug_exception_err(...)
+          - pattern-inside: $HELPER::debug_exception_warn(...)
+      # what is logged: a variable, a property, a method, an array key or a
+      # setting whose name says credential
+      - pattern-either:
+          - patterns:
+              - pattern: $NAME
+              # not an object whose property or method is what gets logged
+              - pattern-not-inside: $NAME->$MEMBER
+              - pattern-not-inside: $NAME->$METHOD(...)
+              - metavariable-regex: &credential
+                  metavariable: $NAME
+                  regex: ^\$?(\w*(?i:passw(or)?d(_hash)?|secrets?|token(_hash)?|dsn|api_?key|credentials?|authorization|session_?id)|(\w*_)?(?i:pass|pw)|\w*[a-z0-9]Pass)$
+          - patterns:
+              - pattern-either:
+                  - pattern: $OBJ->$NAME
+                  - pattern: $ARR["$NAME"]
+                  - pattern: Helper::$READ("$NAME", ...)
+                  - pattern: Config::$READ("$NAME", ...)
+                  - pattern: getenv("$NAME")
+              - metavariable-regex: *credential
+          # the same names inside a string, by its text. Opengrep has two PHP
+          # parsers, and with the second one the variables in a double-quoted
+          # string are not there for the patterns above. It reads a file with
+          # the second when the first cannot, as with a destructuring that
+          # skips an element ("[, $x] = ..."), and says nothing about it
+          - patterns:
+              - pattern: '"..."'
+              - pattern-regex: (?:\$\{?|->|\[['"]?)(?:\w*(?i:passw(or)?d(_hash)?|secrets?|token(_hash)?|dsn|api_?key|credentials?|authorization|session_?id)|(\w*_)?(?i:pass|pw)|\w*[a-z0-9]Pass)(?![\w\[]|->)
