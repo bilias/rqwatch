@@ -1,0 +1,12 @@
+From: =?iso-8859-7?Q?=C3=E9=DC=ED=ED=E7=F2?= <g@example.org>
+To: =?utf-8?B?zpzOsc+Bzq/OsQ==?= <m@example.net>,
+ =?windows-1252?Q?Andr=E9?= <andre@example.com>, plain@example.org
+Cc: =?UTF-8?q?caf=C3=A9_au_lait?= <c@example.org>
+Subject: =?utf-8?B?zpHPhc+Ez4wgzrXOr869zrHOuSDOrc69zrE=?=
+ =?utf-8?B?IM68zrXOs86szrvOvyDOuM6tzrzOsQ==?= and plain =?koi8-r?B?8NLJ18XU?=
+Message-ID: <enc.1@example.org>
+X-Rspamd-Queue-Id: 4encWORD
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+body

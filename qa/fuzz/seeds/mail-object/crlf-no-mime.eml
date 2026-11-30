@@ -1,0 +1,6 @@
+From: a@example.org
+To: b@example.net
+Subject: no MIME headers, CRLF, no final newline
+
+line one
+line <two> & 'three'

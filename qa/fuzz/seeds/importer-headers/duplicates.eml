@@ -1,0 +1,17 @@
+received: from a.example.org (a.example.org [192.0.2.1])
+	by b.example.net with ESMTP id 4dup1; Mon, 2 Nov 2026 10:00:00 +0000
+Received: from c.example.org (c.example.org [2001:db8::1])
+	by a.example.org with ESMTPS id 4dup2; Mon, 2 Nov 2026 09:59:00 +0000
+FROM: first@example.org
+From: second@example.org
+SUBJECT: one
+Subject: two
+subject:
+Message-Id: <dup.1@example.org>
+MESSAGE-ID: <dup.2@example.org>
+To:
+X-Empty:
+X-Rspamd-Queue-Id: 4dupAAA
+x-rspamd-queue-id: 4dupBBB
+
+body

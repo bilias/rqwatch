@@ -1,0 +1,56 @@
+From: cafι <a@example.org>
+Subject: Αυτό είναι
+Message-ID: <charsets.1@example.org>
+X-Rspamd-Queue-Id: 4partCHARSETS
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="p"
+
+--p
+Content-Type: text/plain; charset=us-ascii
+
+a
+--p
+Content-Type: text/plain; charset="UTF-8"
+
+b
+--p
+Content-Type: text/plain; charset=unknown-8bit
+
+c
+--p
+Content-Type: text/plain; charset=iso-2022-jp
+
+d
+--p
+Content-Type: text/plain; charset=utf-16
+
+e
+--p
+Content-Type: text/plain; charset = "Windows-1253"
+
+f
+--p
+Content-Type: text/plain; charset=ISO-8859-15
+
+g
+--p
+Content-Type: text/plain; charset=shift_jis
+
+h
+--p
+Content-Type: text/plain; charset=big5
+
+i
+--p
+Content-Type: text/plain; charset=euc-kr
+
+j
+--p
+Content-Type: text/plain; charset=windows-1253
+
+k
+--p
+Content-Type: text/plain
+
+l
+--p--

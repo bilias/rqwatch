@@ -1,0 +1,19 @@
+FROM: a@example.org
+SUBJECT: upper-case names, an empty part, no closing boundary
+MIME-VERSION: 1.0
+CONTENT-TYPE: MULTIPART/MIXED; BOUNDARY=u
+
+preamble
+--u
+
+--u
+CONTENT-TYPE: TEXT/PLAIN; CHARSET="ISO-8859-1"
+CONTENT-TRANSFER-ENCODING: 8BIT
+
+café <crème>
+--u
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename=cut.bin
+Content-Transfer-Encoding: base64
+
+AAEC

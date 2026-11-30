@@ -1,0 +1,30 @@
+From: a@example.org
+Subject: Fwd: inner
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="o"
+
+--o
+Content-Type: text/plain
+
+see the forwarded mail
+--o
+Content-Type: message/rfc822
+Content-Disposition: attachment; filename="inner.eml"
+
+From: c@example.com
+To: a@example.org
+Subject: inner
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="i"
+
+--i
+Content-Type: text/html; charset=utf-8
+
+<p>inner <b>html</b></p>
+--i
+Content-Type: text/plain; name="inner.txt"
+Content-Disposition: attachment; filename="inner.txt"
+
+inner attachment
+--i--
+--o--

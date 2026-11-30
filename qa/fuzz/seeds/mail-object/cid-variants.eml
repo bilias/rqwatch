@@ -1,0 +1,44 @@
+From: a@example.org
+Subject: cid references
+MIME-Version: 1.0
+Content-Type: multipart/related; type="text/html"; boundary="r"
+
+--r
+Content-Type: text/html; charset=utf-8
+
+<body background="cid:bg@example.org"><img src="cid:one@example.org">
+<img src=cid:two%40example.org><img src='CID:three@example.org'>
+<img src="cid:vector@example.org"><img src="cid:none@example.org">
+<a href="cid:one@example.org">again</a></body>
+--r
+Content-Type: image/png; name="one.png"
+Content-ID: <one@example.org>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+--r
+Content-Type: image/jpeg
+Content-ID: <two@example.org>
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
+
+/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==
+--r
+Content-Type: IMAGE/GIF; name=three.gif
+Content-ID: three@example.org
+Content-Transfer-Encoding: base64
+
+R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==
+--r
+Content-Type: image/svg+xml
+Content-ID: <vector@example.org>
+
+<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>
+--r
+Content-Type: image/webp
+Content-ID: <bg@example.org>
+Content-Transfer-Encoding: base64
+
+UklGRgQAAABXRUJQ
+--r--

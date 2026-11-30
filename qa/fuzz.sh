@@ -23,8 +23,8 @@
 #
 # Every target: the files of qa/fuzz/ with seeds, each fuzzed by a run of
 # this script of its own (one PHP process, one core), FUZZ_JOBS of them at a
-# time (default 5). What a run prints goes to fuzz-work/TARGET/run.log and
-# is printed whole when the run ends; the last lines say how each target
+# time (default 5). What a run prints goes to fuzz-work/TARGET/run.log, and
+# is printed only when the run fails; the last lines say how each target
 # ended. Ctrl-C stops every run. Needs bash 5.1 (wait -p), setsid and pkill.
 # composer fuzz passes its arguments on: composer fuzz, composer fuzz 20.
 #
@@ -98,7 +98,7 @@ progress() {
 # pid => target of the runs under way, and target => exit status of the ended
 declare -A RUNNING=() ENDED=()
 
-# waits for one run to end and prints what it printed
+# waits for one run to end; a failed one's own lines are printed
 reap() {
 	local pid='' status=0 name
 	wait -n -p pid || status=$?
@@ -106,7 +106,9 @@ reap() {
 	name=${RUNNING[${pid}]}
 	unset "RUNNING[${pid}]"
 	ENDED[${name}]=${status}
-	cat "fuzz-work/${name}/run.log"
+	if [[ ${status} -ne 0 ]]; then
+		cat "fuzz-work/${name}/run.log"
+	fi
 }
 
 # each run leads a session of its own (setsid), which is what is stopped:

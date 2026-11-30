@@ -1,0 +1,12 @@
+From: "Doe, John \"JD\"" <john.doe@example.org> (work)
+Sender: <secretary@example.org>
+Reply-To: "Replies" <replies+tag@example.org>, other@example.org
+To: undisclosed-recipients:;
+Cc: team: a@example.org, "B" <b@example.org>;, <@relay.example.net:c@example.org>,
+	d@[192.0.2.9], "quoted@local"@example.org
+Subject:   leading spaces,	a tab
+	and a folded line with a tab  
+Message-ID:  <addr.1@example.org>  (a comment)
+X-Rspamd-Queue-Id: 4addrFORMS
+
+body

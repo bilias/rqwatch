@@ -1,0 +1,10 @@
+From: a@example.org
+Subject: base64 html
+MIME-Version: 1.0
+Content-Type: text/html; charset="windows-1253"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGhlYWQ+PG1ldGEgY2hhcnNldD0id2luZG93cy0xMjUzIj48dGl0
+bGU+dDwvdGl0bGU+PC9oZWFkPjxib2R5PjxwPsrh6+fs3fHhIOr88+zlPC9w
+PjxhIGhyZWY9Imh0dHBzOi8vZXhhbXBsZS5vcmcvIj54PC9hPjwvYm9keT48
+L2h0bWw+Cg==

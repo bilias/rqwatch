@@ -1,0 +1,8 @@
+From: a@example.org
+Subject: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset=iso-8859-7
+Content-Transfer-Encoding: quoted-printable
+
+=CA=E1=EB=E7=EC=DD=F1=E1 =EA=FC=F3=EC=E5 <b> "x" =3D 1 a soft=
+ break

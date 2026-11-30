@@ -1,0 +1,9 @@
+From: a@example.org
+Subject: html, 8bit, no charset
+MIME-Version: 1.0
+Content-Type: text/html
+Content-Transfer-Encoding: 8bit
+
+<HTML><HEAD><META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-7">
+<link rel="stylesheet" href="http://example.org/a.css"></HEAD>
+<BODY><P>Καλημέρα κόσμε</P><IMG SRC="http://example.org/p.png"></BODY></HTML>

@@ -1,0 +1,46 @@
+From: a@example.org
+Subject: attachment names
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="n"
+
+--n
+Content-Type: text/plain
+
+names
+--n
+Content-Type: image/png
+Content-Disposition: inline; filename="pic.png"
+Content-ID: <pic1@example.org>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+--n
+Content-Type: text/plain; charset=utf-8
+Content-Disposition: attachment; filename="=?utf-8?B?zrHOss6zLnR4dA==?="
+
+attached text
+--n
+Content-Type: application/octet-stream; name="only-name.bin"
+Content-Transfer-Encoding: base64
+
+AAEC
+--n
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQ=
+--n
+Content-Type: text/csv
+Content-Disposition: attachment
+
+a,b
+1,2
+--n
+Content-Type: image/png; name="pic.png"
+Content-Disposition: attachment; filename="pic.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+--n--

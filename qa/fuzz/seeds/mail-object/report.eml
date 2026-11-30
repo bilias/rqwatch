@@ -1,0 +1,28 @@
+From: MAILER-DAEMON@example.org
+To: a@example.org
+Subject: Undelivered Mail Returned to Sender
+MIME-Version: 1.0
+Content-Type: multipart/report; report-type=delivery-status; boundary="d"
+
+--d
+Content-Description: Notification
+Content-Type: text/plain; charset=us-ascii
+
+The mail could not be delivered.
+--d
+Content-Description: Delivery report
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mail.example.org
+
+Final-Recipient: rfc822; nobody@example.net
+Action: failed
+Status: 5.1.1
+--d
+Content-Description: Undelivered Message Headers
+Content-Type: text/rfc822-headers
+
+From: a@example.org
+To: nobody@example.net
+Subject: hello
+--d--

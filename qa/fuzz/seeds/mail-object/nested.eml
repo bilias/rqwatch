@@ -1,0 +1,37 @@
+From: a@example.org
+To: b@example.net
+Subject: nested
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix"
+
+This is a multi-part message in MIME format.
+--mix
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+
+plain <text> & "quotes"
+--alt
+Content-Type: multipart/related; boundary="rel"
+
+--rel
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>html</p><img src="cid:pic@example.org"></body></html>
+--rel
+Content-Type: image/gif
+Content-ID: <pic@example.org>
+Content-Transfer-Encoding: base64
+
+R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==
+--rel--
+--alt--
+--mix
+Content-Type: application/zip; name="files.zip"
+Content-Disposition: attachment; filename="files.zip"
+Content-Transfer-Encoding: base64
+
+UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==
+--mix--
+epilogue
