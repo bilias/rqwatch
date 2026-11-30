@@ -50,8 +50,8 @@ rspamd_config:register_symbol{
           logger.infox(task, "RQWATCH_MIME_FROM_RCPT_TO_BLACKLIST: Missing from or to addr")
         end
 
+        -- no entry for this recipient: the symbol is not inserted (logged above)
         if not match then
-          logger.infox(task, "RQWATCH_MIME_FROM_RCPT_TO_BLACKLIST: not every recipient has an entry: not applied")
           return false
         end
 
