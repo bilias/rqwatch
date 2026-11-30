@@ -8,7 +8,10 @@ end
 local from_to_map = rspamd_config:add_map{
   type = "set",
   description = "Blacklist MIME From|To combinations",
-  url = "http://127.0.0.1/maps/mime_from_rcpt_to_blacklist.txt"
+  -- checked every 5 minutes, whatever map_watch_interval is: as often as
+  -- contrib/maps-htaccess lets a map be fetched (its Expires) and as
+  -- cron:updatemapfiles writes it
+  url = { url = "http://127.0.0.1/maps/mime_from_rcpt_to_blacklist.txt", watch_interval = 300 }
 }
 
 rspamd_config:register_symbol{

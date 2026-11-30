@@ -119,6 +119,11 @@ cp contrib/rspamd/lua.local.d/rqwatch_*.lua /etc/rspamd/lua.local.d/
 Those scripts register the appropriate Rspamd symbols and enable map file download
 via http from Rqwatch API running locally on same host as Rspamd.
 
+Each script checks its map every 5 minutes (`watch_interval = 300` in its `url`), whatever Rspamd's
+`map_watch_interval` is. Rspamd checks that often only when the web server sends an `Expires` header with the
+map files: copy [contrib/maps-htaccess](/contrib/maps-htaccess) to `web/maps/.htaccess` (it needs Apache's
+`mod_expires`). Without that header a changed map reaches Rspamd after about 20 minutes.
+
 **In order to define scores for Combined Maps**, you need to append
 [groups.conf](/contrib/rspamd/local.d/groups.conf) from `contrib/` to Rspamd's
 `local.d/group.conf` file:
