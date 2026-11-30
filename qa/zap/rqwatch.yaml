@@ -91,7 +91,7 @@ jobs:
       # among the static files, so an app page turning cacheable shows up
       - ruleId: 10049
         newRisk: False Positive
-        evidence: private
+        evidence: no-store
       - ruleId: 10049
         newRisk: False Positive
         url: '.*/(css|js|images)/.*'
