@@ -544,7 +544,8 @@ If the server runs the Web service then the following settings are relevant:
  Exact string match against REMOTE_ADDR - no CIDR ranges
 
 - `IDLE_TIMEOUT` - Login Session timeout is seconds.\
-  Default is `14400` which is 4 hours. Set to `0` to disable it.
+  Default is `14400` which is 4 hours. Set to `0` to disable it:
+  PHP's `session.gc_maxlifetime` then ends an idle session.
 
 - `RSPAMD_CONTROLLER_PASS` - Rspamd [Controller worker](https://docs.rspamd.com/workers/controller/) password.\
   This is needed to get stats from Rspamd.

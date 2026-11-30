@@ -99,9 +99,10 @@ final class SessionManager
 	}
 
 	public static function newSession(): void {
-		$idle = Helper::env_string('IDLE_TIMEOUT');
-		if ($idle !== null && $idle !== '' && $idle !== '0') {
-			self::setSessionTimeout((int) $idle);
+		// only a positive IDLE_TIMEOUT is a timeout: unset, empty and 0 are none
+		$idle = (int) (Helper::env_string('IDLE_TIMEOUT') ?? '');
+		if ($idle > 0) {
+			self::setSessionTimeout($idle);
 		}
 
 		if (Helper::env_bool('REDIS_ENABLE')) {
@@ -118,7 +119,8 @@ final class SessionManager
 				$redisConnection = $redisCache->getConnection();
 				// Use RedisSessionHandler
 				$handler = new RedisSessionHandler($redisConnection, [
-					'ttl' => self::$session_timeout ?? 0,
+					// null (no idle timeout): PHP's session.gc_maxlifetime, as Redis refuses a TTL of 0
+					'ttl' => self::$session_timeout,
 					'prefix' => 'rqwatch_sess:',
 				]);
 

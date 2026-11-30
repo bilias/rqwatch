@@ -18,7 +18,8 @@
  here; a real one is started only in a process of its own: an HttpOnly,
  SameSite=Lax, strict session cookie named RQWATCHSESSID that ends with the
  browser, the session in Redis under rqwatch_sess: for IDLE_TIMEOUT
- seconds, or in PHP's own storage without Redis.
+ seconds (PHP's session.gc_maxlifetime without one), or in PHP's own
+ storage without Redis.
 */
 
 namespace Tests\Unit\Core;
@@ -146,7 +147,7 @@ final class SessionManagerTest extends UnitTestCase
 
 	/** @return array<string, array{?string, ?int}> */
 	public static function idleTimeouts(): array {
-		return ['unset' => [null, null], 'empty' => ['', null], 'zero' => ['0', null], 'set' => ['300', 300]];
+		return ['unset' => [null, null], 'empty' => ['', null], 'zero' => ['0', null], 'zeros' => ['00', null], 'set' => ['300', 300]];
 	}
 
 	// Redis sessions without a RedisCache: logged, no session
@@ -187,7 +188,8 @@ final class SessionManagerTest extends UnitTestCase
 
 	/** @return array<string, array{?string, int}> IDLE_TIMEOUT, the session's TTL in Redis */
 	public static function redisTtls(): array {
-		return ['set' => ['600', 600], 'unset' => [null, 0]];
+		// no idle timeout: session.gc_maxlifetime, set to 1800 by the test
+		return ['set' => ['600', 600], 'unset' => [null, 1800], 'empty' => ['', 1800], 'zero' => ['0', 1800], 'zeros' => ['00', 1800]];
 	}
 
 	// the session written to Redis under its prefix, for the idle timeout
@@ -198,13 +200,15 @@ final class SessionManagerTest extends UnitTestCase
 		$this->setEnv('WEB_SCHEME', 'https');
 		$this->setEnv('REDIS_ENABLE', 'true');
 		$this->setEnv('IDLE_TIMEOUT', $idle);
+		ini_set('session.gc_maxlifetime', '1800');
 		/** @var list<array{string, int, string}> $written */
 		$written = [];
 		$client = $this->createStub(Redis::class);
 		$client->method('get')->willReturn(false);
 		$client->method('setEx')->willReturnCallback(function (string $key, int $expire, string $value) use (&$written): bool {
 			$written[] = [$key, $expire, $value];
-			return true;
+			// as Redis: SETEX refuses an expire of 0
+			return $expire > 0;
 		});
 		$cache = new RedisCache($this->log);
 		(new ReflectionProperty(RedisCache::class, 'client'))->setValue($cache, $client);

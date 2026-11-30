@@ -2,6 +2,9 @@
 
 ## Master Dev Branch
 
+### 2026-11-30
+- Fix: with sessions in Redis and no `IDLE_TIMEOUT`, no session was stored and nobody could log in
+
 ### 2026-11-29
 - Security: pages are sent with `Cache-Control: no-store`
 - Security: an idle timeout removes the whole login from the session
