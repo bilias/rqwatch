@@ -256,3 +256,7 @@ it's a completely different project - a rewrite without any code from there.
 ## [License: Mozilla Public License Version 2.0](LICENSE)
 
 ## [Security](SECURITY.md)
+
+Every push is checked with static and taint analysis, security rules, a dependency audit
+and unit, integration and end-to-end tests.
+[SECURITY.md](SECURITY.md) has the list, and how to report a vulnerability.
