@@ -6,6 +6,8 @@ Rqwatch 2.x+ contains updates to the database schema.
 # Upgrade
 
 ## From 2.x
+- When upgrading across several releases, first follow the **From 2.x** steps of each release in between,
+  oldest first.
 - **Before deploying**, check `.env` and Rspamd's `metadata_exporter.conf` for published
   secrets. Rqwatch now refuses to start while a key it reads holds a `CHANGE_ME_` placeholder
   or one of the example values shipped before v1.8.4, and names the key:
@@ -47,8 +49,8 @@ Rqwatch 2.x+ contains updates to the database schema.
   [INSTALL](https://github.com/bilias/rqwatch/blob/master/docs/INSTALL.md). It covers a PHP error before Rqwatch runs.
 ## From 1.8.x
 Follow [**From 1.8.x** in the 2.1.2 release notes](https://github.com/bilias/rqwatch/blob/master/docs/releases/RELEASE_NOTES-v2.1.2.md#from-18x).
-The same `db:migrate` run also applies this release's migration.
-Then follow the steps of **From 2.x** above after `db:migrate`.
+The same `db:migrate` run applies every 2.x migration up to this release.
+Then follow the **From 2.x** steps of each later release's notes, oldest first, ending with the ones above.
 
 # Security
 - Secrets that were published in `.env-example` or `contrib/` (the `CHANGE_ME_` placeholders,

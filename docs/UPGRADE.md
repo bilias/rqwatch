@@ -36,4 +36,4 @@ composer check-platform-reqs --no-dev
 composer dump-autoload -o
 ```
 
-Your should also read Release Instructions carefully for important changes.
+You should also read the release notes carefully for important changes.
