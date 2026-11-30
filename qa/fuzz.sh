@@ -11,6 +11,7 @@
 # seeds (qa/fuzz/seeds/TARGET/) and reports an Error, a PHP notice or
 # warning, or a run over 3 seconds, as a crash.
 #
+#   qa/fuzz.sh [all [MINUTES]]            fuzz every target, FUZZ_JOBS at a time
 #   qa/fuzz.sh TARGET [MINUTES]           fuzz, default 10 minutes
 #   qa/fuzz.sh TARGET run-single FILE     run one input, print its trace
 #   qa/fuzz.sh TARGET minimize-crash FILE shrink a crashing input
@@ -19,6 +20,12 @@
 # (corpus/, kept between runs), crash-HASH.txt and minimized-HASH.txt (one
 # per step: the newest is the smallest). One bug can leave many crash files.
 # A crash becomes a unit test case with its fix; the corpus is not committed.
+#
+# Every target: the files of qa/fuzz/ with seeds, each fuzzed by a run of
+# this script of its own (one PHP process, one core), FUZZ_JOBS of them at a
+# time (default 5). What a run prints goes to fuzz-work/TARGET/run.log and
+# is printed whole when the run ends; the last lines say how each target
+# ended. Ctrl-C stops every run. Needs bash 5.1 (wait -p), setsid and pkill.
 #
 # The tool is installed on first use into .php-fuzzer/ (ignored) from git,
 # at FUZZER_COMMIT: v0.0.11 plus upstream's PHP 8.5 change (42a80bf, a cast
@@ -34,17 +41,29 @@ set -euo pipefail
 FUZZER_DIR=.php-fuzzer
 FUZZER_REPO=https://github.com/nikic/PHP-Fuzzer.git
 FUZZER_COMMIT=23e440d79d353d5f42c9e41a50f7b4f930b85c00
+FUZZ_JOBS="${FUZZ_JOBS:-5}"
 
 usage() {
 	sed -n 's/^#   //p' "$0" >&2
 	exit 2
 }
 
-[[ $# -ge 1 ]] || usage
-name=$(basename "$1" .php)
-target=$(realpath "qa/fuzz/${name}.php")
-[[ -f "${target}" ]] || { echo "no target qa/fuzz/${name}.php" >&2; exit 2; }
-shift
+all=0
+if [[ $# -eq 0 ]] || [[ "$1" == all ]]; then
+	all=1
+	[[ $# -le 2 ]] || usage
+	minutes=${2:-10}
+	[[ "${minutes}" =~ ^[1-9][0-9]*$ ]] || usage
+	if ! [[ "${FUZZ_JOBS}" =~ ^[1-9][0-9]*$ ]]; then
+		echo "FUZZ_JOBS must be a positive number" >&2
+		exit 2
+	fi
+else
+	name=$(basename "$1" .php)
+	target=$(realpath "qa/fuzz/${name}.php")
+	[[ -f "${target}" ]] || { echo "no target qa/fuzz/${name}.php" >&2; exit 2; }
+	shift
+fi
 
 if [[ ! -f "${FUZZER_DIR}/bin/php-fuzzer" ]]; then
 	git clone --quiet "${FUZZER_REPO}" "${FUZZER_DIR}"
@@ -57,6 +76,85 @@ if [[ "${head}" != "${FUZZER_COMMIT}" ]]; then
 	exit 1
 fi
 fuzzer=$(realpath "${FUZZER_DIR}/bin/php-fuzzer")
+
+# pid => target of the runs under way, and target => exit status of the ended
+declare -A RUNNING=() ENDED=()
+
+# waits for one run to end and prints what it printed
+reap() {
+	local pid='' status=0 name
+	wait -n -p pid || status=$?
+	[[ -n "${pid}" ]] || return 0
+	name=${RUNNING[${pid}]}
+	unset "RUNNING[${pid}]"
+	ENDED[${name}]=${status}
+	cat "fuzz-work/${name}/run.log"
+}
+
+# each run leads a session of its own (setsid), which is what is stopped:
+# timeout puts PHP in a process group of its own
+stop_all() {
+	local pid
+	trap '' INT TERM
+	for pid in "${!RUNNING[@]}"; do
+		pkill -TERM -s "${pid}" || true
+	done
+	echo "=== interrupted: ${#RUNNING[@]} run(s) stopped" >&2
+	exit 130
+}
+
+fuzz_all() {
+	local minutes=$1 dir name failed=0
+	local -a names=()
+	if [[ ${BASH_VERSINFO[0]} -lt 5 ]] || { [[ ${BASH_VERSINFO[0]} -eq 5 ]] && [[ ${BASH_VERSINFO[1]} -lt 1 ]]; }; then
+		echo "fuzzing every target needs bash 5.1, this is ${BASH_VERSION}" >&2
+		exit 1
+	fi
+	shopt -s nullglob
+	for dir in qa/fuzz/seeds/*/; do
+		name=$(basename "${dir}")
+		if [[ -f "qa/fuzz/${name}.php" ]]; then
+			names+=("${name}")
+		fi
+	done
+	if [[ ${#names[@]} -eq 0 ]]; then
+		echo "no target with seeds in qa/fuzz/" >&2
+		exit 2
+	fi
+	echo "=== fuzzing ${#names[@]} targets for ${minutes} minute(s) each, ${FUZZ_JOBS} at a time"
+	trap stop_all INT TERM
+	for name in "${names[@]}"; do
+		while [[ ${#RUNNING[@]} -ge ${FUZZ_JOBS} ]]; do
+			reap
+		done
+		mkdir -p "fuzz-work/${name}"
+		setsid "$0" "${name}" "${minutes}" > "fuzz-work/${name}/run.log" 2>&1 &
+		RUNNING[$!]=${name}
+	done
+	while [[ ${#RUNNING[@]} -gt 0 ]]; do
+		reap
+	done
+	trap - INT TERM
+	echo "=== ${#names[@]} targets, ${minutes} minute(s) each:"
+	for name in "${names[@]}"; do
+		if [[ ${ENDED[${name}]} -eq 0 ]]; then
+			echo "    ok      ${name}"
+		else
+			failed=$((failed + 1))
+			echo "    FAILED  ${name} (exit ${ENDED[${name}]}): fuzz-work/${name}/run.log, fuzz.log"
+		fi
+	done
+	if [[ ${failed} -gt 0 ]]; then
+		echo "=== ${failed} of ${#names[@]} targets failed" >&2
+		exit 1
+	fi
+	echo "=== no crash in ${#names[@]} targets"
+}
+
+if [[ ${all} -eq 1 ]]; then
+	fuzz_all "${minutes}"
+	exit 0
+fi
 
 work="fuzz-work/${name}"
 mkdir -p "${work}/corpus"
