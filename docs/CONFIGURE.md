@@ -153,7 +153,9 @@ Rqwarch comes predefined with some *Basic Maps* with common one type field:
 cat contrib/rspamd/local.d/multimap.conf >> /etc/rspamd/local.d/multimap.conf
 ```
 `multimap.conf` defines type of map, score and enable map file download
-via http from Rqwatch API running locally on same host as Rspamd.
+via http from Rqwatch API running locally on same host as Rspamd.\
+Each map is checked every 5 minutes (`watch_interval = 300`), as with the Combined Maps scripts above,
+which also say what the web server has to send for that.
 
 Whitelist maps define a score of `-1000`, while Blacklist maps define a score of `1000`.\
 The SMTP and MIME From maps also set an `action` (`accept` for whitelists,
@@ -201,7 +203,7 @@ multimap.conf:
 RQWATCH_BAD_WORDS {
   type = "content";
   filter = "text";
-  map = "http://127.0.0.1/maps/bad_words.txt"
+  map = { url = "http://127.0.0.1/maps/bad_words.txt"; watch_interval = 300; }
   regexp = true;
   score = 1;
   dynamic_symbols = true;
