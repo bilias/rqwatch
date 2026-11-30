@@ -31,6 +31,8 @@ Rqwatch 2.x+ contains updates to the database schema.
   `https://rqwatch:443` are the same. If users browse Rqwatch on another port, list that
   origin too, including `WEB_HOST`'s own (e.g. `https://rqwatch.example.com:8443`).
 - Follow the [Rqwatch Upgrade Guide](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE.md) to get the latest code
+- In distributed mode update every server. An older web server shows a partly failed release, made through
+  an updated server's API, as a failed release. See **Behaviour changes**.
 - **Recommended**: run the cron jobs as the `rqwatch` user instead of root. Change the user in
   `/etc/cron.d/rqwatch` (as in `contrib/cron`) and give the files root may have created back to
   `rqwatch`, once:
@@ -136,6 +138,8 @@ Then follow the **From 2.x** steps of each later release's notes, oldest first, 
   filter. Set `$show_user_rspamd_symbols = 'all';` in `config.local.php` for the old behaviour, `'none'` to hide
   the symbols from users altogether
   (see [$show_user_rspamd_symbols](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md)).
+- The mail page shows the `Fuzzy` row to admins, as the detail page does: whether the mail is learned, its hits,
+  and the learn, unlearn and add weight actions.
 
 # Bug fixes
 - OpenID Connect logout did not sign out at the provider (broken in v2.2.0)
