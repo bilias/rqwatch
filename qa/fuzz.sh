@@ -11,7 +11,7 @@
 # seeds (qa/fuzz/seeds/TARGET/) and reports an Error, a PHP notice or
 # warning, or a run over 3 seconds, as a crash.
 #
-#   qa/fuzz.sh [all [MINUTES]]            fuzz every target, FUZZ_JOBS at a time
+#   qa/fuzz.sh [all] [MINUTES]            fuzz every target, FUZZ_JOBS at a time
 #   qa/fuzz.sh TARGET [MINUTES]           fuzz, default 10 minutes
 #   qa/fuzz.sh TARGET run-single FILE     run one input, print its trace
 #   qa/fuzz.sh TARGET minimize-crash FILE shrink a crashing input
@@ -26,6 +26,11 @@
 # time (default 5). What a run prints goes to fuzz-work/TARGET/run.log and
 # is printed whole when the run ends; the last lines say how each target
 # ended. Ctrl-C stops every run. Needs bash 5.1 (wait -p), setsid and pkill.
+# composer fuzz passes its arguments on: composer fuzz, composer fuzz 20.
+#
+# A run prints how far it got: the fuzzer's last log line, in words. The
+# fuzzer logs only an input that reaches new code (NEW) or a shorter one for
+# the same code (REDUCE): a run that found neither logged nothing.
 #
 # The tool is installed on first use into .php-fuzzer/ (ignored) from git,
 # at FUZZER_COMMIT: v0.0.11 plus upstream's PHP 8.5 change (42a80bf, a cast
@@ -49,10 +54,14 @@ usage() {
 }
 
 all=0
-if [[ $# -eq 0 ]] || [[ "$1" == all ]]; then
+# no TARGET, or only a number of minutes, is every target too
+if [[ $# -eq 0 ]] || [[ "$1" == all ]] || [[ "$1" =~ ^[0-9]+$ ]]; then
 	all=1
-	[[ $# -le 2 ]] || usage
-	minutes=${2:-10}
+	if [[ "${1:-}" == all ]]; then
+		shift
+	fi
+	[[ $# -le 1 ]] || usage
+	minutes=${1:-10}
 	[[ "${minutes}" =~ ^[1-9][0-9]*$ ]] || usage
 	if ! [[ "${FUZZ_JOBS}" =~ ^[1-9][0-9]*$ ]]; then
 		echo "FUZZ_JOBS must be a positive number" >&2
@@ -76,6 +85,15 @@ if [[ "${head}" != "${FUZZER_COMMIT}" ]]; then
 	exit 1
 fi
 fuzzer=$(realpath "${FUZZER_DIR}/bin/php-fuzzer")
+
+# progress TARGET: its fuzz.log's last NEW/REDUCE line, as
+# "N runs in Ns (N/s), N features, corpus N"
+progress() {
+	local line
+	line=$(sed -n 's|^[A-Z]* *run: \([0-9]*\) ( *\([0-9]*/s\)), ft: \([0-9]*\) (.*), corp: \([0-9]*\) (.*), len: .*, t: \([0-9]*s\), mem: .*$|\1 runs in \5 (\2), \3 features, corpus \4|p' \
+		"fuzz-work/$1/fuzz.log" 2>/dev/null | tail -n 1)
+	echo "${line:-nothing new found (no NEW or REDUCE line in fuzz.log)}"
+}
 
 # pid => target of the runs under way, and target => exit status of the ended
 declare -A RUNNING=() ENDED=()
@@ -104,7 +122,7 @@ stop_all() {
 }
 
 fuzz_all() {
-	local minutes=$1 dir name failed=0
+	local minutes=$1 dir name got failed=0
 	local -a names=()
 	if [[ ${BASH_VERSINFO[0]} -lt 5 ]] || { [[ ${BASH_VERSINFO[0]} -eq 5 ]] && [[ ${BASH_VERSINFO[1]} -lt 1 ]]; }; then
 		echo "fuzzing every target needs bash 5.1, this is ${BASH_VERSION}" >&2
@@ -138,10 +156,11 @@ fuzz_all() {
 	echo "=== ${#names[@]} targets, ${minutes} minute(s) each:"
 	for name in "${names[@]}"; do
 		if [[ ${ENDED[${name}]} -eq 0 ]]; then
-			echo "    ok      ${name}"
+			got=$(progress "${name}")
+			printf '    ok      %-20s %s\n' "${name}" "${got}"
 		else
 			failed=$((failed + 1))
-			echo "    FAILED  ${name} (exit ${ENDED[${name}]}): fuzz-work/${name}/run.log, fuzz.log"
+			printf '    FAILED  %-20s exit %s: fuzz-work/%s/run.log, fuzz.log\n' "${name}" "${ENDED[${name}]}" "${name}"
 		fi
 	done
 	if [[ ${failed} -gt 0 ]]; then
@@ -188,7 +207,8 @@ status=0
 	> "${work}/fuzz.log" 2>&1 || status=$?
 # timeout's 124 is the run's normal end
 [[ ${status} -eq 124 ]] && status=0
-tail -n 3 "${work}/fuzz.log"
+got=$(progress "${name}")
+echo "=== ${name}: ${got}"
 shopt -s nullglob
 crashes=("${work}"/crash-*.txt)
 if [[ ${#crashes[@]} -gt 0 ]]; then
