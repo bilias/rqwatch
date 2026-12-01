@@ -15,11 +15,17 @@ https://github.com/vlucas/phpdotenv
 - monolog/monolog: MIT License\
 https://github.com/Seldaek/monolog
 
+- psr/log: MIT license\
+https://github.com/php-fig/log
+
 - illuminate/database: MIT license\
 https://github.com/illuminate/database
 
 - illuminate/pagination: MIT license\
 https://github.com/illuminate/pagination
+
+- illuminate/collections: MIT license\
+https://github.com/illuminate/collections
 
 - twig/twig: BSD-3-Clause license\
 https://github.com/twigphp/Twig
@@ -36,6 +42,9 @@ https://github.com/symfony/http-kernel
 - symfony/form: MIT license\
 https://github.com/symfony/form
 
+- symfony/options-resolver: MIT license\
+https://github.com/symfony/options-resolver
+
 - symfony/security-csrf: MIT license\
 https://github.com/symfony/security-csrf
 
@@ -51,17 +60,17 @@ https://github.com/symfony/translation
 - symfony/config: MIT license\
 https://github.com/symfony/config
 
-- symfony/password-hasher: MIT license\
-https://github.com/symfony/password-hasher
-
-- symfony/expression-language: MIT license\
-https://github.com/symfony/expression-language
-
 - symfony/mailer: MIT license\
 https://github.com/symfony/mailer
 
+- symfony/mime: MIT license\
+https://github.com/symfony/mime
+
 - symfony/http-client: MIT license\
 https://github.com/symfony/http-client
+
+- symfony/http-client-contracts: MIT license\
+https://github.com/symfony/http-client-contracts
 
 - symfony/console: MIT license\
 https://github.com/symfony/console
