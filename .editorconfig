@@ -18,4 +18,13 @@ tab_width = 4
 [*.{yml,yaml,md,json}]
 indent_style = space
 
-# indentation still mixed: twig, css, sql, lua, conf (not checked yet)
+# one space per level: the browser downloads the stylesheet
+[*.css]
+indent_style = space
+indent_size = 1
+
+[*.sql]
+indent_style = space
+indent_size = 2
+
+# indentation still mixed: twig, lua, conf (not checked yet)

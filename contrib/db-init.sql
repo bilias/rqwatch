@@ -8,28 +8,28 @@ DROP TABLE IF EXISTS `mail_aliases`;
 DROP TABLE IF EXISTS `users`;
 
 CREATE TABLE users (
- `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
- `username` VARCHAR(100) NOT NULL UNIQUE,
- `email` VARCHAR(255),
- `firstname` VARCHAR(100) DEFAULT NULL,
- `lastname` VARCHAR(100) DEFAULT NULL,
- `disable_notifications` TINYINT(1) DEFAULT NULL,
- `is_admin` TINYINT(1) NOT NULL DEFAULT '0',
- `last_login` datetime DEFAULT NULL,
- `auth_provider` tinyint(3) unsigned NOT NULL DEFAULT 0,
- `password` VARCHAR(255) NOT NULL,
- `session_version` int(10) unsigned NOT NULL DEFAULT 0,
- `created_at` datetime NOT NULL DEFAULT current_timestamp(),
- `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `username` VARCHAR(100) NOT NULL UNIQUE,
+  `email` VARCHAR(255),
+  `firstname` VARCHAR(100) DEFAULT NULL,
+  `lastname` VARCHAR(100) DEFAULT NULL,
+  `disable_notifications` TINYINT(1) DEFAULT NULL,
+  `is_admin` TINYINT(1) NOT NULL DEFAULT '0',
+  `last_login` datetime DEFAULT NULL,
+  `auth_provider` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `password` VARCHAR(255) NOT NULL,
+  `session_version` int(10) unsigned NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   KEY `username_index` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE mail_aliases (
- `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
- `user_id` INT UNSIGNED NOT NULL,
- `alias` VARCHAR(255) NOT NULL,
- `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
- `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNSIGNED NOT NULL,
+  `alias` VARCHAR(255) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY `user_id_index` (`user_id`),
   UNIQUE KEY `user_id_alias_idx` (`user_id`, `alias`),
   CONSTRAINT `fk_aliases_user_id`
@@ -150,33 +150,33 @@ DROP TABLE IF EXISTS `mail_log_viruses`;
 DROP TABLE IF EXISTS `mail_logs`;
 
 CREATE TABLE `mail_logs` (
- `id` INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
- `qid` VARCHAR(30) DEFAULT NULL,
- `server` VARCHAR(10) DEFAULT NULL,
- `subject` VARCHAR(1024) DEFAULT NULL,
- `score` FLOAT(8,2) DEFAULT NULL,
- `action` CHAR(20) DEFAULT NULL,
- `has_virus` TINYINT(1) DEFAULT '0',
- `ip` VARCHAR(50) DEFAULT NULL,
- `mail_from` VARCHAR(255) DEFAULT NULL,
- `mime_from` VARCHAR(255) DEFAULT NULL,
- `rcpt_to` VARCHAR(1024) DEFAULT NULL,
- `mime_to` VARCHAR(1024) DEFAULT NULL,
- `size` bigint(20) DEFAULT NULL,
- `mail_stored` TINYINT(1) NOT NULL DEFAULT '0',
- `ever_stored` TINYINT(1) GENERATED ALWAYS AS (`mail_stored` = 1 or `mail_location` is not null and `mail_location` <> '0') VIRTUAL,
- `mail_location` VARCHAR(255) DEFAULT NULL,
- `notified` TINYINT(1) DEFAULT '0',
- `notify_date` DATETIME(0) DEFAULT NULL,
- `admin_notified` TINYINT(1) DEFAULT NULL,
- `admin_notify_date` DATETIME DEFAULT NULL,
- `released` TINYINT(1) DEFAULT '0',
- `release_date` DATETIME(0) DEFAULT NULL,
- `notification_pending` TINYINT(1) GENERATED ALWAYS AS (`mail_stored` = 1 and `notified` = 0 and `action` in ('discard','reject')) STORED,
- `message_id` VARCHAR(1024) DEFAULT NULL,
- `created_at` datetime NOT NULL DEFAULT current_timestamp(),
- `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
- `created_day` date GENERATED ALWAYS AS (cast(`created_at` as date)) STORED,
+  `id` INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `qid` VARCHAR(30) DEFAULT NULL,
+  `server` VARCHAR(10) DEFAULT NULL,
+  `subject` VARCHAR(1024) DEFAULT NULL,
+  `score` FLOAT(8,2) DEFAULT NULL,
+  `action` CHAR(20) DEFAULT NULL,
+  `has_virus` TINYINT(1) DEFAULT '0',
+  `ip` VARCHAR(50) DEFAULT NULL,
+  `mail_from` VARCHAR(255) DEFAULT NULL,
+  `mime_from` VARCHAR(255) DEFAULT NULL,
+  `rcpt_to` VARCHAR(1024) DEFAULT NULL,
+  `mime_to` VARCHAR(1024) DEFAULT NULL,
+  `size` bigint(20) DEFAULT NULL,
+  `mail_stored` TINYINT(1) NOT NULL DEFAULT '0',
+  `ever_stored` TINYINT(1) GENERATED ALWAYS AS (`mail_stored` = 1 or `mail_location` is not null and `mail_location` <> '0') VIRTUAL,
+  `mail_location` VARCHAR(255) DEFAULT NULL,
+  `notified` TINYINT(1) DEFAULT '0',
+  `notify_date` DATETIME(0) DEFAULT NULL,
+  `admin_notified` TINYINT(1) DEFAULT NULL,
+  `admin_notify_date` DATETIME DEFAULT NULL,
+  `released` TINYINT(1) DEFAULT '0',
+  `release_date` DATETIME(0) DEFAULT NULL,
+  `notification_pending` TINYINT(1) GENERATED ALWAYS AS (`mail_stored` = 1 and `notified` = 0 and `action` in ('discard','reject')) STORED,
+  `message_id` VARCHAR(1024) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_day` date GENERATED ALWAYS AS (cast(`created_at` as date)) STORED,
   PRIMARY KEY (`id`),
   KEY `created_day_index` (`created_day`),
   KEY `qid_index` (`qid`),
@@ -230,8 +230,8 @@ CREATE TABLE `mail_log_data` (
   PRIMARY KEY (`mail_log_id`),
   CONSTRAINT `fk_mail_logs_data_mail_logs`
     FOREIGN KEY (`mail_log_id`)
-	 REFERENCES `mail_logs` (`id`)
-	 ON DELETE CASCADE
+    REFERENCES `mail_logs` (`id`)
+    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `mail_log_fuzzy` (

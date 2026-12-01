@@ -126,10 +126,10 @@ After that run the migrations cli to verify that all migrations are applied:
 
 If you prefer to apply the changes by hand rather than through the CLI, the
 statements are in:\
-`contrib/updates/09-db-update-2026-09-08`\
-`contrib/updates/10-db-update-2026-09-11`\
-`contrib/updates/11-db-update-2026-09-11`\
-`contrib/updates/12-db-update-2026-09-12`
+`contrib/updates/09-db-update-2026-09-08.sql`\
+`contrib/updates/10-db-update-2026-09-11.sql`\
+`contrib/updates/11-db-update-2026-09-11.sql`\
+`contrib/updates/12-db-update-2026-09-12.sql`
 
 ```sql
 ALTER TABLE `mail_logs`

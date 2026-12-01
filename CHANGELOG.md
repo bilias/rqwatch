@@ -671,7 +671,7 @@ Fixed https://github.com/bilias/rqwatch/issues/4
 Fixed https://github.com/bilias/rqwatch/issues/3
 
 ### 2026-01-23
-- Add db indexes (contrib/updates/01-db-update-2026-01-23)
+- Add db indexes (contrib/updates/01-db-update-2026-01-23.sql)
 
 ### 2026-01-22
 - Increase rspamd stat timeout
