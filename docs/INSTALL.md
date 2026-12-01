@@ -317,7 +317,7 @@ chmod 750 /quarantine
 ```
 
 It is also recommended to use a tmp folder there to avoid copying files between different filesystems.\
-See `upload_tmp_dir` in [PHP-FPM](/docs/INSTALL.md#user-content-php-fpm)
+See `upload_tmp_dir` in [PHP-FPM](/docs/INSTALL.md#php-fpm)
 ```
 mkdir /quarantine/tmp
 
