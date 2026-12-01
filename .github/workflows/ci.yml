@@ -139,12 +139,12 @@ jobs:
       # step fails only when the analysis itself does
       - name: Psalm taint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: composer psalm-taint -- --php-version="$PHP_TARGET" --report=psalm-taint.sarif --report-show-info=false > /dev/null
+        run: QA_TARGET="$PHP_TARGET" composer psalm-taint -- --report=psalm-taint.sarif --report-show-info=false > /dev/null
 
       # the taint setup still finds planted flows and honours its escapes
       - name: Taint self-test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: composer taint-selftest -- --php-version="$PHP_TARGET"
+        run: QA_TARGET="$PHP_TARGET" composer taint-selftest
 
       # push only: results uploaded for a pull request become annotations on
       # it, which anyone who can read the repository sees. One category per

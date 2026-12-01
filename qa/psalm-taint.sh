@@ -20,8 +20,11 @@
 # Psalm prints no notice about the unused-handler check, which is off here
 # (composer psalm keeps it). Paths in qa/psalm.xml are relative to the
 # project root (resolveFromConfigFile="false"), so the copy works from a temp
-# directory. qa/taint-selftest.sh has its own config.
+# directory. qa/taint-selftest.sh has its own config. The target PHP version
+# comes from qa/psalm-target.sh (QA_TARGET=X.Y, or phpVersion in qa/psalm.xml).
 set -eu
+
+. qa/psalm-target.sh
 
 if [ -n "${CI:-}" ]; then
 	sh qa/taint-stubs.sh --check
@@ -46,9 +49,10 @@ fi
 version=$(php -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("vimeo/psalm");')
 php_version=$(php -r 'echo PHP_VERSION;')
 dirs=$(sed -n 's/^\t\t<directory name="\([^"]*\)" \/>$/\1/p' "${config}" | paste -s -d ' ' -)
-echo "=== Psalm taint analysis, Psalm ${version}, PHP ${php_version}: ${dirs}"
+echo "=== Psalm taint analysis, Psalm ${version}, PHP ${php_version}, target ${target}: ${dirs}"
 status=0
-vendor/bin/psalm -c "${config}" --taint-analysis --no-cache --ignore-baseline --no-progress "$@" || status=$?
+vendor/bin/psalm -c "${config}" --taint-analysis --no-cache --ignore-baseline --no-progress \
+	--php-version="${target}" "$@" || status=$?
 if [ "${status}" -ne 0 ]; then
 	echo "=== Psalm taint analysis: failed (exit ${status})" >&2
 elif [ -n "${GITHUB_ACTIONS:-}" ]; then
