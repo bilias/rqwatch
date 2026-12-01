@@ -238,13 +238,20 @@ abstract class ControllerTestCase extends UnitTestCase
 		$this->cache->values['rqwatch_rspamd_stat'] = (string) json_encode(['mx1' => ['version' => '3.9', 'scanned' => 4242]]);
 	}
 
+	// $expected's lines in $html, each next line after any indentation: the
+	// templates' tabs are layout, not the page's text
+	protected function assertContainsLines(string $expected, string $html): void {
+		$lines = array_map(static fn (string $line): string => preg_quote($line, '/'), explode("\n", $expected));
+		$this->assertMatchesRegularExpression('/' . implode('\n\s*', $lines) . '/', $html);
+	}
+
 	// $active: the menu entry of the page, by its text (null: none)
 	protected function assertFramed(string $html, ?string $active): void {
 		$this->assertStringContainsString('name="qid_form[qid]"', $html);
 		$this->assertStringContainsString('<div class="flash-info">', $html);
 		$this->assertStringContainsString('Framed page', $html);
 		$this->assertStringContainsString('<th>mx1</th>', $html);
-		$this->assertMatchesRegularExpression("/<div class='runtime'>\nExecution time: /", $html);
+		$this->assertMatchesRegularExpression("/<div class='runtime'>\n\\s*Execution time: /", $html);
 		if ($active === null) {
 			$this->assertStringNotContainsString('<li class="active">', $html);
 		} else {

@@ -1,14 +1,14 @@
 {% if qidform %}
-<div class="qidform">
-    {{ form_start(qidform) }}
-    <p class="qid-row">
-        {{ form_label(qidform.qid) }}
-        {{ form_widget(qidform.qid) }}
-        {{ form_widget(qidform.go) }}
-    </p>
-    <div class="qid-errors">
-        {{ form_errors(qidform.qid) }}
-    </div>
-    {{ form_end(qidform) }}
-</div>
+	<div class="qidform">
+		{{ form_start(qidform) }}
+		<p class="qid-row">
+			{{ form_label(qidform.qid) }}
+			{{ form_widget(qidform.qid) }}
+			{{ form_widget(qidform.go) }}
+		</p>
+		<div class="qid-errors">
+			{{ form_errors(qidform.qid) }}
+		</div>
+		{{ form_end(qidform) }}
+	</div>
 {% endif %}

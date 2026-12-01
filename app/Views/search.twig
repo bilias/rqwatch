@@ -1,241 +1,241 @@
 {% extends 'base.html.twig' %}
 
 {% block content %}
-<div class="center-container">
+	<div class="center-container">
 
-<div class='active_filters'>
-<span class='descr'>Active Filters</span>
-<ul>
-{% for filter in filters %}
- <li class='filtername'>{{ filter.filter }} {{ filter.choice }} "{{ filter.value }}"
- <span class='filtervalue'>
- {% if is_admin %}
- <a href="{{ route('ADMIN_SEARCH_FILTER_DEL', { filter_id: loop.index0 }) }}">Remove</a>
- {% else %}
- <a href="{{ route('SEARCH_FILTER_DEL', { filter_id: loop.index0 }) }}">Remove</a>
- {% endif %}
- </span></li>
-{% else %}
-<li class='filtername'>No filters</li>
-{% endfor %}
-</ul>
-<div class="filter-actions">
-    <span class="addday">
-        {% if is_admin %}
-            <a href="{{ route('ADMIN_SEARCH_FILTER_ADD_DAY') }}">Add today filter</a>
-            <a href="{{ route('ADMIN_SEARCH_FILTER_ADD_WEEK') }}">Add last 7 days filter</a>
-            <a href="{{ route('ADMIN_SEARCH_FILTER_ADD_MONTH') }}">Add last 31 days filter</a>
-        {% else %}
-            <a href="{{ route('SEARCH_FILTER_ADD_DAY') }}">Today filter</a>
-            <a href="{{ route('SEARCH_FILTER_ADD_WEEK') }}">Last 7 days filter</a>
-            <a href="{{ route('SEARCH_FILTER_ADD_MONTH') }}">Last 31 days filter</a>
-        {% endif %}
-    </span>
+		<div class='active_filters'>
+			<span class='descr'>Active Filters</span>
+			<ul>
+				{% for filter in filters %}
+					<li class='filtername'>{{ filter.filter }} {{ filter.choice }} "{{ filter.value }}"
+						<span class='filtervalue'>
+							{% if is_admin %}
+								<a href="{{ route('ADMIN_SEARCH_FILTER_DEL', { filter_id: loop.index0 }) }}">Remove</a>
+							{% else %}
+								<a href="{{ route('SEARCH_FILTER_DEL', { filter_id: loop.index0 }) }}">Remove</a>
+							{% endif %}
+						</span></li>
+				{% else %}
+					<li class='filtername'>No filters</li>
+				{% endfor %}
+			</ul>
+			<div class="filter-actions">
+				<span class="addday">
+					{% if is_admin %}
+						<a href="{{ route('ADMIN_SEARCH_FILTER_ADD_DAY') }}">Add today filter</a>
+						<a href="{{ route('ADMIN_SEARCH_FILTER_ADD_WEEK') }}">Add last 7 days filter</a>
+						<a href="{{ route('ADMIN_SEARCH_FILTER_ADD_MONTH') }}">Add last 31 days filter</a>
+					{% else %}
+						<a href="{{ route('SEARCH_FILTER_ADD_DAY') }}">Today filter</a>
+						<a href="{{ route('SEARCH_FILTER_ADD_WEEK') }}">Last 7 days filter</a>
+						<a href="{{ route('SEARCH_FILTER_ADD_MONTH') }}">Last 31 days filter</a>
+					{% endif %}
+				</span>
 
-    <span class="delall">
-        {% if is_admin %}
-            <a href="{{ route('ADMIN_SEARCH_FILTER_DEL') }}">Remove all</a>
-        {% else %}
-            <a href="{{ route('SEARCH_FILTER_DEL') }}">Remove all</a>
-        {% endif %}
-    </span>
-</div>
-</div>
+				<span class="delall">
+					{% if is_admin %}
+						<a href="{{ route('ADMIN_SEARCH_FILTER_DEL') }}">Remove all</a>
+					{% else %}
+						<a href="{{ route('SEARCH_FILTER_DEL') }}">Remove all</a>
+					{% endif %}
+				</span>
+			</div>
+		</div>
 
-{% if searchform %}
-<div class='searchform'>
+		{% if searchform %}
+			<div class='searchform'>
 
-<span class='descr'>Add Filters</span>
+				<span class='descr'>Add Filters</span>
 
-<div class='formsearch'>
-{{ form_start(searchform) }}
-<div class='search_errors'>
-{{ form_errors(searchform) }}
-</div>
+				<div class='formsearch'>
+					{{ form_start(searchform) }}
+					<div class='search_errors'>
+						{{ form_errors(searchform) }}
+					</div>
 
-<div class="form-line">
-   {{ form_widget(searchform.filter) }}
-</div>
-<div class="form-line">
-   {{ form_widget(searchform.choice) }}
-</div>
-<div class="form-line row-flex">
-   {{ form_widget(searchform.value) }}
-   {{ form_widget(searchform.search) }}
-</div>
-{{ form_end(searchform) }}
-</div>
+					<div class="form-line">
+						{{ form_widget(searchform.filter) }}
+					</div>
+					<div class="form-line">
+						{{ form_widget(searchform.choice) }}
+					</div>
+					<div class="form-line row-flex">
+						{{ form_widget(searchform.value) }}
+						{{ form_widget(searchform.search) }}
+					</div>
+					{{ form_end(searchform) }}
+				</div>
 
-<span class="form-errors name">
-{{ form_errors(searchform.value) }}
-</span>
+				<span class="form-errors name">
+					{{ form_errors(searchform.value) }}
+				</span>
 
-</div>
-{% endif %}
+			</div>
+		{% endif %}
 
-{% if stats %}
-<div class='statistics'>
-<span class='descr'>Statistics</span>
-<ul>
- <li><span class="left">Total Records:</span> {{ stats.count|nf }}</li>
- {% if stats.count > 0 %}
- <li><span class="left">Stored
-  ({{ ((stats.stored / stats.count * 100)|round(2))|nf(1) }}%):</span>
-  {{ stats.stored|nf }}
- </li>
- <li><span class="left">Has Virus
-  ({{ ((stats.has_virus / stats.count * 100)|round(2))|nf(1) }}%):</span>
-  {{ stats.has_virus|nf }}
- </li>
- <li><span class="left">Notifications
-  ({{ ((stats.notified / stats.count * 100)|round(2))|nf(1) }}%):</span>
-  {{ stats.notified|nf }}
- </li>
- <li><span class="left">Released
-  ({{ ((stats.released / stats.count * 100)|round(2))|nf(1) }}%):</span>
-  {{ stats.released|nf }}
- </li>
- <hr>
- {# Loop through all actions dynamically #}
-{% for action, count in stats.action %}
-    <li>
-        <span class="left">{{ action|capitalize }}
-		  ({{ ((count / stats.count * 100)|round(2))|nf(1) }}%):</span>
-        {{ count|nf }}
-    </li>
-{% endfor %}
- <hr>
- <li><span class="left">Oldest Record:</span> {{ stats.first }}</li>
- <li><span class="left">Newest Record:</span> {{ stats.last }}</li>
- {% endif %}
- {% if database_cleanup %}
-  <li><span class="left">Data Retention Period:</span> {{ database_cleanup }} days</li>
- {% endif%}
-</ul>
-</div>
-{% endif %}
+		{% if stats %}
+			<div class='statistics'>
+				<span class='descr'>Statistics</span>
+				<ul>
+					<li><span class="left">Total Records:</span> {{ stats.count|nf }}</li>
+					{% if stats.count > 0 %}
+						<li><span class="left">Stored
+								({{ ((stats.stored / stats.count * 100)|round(2))|nf(1) }}%):</span>
+							{{ stats.stored|nf }}
+						</li>
+						<li><span class="left">Has Virus
+								({{ ((stats.has_virus / stats.count * 100)|round(2))|nf(1) }}%):</span>
+							{{ stats.has_virus|nf }}
+						</li>
+						<li><span class="left">Notifications
+								({{ ((stats.notified / stats.count * 100)|round(2))|nf(1) }}%):</span>
+							{{ stats.notified|nf }}
+						</li>
+						<li><span class="left">Released
+								({{ ((stats.released / stats.count * 100)|round(2))|nf(1) }}%):</span>
+							{{ stats.released|nf }}
+						</li>
+						<hr>
+						{# Loop through all actions dynamically #}
+						{% for action, count in stats.action %}
+							<li>
+								<span class="left">{{ action|capitalize }}
+									({{ ((count / stats.count * 100)|round(2))|nf(1) }}%):</span>
+								{{ count|nf }}
+							</li>
+						{% endfor %}
+						<hr>
+						<li><span class="left">Oldest Record:</span> {{ stats.first }}</li>
+						<li><span class="left">Newest Record:</span> {{ stats.last }}</li>
+					{% endif %}
+					{% if database_cleanup %}
+						<li><span class="left">Data Retention Period:</span> {{ database_cleanup }} days</li>
+					{% endif%}
+				</ul>
+			</div>
+		{% endif %}
 
-<div class='reports'>
-{% if show_reports %}
- <span class='descr'>Results and Reports</span>
-{% else %}
- <span class='descr'>Results</span>
-{% endif %}
+		<div class='reports'>
+			{% if show_reports %}
+				<span class='descr'>Results and Reports</span>
+			{% else %}
+				<span class='descr'>Results</span>
+			{% endif %}
 
-<ul>
- {% if is_admin %}
- <li><a href='{{ route('ADMIN_SEARCH_RESULTS') }}'>Search Results</a></li>
-  {% if show_reports %}
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'day' }) }}'>Mails by Day</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'count' }) }}'>Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'stored' }) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'volume' }) }}'>Volume</a>
- </li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'month' }) }}'>Mails by Month</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'ip'}) }}'>Top IPs by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'ip', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'ip', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'mail_from'}) }}'>Top Mail From by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mail_from', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mail_from', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'mime_from'}) }}'>Top MIME From by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mime_from', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mime_from', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients'}) }}'>Top Mail Recipients by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'mime_to'}) }}'>Top MIME To by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mime_to', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mime_to', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'mail_from_domain'}) }}'>Top Mail From Domains by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mail_from_domain', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mail_from_domain', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'mime_from_domain'}) }}'>Top MIME From Domains by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mime_from_domain', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mime_from_domain', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients_domain'}) }}'>Top Mail Recipient Domains by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients_domain', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients_domain', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'mime_to_domain'}) }}'>Top MIME To Domains by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mime_to_domain', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'mime_to_domain', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'action'}) }}'>Top Actions by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'action', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'action', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_REPORTS', { field: 'server'}) }}'>Top Servers by Quantity</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'server', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('ADMIN_REPORTS', { field: 'server', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('ADMIN_SYMBOLS_REPORT') }}'>Top Rspamd Symbols by Quantity</a>
- / <a href='{{ route('ADMIN_SYMBOLS_REPORT') }}?sort=score'>Score</a></li>
-{% if map_hits %}
- <li><a href='{{ route('ADMIN_SYMBOLS_REPORT') }}?local=1'>Top Local and Mapped Symbols by Quantity</a>
- / <a href='{{ route('ADMIN_SYMBOLS_REPORT') }}?local=1&amp;sort=score'>Score</a></li>
-{% endif %}
-{% if virus_report %}
- <li><a href='{{ route('ADMIN_VIRUS_REPORT') }}'>Top Viruses</a></li>
-{% endif %}
-  {% endif %}
- {% else %}
- <li><a href='{{ route('SEARCH_RESULTS') }}'>Search Results</a></li>
-  {% if show_reports %}
- <li><a href='{{ route('REPORTS', { field: 'date', mode: 'day' }) }}'>Mails by Day</a>
- / <a href='{{ route('REPORTS', { field: 'date', mode: 'count' }) }}'>Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'date', mode: 'stored' }) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'date', mode: 'volume' }) }}'>Volume</a>
- </li>
- <li><a href='{{ route('REPORTS', { field: 'date', mode: 'month' }) }}'>Mails by Month</a></li>
- <li><a href='{{ route('REPORTS', { field: 'ip'}) }}'>Top IPs by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'ip', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'ip', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'mail_from'}) }}'>Top Mail From by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'mail_from', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'mail_from', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'mime_from'}) }}'>Top MIME From by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'mime_from', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'mime_from', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'mail_recipients'}) }}'>Top Mail Recipients by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'mail_recipients', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'mail_recipients', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'mime_to'}) }}'>Top MIME To by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'mime_to', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'mime_to', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'mail_from_domain'}) }}'>Top Mail From Domains by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'mail_from_domain', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'mail_from_domain', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'mime_from_domain'}) }}'>Top MIME From Domains by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'mime_from_domain', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'mime_from_domain', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'mail_recipients_domain'}) }}'>Top Mail Recipient Domains by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'mail_recipients_domain', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'mail_recipients_domain', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'mime_to_domain'}) }}'>Top MIME To Domains by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'mime_to_domain', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'mime_to_domain', mode: 'volume'}) }}'>Volume</a></li>
- <li><a href='{{ route('REPORTS', { field: 'action'}) }}'>Top Actions by Quantity</a>
- / <a href='{{ route('REPORTS', { field: 'action', mode: 'stored'}) }}'>Stored</a>
- / <a href='{{ route('REPORTS', { field: 'action', mode: 'volume'}) }}'>Volume</a></li>
-  {% endif %}
- {% endif %}
-</ul>
+			<ul>
+				{% if is_admin %}
+					<li><a href='{{ route('ADMIN_SEARCH_RESULTS') }}'>Search Results</a></li>
+					{% if show_reports %}
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'day' }) }}'>Mails by Day</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'count' }) }}'>Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'stored' }) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'volume' }) }}'>Volume</a>
+						</li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'date', mode: 'month' }) }}'>Mails by Month</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'ip'}) }}'>Top IPs by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'ip', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'ip', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'mail_from'}) }}'>Top Mail From by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mail_from', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mail_from', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'mime_from'}) }}'>Top MIME From by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mime_from', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mime_from', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients'}) }}'>Top Mail Recipients by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'mime_to'}) }}'>Top MIME To by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mime_to', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mime_to', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'mail_from_domain'}) }}'>Top Mail From Domains by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mail_from_domain', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mail_from_domain', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'mime_from_domain'}) }}'>Top MIME From Domains by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mime_from_domain', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mime_from_domain', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients_domain'}) }}'>Top Mail Recipient Domains by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients_domain', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mail_recipients_domain', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'mime_to_domain'}) }}'>Top MIME To Domains by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mime_to_domain', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'mime_to_domain', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'action'}) }}'>Top Actions by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'action', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'action', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_REPORTS', { field: 'server'}) }}'>Top Servers by Quantity</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'server', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('ADMIN_REPORTS', { field: 'server', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('ADMIN_SYMBOLS_REPORT') }}'>Top Rspamd Symbols by Quantity</a>
+							/ <a href='{{ route('ADMIN_SYMBOLS_REPORT') }}?sort=score'>Score</a></li>
+						{% if map_hits %}
+							<li><a href='{{ route('ADMIN_SYMBOLS_REPORT') }}?local=1'>Top Local and Mapped Symbols by Quantity</a>
+								/ <a href='{{ route('ADMIN_SYMBOLS_REPORT') }}?local=1&amp;sort=score'>Score</a></li>
+						{% endif %}
+						{% if virus_report %}
+							<li><a href='{{ route('ADMIN_VIRUS_REPORT') }}'>Top Viruses</a></li>
+						{% endif %}
+					{% endif %}
+				{% else %}
+					<li><a href='{{ route('SEARCH_RESULTS') }}'>Search Results</a></li>
+					{% if show_reports %}
+						<li><a href='{{ route('REPORTS', { field: 'date', mode: 'day' }) }}'>Mails by Day</a>
+							/ <a href='{{ route('REPORTS', { field: 'date', mode: 'count' }) }}'>Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'date', mode: 'stored' }) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'date', mode: 'volume' }) }}'>Volume</a>
+						</li>
+						<li><a href='{{ route('REPORTS', { field: 'date', mode: 'month' }) }}'>Mails by Month</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'ip'}) }}'>Top IPs by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'ip', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'ip', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'mail_from'}) }}'>Top Mail From by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'mail_from', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'mail_from', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'mime_from'}) }}'>Top MIME From by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'mime_from', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'mime_from', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'mail_recipients'}) }}'>Top Mail Recipients by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'mail_recipients', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'mail_recipients', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'mime_to'}) }}'>Top MIME To by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'mime_to', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'mime_to', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'mail_from_domain'}) }}'>Top Mail From Domains by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'mail_from_domain', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'mail_from_domain', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'mime_from_domain'}) }}'>Top MIME From Domains by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'mime_from_domain', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'mime_from_domain', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'mail_recipients_domain'}) }}'>Top Mail Recipient Domains by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'mail_recipients_domain', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'mail_recipients_domain', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'mime_to_domain'}) }}'>Top MIME To Domains by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'mime_to_domain', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'mime_to_domain', mode: 'volume'}) }}'>Volume</a></li>
+						<li><a href='{{ route('REPORTS', { field: 'action'}) }}'>Top Actions by Quantity</a>
+							/ <a href='{{ route('REPORTS', { field: 'action', mode: 'stored'}) }}'>Stored</a>
+							/ <a href='{{ route('REPORTS', { field: 'action', mode: 'volume'}) }}'>Volume</a></li>
+					{% endif %}
+				{% endif %}
+			</ul>
 
-</div>
+		</div>
 
-{% if is_admin and redis_config_ttl is not null %}
-  {% if redis_config_ttl > 0 %}
-    <p class='help-text2'>
-      Config expires from Redis in {{ redis_config_ttl }}
-      [{{ redis_config_expires_at }}]
-    </p>
-  {% elseif redis_config_ttl == -1 %}
-    <p class='help-text2'>Redis config has no expiration (persistent)</p>
-  {% elseif redis_config_ttl == -2 %}
-    <p class='help-text2'>Redis config key not found</p>
-  {% endif %}
+		{% if is_admin and redis_config_ttl is not null %}
+			{% if redis_config_ttl > 0 %}
+				<p class='help-text2'>
+					Config expires from Redis in {{ redis_config_ttl }}
+					[{{ redis_config_expires_at }}]
+				</p>
+			{% elseif redis_config_ttl == -1 %}
+				<p class='help-text2'>Redis config has no expiration (persistent)</p>
+			{% elseif redis_config_ttl == -2 %}
+				<p class='help-text2'>Redis config key not found</p>
+			{% endif %}
 
-  <p class='help-text2'><a href='{{ route('CONFIG_RELOAD', { _token: csrf_token('config_reload') }) }}'>Reload Config</a></p>
-  <p class='help-text2'><a href='{{ route('DNS_FLUSH', { _token: csrf_token('dns_flush') }) }}'>Flush DNS</a>{% if dns_cache_count is not null %} ({{ dns_cache_count }} cached){% endif %}</p>
-{% endif %}
+			<p class='help-text2'><a href='{{ route('CONFIG_RELOAD', { _token: csrf_token('config_reload') }) }}'>Reload Config</a></p>
+			<p class='help-text2'><a href='{{ route('DNS_FLUSH', { _token: csrf_token('dns_flush') }) }}'>Flush DNS</a>{% if dns_cache_count is not null %} ({{ dns_cache_count }} cached){% endif %}</p>
+		{% endif %}
 
-</div>
+	</div>
 
 {% endblock %}

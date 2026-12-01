@@ -222,16 +222,16 @@ final class UserControllerTest extends ControllerTestCase
 	public function testOneSelf(): void {
 		$session = ['user_id' => 9, 'user_aliases' => ['Bob@IdP.example.org', ' ', 'b.BUILDER@example.org']] + self::ADMIN;
 		$html = $this->html($this->users(self::request('/admin/user/9', $session))->showOne(9));
-		$this->assertStringContainsString("<div class='detail'>\nb.builder@example.org, bob@idp.example.org\n</div>", $html);
+		$this->assertContainsLines("<div class='detail'>\nb.builder@example.org, bob@idp.example.org\n</div>", $html);
 	}
 
 	// an alias stored with blanks around it is shown without them
 	public function testOneAliasTrimmed(): void {
 		array_unshift($this->answers, ['from `mail_aliases`', [['alias' => ' B.Builder@example.org ']]]);
 		$html = $this->html($this->users(self::request('/admin/user/9', self::ADMIN))->showOne(9));
-		$this->assertStringContainsString("<div class='detail'>\nb.builder@example.org\n</div>", $html);
+		$this->assertContainsLines("<div class='detail'>\nb.builder@example.org\n</div>", $html);
 		$request = self::request($this->url(RouteName::PROFILE), ['user_aliases' => []] + $this->bobSession());
-		$this->assertStringContainsString("<div class='detail'>\nb.builder@example.org\n</div>", $this->html($this->users($request)->profile()));
+		$this->assertContainsLines("<div class='detail'>\nb.builder@example.org\n</div>", $this->html($this->users($request)->profile()));
 	}
 
 	public function testOneNotFound(): void {

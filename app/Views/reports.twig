@@ -1,85 +1,85 @@
 {% extends 'base.html.twig' %}
 
 {% block content %}
-<div class="center-container">
+	<div class="center-container">
 
-<div class='active_filters wide'>
-<span class='descr'>Active Filters</span>
-<ul>
-{% for filter in filters %}
- <li class='filtername'>{{ filter.filter }} {{ filter.choice }} "{{ filter.value }}"</li>
-{% else %}
-<li class='filtername'>No filters</li>
-{% endfor %}
-</ul>
-</div>
+		<div class='active_filters wide'>
+			<span class='descr'>Active Filters</span>
+			<ul>
+				{% for filter in filters %}
+					<li class='filtername'>{{ filter.filter }} {{ filter.choice }} "{{ filter.value }}"</li>
+				{% else %}
+					<li class='filtername'>No filters</li>
+				{% endfor %}
+			</ul>
+		</div>
 
-<div class='quarantine wide'>
+		<div class='quarantine wide'>
 
- <span class='descr'>Top {{ max_items }} {{ field|replace({'_': ' '})|upper }}
- {% if mode == 'stored' %}
-  by Stored
- {% elseif mode == 'volume' %}
-  by Volume
- {% elseif field == 'date' and mode == 'day' %}
-  by Date
- {% elseif field == 'date' and mode == 'month' %}
-  by Month
- {% else %}
-  by Quantity
- {% endif %}
- </span>
+			<span class='descr'>Top {{ max_items }} {{ field|replace({'_': ' '})|upper }}
+				{% if mode == 'stored' %}
+					by Stored
+				{% elseif mode == 'volume' %}
+					by Volume
+				{% elseif field == 'date' and mode == 'day' %}
+					by Date
+				{% elseif field == 'date' and mode == 'month' %}
+					by Month
+				{% else %}
+					by Quantity
+				{% endif %}
+			</span>
 
- <div class="row caption">
-   <div class="cell left">{{ field|replace({'_': ' '})|upper }}</div>
-  {% if show_host %}
-   <div class="cell left host">Hostname</div>
-  {% endif %}
-   <div class="cell right"># Total</div>
-   <div class="cell right"># {{ (field == 'date' and mode == 'month') ? 'Ever stored' : 'Stored' }}</div>
-   <div class="cell right">Total size</div>
- </div>
+			<div class="row caption">
+				<div class="cell left">{{ field|replace({'_': ' '})|upper }}</div>
+				{% if show_host %}
+					<div class="cell left host">Hostname</div>
+				{% endif %}
+				<div class="cell right"># Total</div>
+				<div class="cell right"># {{ (field == 'date' and mode == 'month') ? 'Ever stored' : 'Stored' }}</div>
+				<div class="cell right">Total size</div>
+			</div>
 
-<div class='quarantine_days'>
-{% for log in logs %}
- {% set value = attribute(log, field) %}
- {% set param = (field == 'date' and mode == 'month') ? 'month' : field %}
- <div class="row">
-  <div class='cell day'>
-  {% if field in reportFields %}
-	{% if is_admin %}
-	<a href="{{ route('ADMIN_SEARCH_RESULTS') }}?{{ param }}={{ value|url_encode }}">
-		{{ value }}
-   </a>
-	{% else %}
-	<a href="{{ route('SEARCH_RESULTS') }}?{{ param }}={{ value|url_encode }}">
-		{{ value }}
-   </a>
-	{% endif %}
-  {% else %}
-		{{ value }}
-  {% endif %}
-  </div>
- {% if show_host %}
-  {% set host = value ? gethostbyaddr(value) %}
-  <div class='cell day host'>{{ host != value ? host }}{% if log.country %} ({{ log.country }}){% endif %}</div>
- {% endif %}
-  <div class='cell right cnt'>{{ log.total|nf }}</div>
-  <div class='cell right cnt'>{{ log.total_stored }}</div>
-  <div class='cell right cnt'>{{ formatSizeUnits(log.total_size) }}</div>
- </div>
-{% endfor %}
- <div class="row caption">
-  <div class='cell day'>Total:</div>
- {% if show_host %}
-  <div class='cell day host'></div>
- {% endif %}
-  <div class='cell right cnt'>{{ sum.count|nf }}</div>
-  <div class='cell right cnt'>{{ sum.stored|nf }}</div>
-  <div class='cell right cnt'>{{ formatSizeUnits(sum.size) }}</div>
- </div>
- </div>
-</div>
-</div>
+			<div class='quarantine_days'>
+				{% for log in logs %}
+					{% set value = attribute(log, field) %}
+					{% set param = (field == 'date' and mode == 'month') ? 'month' : field %}
+					<div class="row">
+						<div class='cell day'>
+							{% if field in reportFields %}
+								{% if is_admin %}
+									<a href="{{ route('ADMIN_SEARCH_RESULTS') }}?{{ param }}={{ value|url_encode }}">
+										{{ value }}
+									</a>
+								{% else %}
+									<a href="{{ route('SEARCH_RESULTS') }}?{{ param }}={{ value|url_encode }}">
+										{{ value }}
+									</a>
+								{% endif %}
+							{% else %}
+								{{ value }}
+							{% endif %}
+						</div>
+						{% if show_host %}
+							{% set host = value ? gethostbyaddr(value) %}
+							<div class='cell day host'>{{ host != value ? host }}{% if log.country %} ({{ log.country }}){% endif %}</div>
+						{% endif %}
+						<div class='cell right cnt'>{{ log.total|nf }}</div>
+						<div class='cell right cnt'>{{ log.total_stored }}</div>
+						<div class='cell right cnt'>{{ formatSizeUnits(log.total_size) }}</div>
+					</div>
+				{% endfor %}
+				<div class="row caption">
+					<div class='cell day'>Total:</div>
+					{% if show_host %}
+						<div class='cell day host'></div>
+					{% endif %}
+					<div class='cell right cnt'>{{ sum.count|nf }}</div>
+					<div class='cell right cnt'>{{ sum.stored|nf }}</div>
+					<div class='cell right cnt'>{{ formatSizeUnits(sum.size) }}</div>
+				</div>
+			</div>
+		</div>
+	</div>
 
 {% endblock %}

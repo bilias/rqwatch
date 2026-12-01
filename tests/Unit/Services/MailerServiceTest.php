@@ -259,7 +259,7 @@ final class MailerServiceTest extends UnitTestCase
 			'action' => 'reject', 'signature' => 'The postmaster', 'detailurl' => 'https://rq.example.org/detail', 'link_one_time' => false,
 			'server' => 'mx1', 'mail_from' => 'bounce@example.net',
 		];
-		$rows = fn (string $html): array => array_map('strip_tags', array_filter(explode("\n", $html), fn (string $line): bool => str_contains($line, 'To:</th>')));
+		$rows = fn (string $html): array => array_map(static fn (string $line): string => trim(strip_tags($line)), array_filter(explode("\n", $html), fn (string $line): bool => str_contains($line, 'To:</th>')));
 		foreach (['mail/notify.html.twig' => ['To:team@example.org'], 'mail/notify_admin.html.twig' => ['RCPT To:bob@example.org', 'To:team@example.org']] as $template => $expected) {
 			$this->sent = [];
 			$this->assertTrue((new MailerService($this->log))->sendTemplatedEmail('rqwatch@example.org', ['alice@example.org'], 'Quarantined', $template, 'Quarantined', $context));

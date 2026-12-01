@@ -2,10 +2,10 @@
 
 {% block content %}
 
-{% if mapselectform or mapselectcustomform %}
- {% include 'partials/map_select.base.twig' %}
-{% endif %}
+	{% if mapselectform or mapselectcustomform %}
+		{% include 'partials/map_select.base.twig' %}
+	{% endif %}
 
-{% include 'partials/maps_all.html.twig' %}
+	{% include 'partials/maps_all.html.twig' %}
 
 {% endblock %}

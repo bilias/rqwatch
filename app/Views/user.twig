@@ -2,173 +2,173 @@
 
 {% block content %}
 
-{% if user %}
+	{% if user %}
 
- {% if is_admin %}
-  <div class="row editbutton">
-{#   <button onclick="window.location.href='{{ route('ADMIN_USEREDIT', { id: user.id })|e('js') }}'">Edit User</button> #}
-  </div>
-  <a href='{{ route('ADMIN_USEREDIT', { id: user.id }) }}'><button>Edit User</button></a>
-  <a href='{{ route('ADMIN_USERLOGINAS', { id: user.id, _token: csrf_token('user_loginas') }) }}'><button>Login As</button></a>
- {% endif %}
+		{% if is_admin %}
+			<div class="row editbutton">
+				{#   <button onclick="window.location.href='{{ route('ADMIN_USEREDIT', { id: user.id })|e('js') }}'">Edit User</button> #}
+			</div>
+			<a href='{{ route('ADMIN_USEREDIT', { id: user.id }) }}'><button>Edit User</button></a>
+			<a href='{{ route('ADMIN_USERLOGINAS', { id: user.id, _token: csrf_token('user_loginas') }) }}'><button>Login As</button></a>
+		{% endif %}
 
-<div class='form'>
+		<div class='form'>
 
-<div class="row">
-<div class='info'>Username</div>
-<div class='detail'>{{ user.username }}</div>
-</div>
+			<div class="row">
+				<div class='info'>Username</div>
+				<div class='detail'>{{ user.username }}</div>
+			</div>
 
-<div class="row">
-<div class='info'>E-mail</div>
-<div class='detail'>{{ user.email }}</div>
-</div>
+			<div class="row">
+				<div class='info'>E-mail</div>
+				<div class='detail'>{{ user.email }}</div>
+			</div>
 
-<div class="row">
-<div class='info'>E-mail Aliases</div>
-<div class='detail'>
-{% if mail_aliases %}
-{{ mail_aliases }}
-{% else %}
--
-{% endif %}
-</div>
-</div>
+			<div class="row">
+				<div class='info'>E-mail Aliases</div>
+				<div class='detail'>
+					{% if mail_aliases %}
+						{{ mail_aliases }}
+					{% else %}
+						-
+					{% endif %}
+				</div>
+			</div>
 
-{% if profileform is null %}
-<div class="row">
-<div class='info'>First Name: </div>
-<div class='detail'>{{ user.firstname }}</div>
-</div>
+			{% if profileform is null %}
+				<div class="row">
+					<div class='info'>First Name: </div>
+					<div class='detail'>{{ user.firstname }}</div>
+				</div>
 
-<div class="row">
-<div class='info'>Last Name: </div>
-<div class='detail'>{{ user.lastname }}</div>
-</div>
+				<div class="row">
+					<div class='info'>Last Name: </div>
+					<div class='detail'>{{ user.lastname }}</div>
+				</div>
 
-<div class="row">
-<div class='info'>Notifications</div>
-<div class='detail'>
-{% if user.disable_notifications is null %}Default ({{ notifications_default ? 'Yes' : 'No' }}){% elseif user.disable_notifications %}No{% else %}Yes{% endif %}
-</div>
-</div>
-{% endif %}
+				<div class="row">
+					<div class='info'>Notifications</div>
+					<div class='detail'>
+						{% if user.disable_notifications is null %}Default ({{ notifications_default ? 'Yes' : 'No' }}){% elseif user.disable_notifications %}No{% else %}Yes{% endif %}
+					</div>
+				</div>
+			{% endif %}
 
-{% if is_admin %}
-<div class="row">
-<div class='info'>Admin</div>
-<div class='detail'>
-{% if user.is_admin %}
-Yes
-{% else %}
-No
-{% endif %}
-</div>
-</div>
-{% endif %}
+			{% if is_admin %}
+				<div class="row">
+					<div class='info'>Admin</div>
+					<div class='detail'>
+						{% if user.is_admin %}
+							Yes
+						{% else %}
+							No
+						{% endif %}
+					</div>
+				</div>
+			{% endif %}
 
-{% set user_auth_provider = getAuthProvider(user.auth_provider) %}
-<div class="row">
-<div class='info'>Auth Provider</div>
-<div class='detail'>{{ user_auth_provider }}</div>
-</div>
+			{% set user_auth_provider = getAuthProvider(user.auth_provider) %}
+			<div class="row">
+				<div class='info'>Auth Provider</div>
+				<div class='detail'>{{ user_auth_provider }}</div>
+			</div>
 
-<div class="row">
-<div class='info'>Last Login</div>
-<div class='detail'>
-{% if user.last_login %}
-{{ user.last_login }}
-{% else %}
-Never
-{% endif %}
-</div>
-</div>
+			<div class="row">
+				<div class='info'>Last Login</div>
+				<div class='detail'>
+					{% if user.last_login %}
+						{{ user.last_login }}
+					{% else %}
+						Never
+					{% endif %}
+				</div>
+			</div>
 
-<div class="row">
-<div class='info'>Created</div>
-<div class='detail'>{{ user.created_at }}</div>
-</div>
+			<div class="row">
+				<div class='info'>Created</div>
+				<div class='detail'>{{ user.created_at }}</div>
+			</div>
 
-<div class="row">
-<div class='info'>Modified</div>
-<div class='detail'>{{ user.updated_at }}</div>
-</div>
+			<div class="row">
+				<div class='info'>Modified</div>
+				<div class='detail'>{{ user.updated_at }}</div>
+			</div>
 
-{% if profileform %}
+			{% if profileform %}
 
-<div class='userform'>
-{{ form_start(profileform) }}
+				<div class='userform'>
+					{{ form_start(profileform) }}
 
-<div class="row">
-<div class='info'>   {{ form_label(profileform.disable_notifications) }}</div>
-<div class='detail'>   {{ form_widget(profileform.disable_notifications) }}
-   {{ form_errors(profileform.disable_notifications) }}</div>
-</div>
+					<div class="row">
+						<div class='info'>   {{ form_label(profileform.disable_notifications) }}</div>
+						<div class='detail'>   {{ form_widget(profileform.disable_notifications) }}
+							{{ form_errors(profileform.disable_notifications) }}</div>
+					</div>
 
-<div class="row">
-<div class='info'>   {{ form_label(profileform.firstname) }}</div>
- <div class='detail'>
-    {{ form_widget(profileform.firstname, {
-        attr: user_auth_provider != 'DB' ? {'disabled': 'disabled'} : {}
-    }) }}
+					<div class="row">
+						<div class='info'>   {{ form_label(profileform.firstname) }}</div>
+						<div class='detail'>
+							{{ form_widget(profileform.firstname, {
+								attr: user_auth_provider != 'DB' ? {'disabled': 'disabled'} : {}
+								}) }}
 
-    {% if user_auth_provider != 'DB' %}
-      {% do profileform.firstname.setRendered %}
-      <input type="hidden" name="{{ profileform.firstname.vars.full_name }}" value="{{ profileform.firstname.vars.value }}">
-    {% endif %}
+							{% if user_auth_provider != 'DB' %}
+								{% do profileform.firstname.setRendered %}
+								<input type="hidden" name="{{ profileform.firstname.vars.full_name }}" value="{{ profileform.firstname.vars.value }}">
+							{% endif %}
 
-    {{ form_errors(profileform.firstname) }}</div>
-</div>
+							{{ form_errors(profileform.firstname) }}</div>
+					</div>
 
-<div class="row">
-<div class='info'>   {{ form_label(profileform.lastname) }}</div>
-<div class='detail'>
-    {# Render the visible disabled field #}
-    {{ form_widget(profileform.lastname, {
-        attr: user_auth_provider != 'DB' ? {'disabled': 'disabled'} : {}
-    }) }}
+					<div class="row">
+						<div class='info'>   {{ form_label(profileform.lastname) }}</div>
+						<div class='detail'>
+							{# Render the visible disabled field #}
+							{{ form_widget(profileform.lastname, {
+								attr: user_auth_provider != 'DB' ? {'disabled': 'disabled'} : {}
+								}) }}
 
-    {# Mark the field as rendered so form_end() or form_rest() won't render again #}
-    {% if user_auth_provider != 'DB' %}
-        {% do profileform.lastname.setRendered %}
-        {# Render hidden input manually to submit the value #}
-        <input type="hidden" name="{{ profileform.lastname.vars.full_name }}" value="{{ profileform.lastname.vars.value }}">
-    {% endif %}
+							{# Mark the field as rendered so form_end() or form_rest() won't render again #}
+							{% if user_auth_provider != 'DB' %}
+								{% do profileform.lastname.setRendered %}
+								{# Render hidden input manually to submit the value #}
+								<input type="hidden" name="{{ profileform.lastname.vars.full_name }}" value="{{ profileform.lastname.vars.value }}">
+							{% endif %}
 
-    {{ form_errors(profileform.lastname) }}</div>
-</div>
+							{{ form_errors(profileform.lastname) }}</div>
+					</div>
 
-{% if user_auth_provider == 'DB' %}
-<div class="row">
-<div class='info'>  {{ form_label(profileform.current_password) }}</div>
-<div class='detail'>   {{ form_widget(profileform.current_password) }}
-   {{ form_errors(profileform.current_password) }}</div>
-</div>
+					{% if user_auth_provider == 'DB' %}
+						<div class="row">
+							<div class='info'>  {{ form_label(profileform.current_password) }}</div>
+							<div class='detail'>   {{ form_widget(profileform.current_password) }}
+								{{ form_errors(profileform.current_password) }}</div>
+						</div>
 
-<div class="row">
-<div class='info'>  {{ form_label(profileform.password.first) }}</div>
-<div class='detail'>   {{ form_widget(profileform.password.first) }}
-   {{ form_errors(profileform.password.first) }}</div>
-</div>
+						<div class="row">
+							<div class='info'>  {{ form_label(profileform.password.first) }}</div>
+							<div class='detail'>   {{ form_widget(profileform.password.first) }}
+								{{ form_errors(profileform.password.first) }}</div>
+						</div>
 
-<div class="row">
-<div class='info'>  {{ form_label(profileform.password.second) }}</div>
-<div class='detail'> {{ form_widget(profileform.password.second) }}
-   {{ form_errors(profileform.password.second) }}</div>
-</div>
-{% else %}
-{# Mark as rendered to suppress in form_end #}
-{% do profileform.current_password.setRendered %}
-{% do profileform.password.first.setRendered %}
-{% do profileform.password.second.setRendered %}
-{% endif %}
+						<div class="row">
+							<div class='info'>  {{ form_label(profileform.password.second) }}</div>
+							<div class='detail'> {{ form_widget(profileform.password.second) }}
+								{{ form_errors(profileform.password.second) }}</div>
+						</div>
+					{% else %}
+						{# Mark as rendered to suppress in form_end #}
+						{% do profileform.current_password.setRendered %}
+						{% do profileform.password.first.setRendered %}
+						{% do profileform.password.second.setRendered %}
+					{% endif %}
 
-{{ form_end(profileform) }}
-</div>
-{% endif %}
+					{{ form_end(profileform) }}
+				</div>
+			{% endif %}
 
-</div>
+		</div>
 
-{% endif %}
+	{% endif %}
 
 {% endblock %}

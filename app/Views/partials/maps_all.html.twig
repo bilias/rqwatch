@@ -1,236 +1,236 @@
 {% import 'macros/paginator.macro.twig' as ui %}
 <section>
 
-{% if is_admin and mapsearchform %}
-<div class="mapsearchform">
-{% include 'partials/map_search.html.twig' %}
-</div>
-{% endif %}
+	{% if is_admin and mapsearchform %}
+		<div class="mapsearchform">
+			{% include 'partials/map_search.html.twig' %}
+		</div>
+	{% endif %}
 
-{% if map_comb_entries is not empty %}
+	{% if map_comb_entries is not empty %}
 
-<div class='pagtop'>
-{{ ui.paginator(map_comb_entries, WEB_BASE) }}
-</div>
+		<div class='pagtop'>
+			{{ ui.paginator(map_comb_entries, WEB_BASE) }}
+		</div>
 
-<div class="center-container">
+		<div class="center-container">
 
-<div class='mapform descr'>
+			<div class='mapform descr'>
 
-{% if search_map and map_name %}
-Basic/Combined Map: <a target='_blank' href="{{ maps_url_base ~ map_name ~ '.txt' }}">{{ map_comb_entries[0].map_description }}</a><br/>
-{% else %}
- {% if search_map %}
-   Basic/Combined Map Entries after search<br/>
- {% else %}
-   All Basic/Combined Map Entries<br/>
- {% endif %}
-{% endif %}
-Total: {{ map_comb_total|nf }} entries
-{% if map_comb_total > items_per_page %}
-| Displaying {{ items_per_page }}/page
-{% endif %}
-</div>
+				{% if search_map and map_name %}
+					Basic/Combined Map: <a target='_blank' href="{{ maps_url_base ~ map_name ~ '.txt' }}">{{ map_comb_entries[0].map_description }}</a><br/>
+				{% else %}
+					{% if search_map %}
+						Basic/Combined Map Entries after search<br/>
+					{% else %}
+						All Basic/Combined Map Entries<br/>
+					{% endif %}
+				{% endif %}
+				Total: {{ map_comb_total|nf }} entries
+				{% if map_comb_total > items_per_page %}
+					| Displaying {{ items_per_page }}/page
+				{% endif %}
+			</div>
 
-<div class='mapform'>
-<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
-<thead><tr>
- <th>Map Description</th>
- {% if is_admin %}
-  <th>Map Name</th>
- {% endif %}
- <th>{{ field_descriptions.mail_from }}</th>
- <th>{{ field_descriptions.mime_from }}</th>
- <th>{{ field_descriptions.rcpt_to }}</th>
- <th>{{ field_descriptions.ip }}</th>
- <th>Updated</th>
-{% if comb_hits is not null %}
- <th>Hits ({{ hits_days }} days)</th>
- <th>Last hit</th>
-{% endif %}
- <th>Creator</th>
- <th>Enable/Disable</th>
- <th>Delete</th>
- <th>Edit</th>
-</tr></thead>
+			<div class='mapform'>
+				<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
+					<thead><tr>
+							<th>Map Description</th>
+							{% if is_admin %}
+								<th>Map Name</th>
+							{% endif %}
+							<th>{{ field_descriptions.mail_from }}</th>
+							<th>{{ field_descriptions.mime_from }}</th>
+							<th>{{ field_descriptions.rcpt_to }}</th>
+							<th>{{ field_descriptions.ip }}</th>
+							<th>Updated</th>
+							{% if comb_hits is not null %}
+								<th>Hits ({{ hits_days }} days)</th>
+								<th>Last hit</th>
+							{% endif %}
+							<th>Creator</th>
+							<th>Enable/Disable</th>
+							<th>Delete</th>
+							<th>Edit</th>
+						</tr></thead>
 
-<tbody>
-    {% for entry in map_comb_entries %}
-      <tr class='clean'>
-			{% if is_admin %}
-			<td class='center'><a href="{{ route('ADMIN_MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
-			<td class='center'><a target='_blank' href="{{ maps_url_base ~ entry.map_name ~ '.txt' }}">{{ entry.map_name }}</a></td>
-			{% else %}
-			<td class='center'><a href="{{ route('MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
+					<tbody>
+						{% for entry in map_comb_entries %}
+							<tr class='clean'>
+								{% if is_admin %}
+									<td class='center'><a href="{{ route('ADMIN_MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
+									<td class='center'><a target='_blank' href="{{ maps_url_base ~ entry.map_name ~ '.txt' }}">{{ entry.map_name }}</a></td>
+								{% else %}
+									<td class='center'><a href="{{ route('MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
+								{% endif %}
+								<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.mail_from }}</td>
+								<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.mime_from }}</td>
+								<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.rcpt_to }}</td>
+								<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.ip }}</td>
+								<td class='center'>{{ entry.updated_at }}</td>
+								{% if comb_hits is not null %}
+									{% set hit = comb_hits[entry.id] ?? null %}
+									<td class='center'>{% if hit and hit.hits > 0 %}<a href="{{ route(is_admin ? 'ADMIN_MAP_HITS_MAILS' : 'MAP_HITS_MAILS') }}?map={{ entry.map_name|url_encode }}&amp;entry={{ entry.id }}&amp;days={{ hits_days }}">{{ hit.hits|nf }}</a>{% else %}0{% endif %}</td>
+									<td class='center'>{{ hit.last ?? 'never' }}</td>
+								{% endif %}
+								<td class='center'>{{ entry.map_username }}</td>
+								<td class='center'>
+									{% if is_admin %}
+										<a href="{{ route('ADMIN_MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
+											{{ entry.disabled ? 'Enable' : 'Disable' }}</a>
+									{% elseif entry.user_can_delete %}
+										<a href="{{ route('MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
+											{{ entry.disabled ? 'Enable' : 'Disable' }}</a>
+									{% else %}
+										-
+									{% endif %}
+								</td>
+								{% set exclude_keys = ['id', 'user_id', 'map_username', 'user_can_delete', 'map_name', 'map_description', 'created_at', 'updated_at'] %}
+								{% set entry_str = '' %}
+
+								{% for key, value in entry.attributes %}
+									{% if value is not null and key not in exclude_keys %}
+										{% set label = field_descriptions[key] is defined ? field_descriptions[key] : key %}
+										{% set entry_str = entry_str ~ label ~ ': ' ~ value ~ ' ' %}
+									{% endif %}
+								{% endfor %}
+
+								{% if is_admin %}
+									<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry_str|trim|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
+								{% elseif entry.user_can_delete %}
+									<td class='center'><a href="{{ route('MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry_str|trim|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
+								{% else %}
+									<td class='center'>-</td>
+								{% endif %}
+
+								{% if is_admin %}
+									<td class='center'><a href="{{ route('ADMIN_MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
+								{% else %}
+									<td class='center'><a href="{{ route('MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
+								{% endif %}
+							</tr>
+						{% endfor %}
+					</tbody>
+
+				</table>
+			</div>
+
+			<div class='pagbottom'>
+				{{ ui.paginator(map_comb_entries, WEB_BASE) }}
+			</div>
+
+		</div>
+
+	{% elseif is_admin and map_gen_entries is not empty %}
+
+		<div class='current_mails descr'>
+			All Generic Map Entries<br/>
+			Total: {{ map_gen_total|nf }} entries
+			{% if map_gen_total > items_per_page %}
+				| Displaying {{ items_per_page }}/page
 			{% endif %}
-			<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.mail_from }}</td>
-			<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.mime_from }}</td>
-			<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.rcpt_to }}</td>
-			<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.ip }}</td>
-			<td class='center'>{{ entry.updated_at }}</td>
-{% if comb_hits is not null %}
-{% set hit = comb_hits[entry.id] ?? null %}
-			<td class='center'>{% if hit and hit.hits > 0 %}<a href="{{ route(is_admin ? 'ADMIN_MAP_HITS_MAILS' : 'MAP_HITS_MAILS') }}?map={{ entry.map_name|url_encode }}&amp;entry={{ entry.id }}&amp;days={{ hits_days }}">{{ hit.hits|nf }}</a>{% else %}0{% endif %}</td>
-			<td class='center'>{{ hit.last ?? 'never' }}</td>
-{% endif %}
-			<td class='center'>{{ entry.map_username }}</td>
-			<td class='center'>
-			{% if is_admin %}
-			   <a href="{{ route('ADMIN_MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
-			   {{ entry.disabled ? 'Enable' : 'Disable' }}</a>
-			{% elseif entry.user_can_delete %}
-			   <a href="{{ route('MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
-			   {{ entry.disabled ? 'Enable' : 'Disable' }}</a>
+		</div>
+
+		<div class='mapform'>
+			<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
+				<thead><tr>
+						<th>Map Description</th>
+						<th>Map Name</th>
+						<th>Field</th>
+						<th>Pattern</th>
+						<th>Updated</th>
+						<th>Delete</th>
+						<th>Edit</th>
+					</tr></thead>
+
+				<tbody>
+					{% for entry in map_gen_entries %}
+						<tr class='clean'>
+							<td class='center'><a href="{{ route('ADMIN_MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
+							<td class='center'><a target='_blank' href="{{ maps_url_base ~ entry.map_name ~ '.txt' }}">{{ entry.map_name }}</a></td>
+							<td class='center'>{{ entry.field_description }}</td>
+							<td class='center'>{{ entry.pattern }}</td>
+							<td class='center'>{{ entry.updated_at }}</td>
+							<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry.field_description|e('html_attr') }} {{ entry.pattern|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
+							<td class='center'><a href="{{ route('ADMIN_MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
+						</tr>
+					{% endfor %}
+				</tbody>
+
+			</table>
+		</div>
+
+	{% elseif is_admin and map_custom_entries is not empty %}
+
+		<div class='pagtop'>
+			{{ ui.paginator(map_custom_entries, WEB_BASE) }}
+		</div>
+
+		<div class='current_mails descr'>
+			{% if search_map and map_name %}
+				Custom Map: <a target='_blank' href="{{ maps_url_base ~ map_name ~ '.txt' }}">{{ map_custom_entries[0].map_description }}</a><br/>
 			{% else %}
-			   -
+				{% if search_map %}
+					Custom Map Entries after search<br/>
+				{% else %}
+					All Custom Map Entries<br/>
+				{% endif %}
 			{% endif %}
-			</td>
-			{% set exclude_keys = ['id', 'user_id', 'map_username', 'user_can_delete', 'map_name', 'map_description', 'created_at', 'updated_at'] %}
-			{% set entry_str = '' %}
+			Total: {{ map_custom_total|nf }} entries
+			{% if map_custom_total > items_per_page %}
+				| Displaying {{ items_per_page }}/page
+			{% endif %}
+		</div>
 
-			{% for key, value in entry.attributes %}
-			 {% if value is not null and key not in exclude_keys %}
-			  {% set label = field_descriptions[key] is defined ? field_descriptions[key] : key %}
-			  {% set entry_str = entry_str ~ label ~ ': ' ~ value ~ ' ' %}
-			 {% endif %}
-			{% endfor %}
+		<div class='mapform'>
+			<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
+				<thead><tr>
+						<th>Map Description</th>
+						<th>Map Name</th>
+						<th>Field</th>
+						<th>Pattern</th>
+						<th>Updated</th>
+						{% if custom_hits is not null %}
+							<th>Hits ({{ hits_days }} days)</th>
+							<th>Last hit</th>
+						{% endif %}
+						<th>Enable/Disable</th>
+						<th>Delete</th>
+						<th>Edit</th>
+					</tr></thead>
 
-{% if is_admin %}
-			<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry_str|trim|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
-{% elseif entry.user_can_delete %}
-			<td class='center'><a href="{{ route('MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry_str|trim|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
-{% else %}
-			<td class='center'>-</td>
-{% endif %}
+				<tbody>
+					{% for entry in map_custom_entries %}
+						<tr class='clean'>
+							<td class='center'><a href="{{ route('ADMIN_MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
+							<td class='center'><a target='_blank' href="{{ maps_url_base ~ entry.map_name ~ '.txt' }}">{{ entry.map_name }}</a></td>
+							<td class='center'>{{ entry.field_description }}</td>
+							<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.pattern }}</td>
+							<td class='center'>{{ entry.updated_at }}</td>
+							{% if custom_hits is not null %}
+								{% set hit = custom_hits[entry.id] ?? null %}
+								<td class='center'>{% if hit and hit.hits > 0 %}<a href="{{ route('ADMIN_MAP_HITS_MAILS') }}?map={{ entry.map_name|url_encode }}&amp;entry={{ entry.id }}&amp;days={{ hits_days }}">{{ hit.hits|nf }}</a>{% else %}0{% endif %}</td>
+								<td class='center'>{{ hit.last ?? 'never' }}</td>
+							{% endif %}
+							<td class='center'>
+								<a href="{{ route('ADMIN_MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
+									{{ entry.disabled ? 'Enable' : 'Disable' }}</a>
+							</td>
+							<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry.field_description|e('html_attr') }} {{ entry.pattern|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
+							<td class='center'><a href="{{ route('ADMIN_MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
+						</tr>
+					{% endfor %}
+				</tbody>
 
-{% if is_admin %}
-			<td class='center'><a href="{{ route('ADMIN_MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
-{% else %}
-			<td class='center'><a href="{{ route('MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
-{% endif %}
-      </tr>
-    {% endfor %}
-</tbody>
+			</table>
+		</div>
 
-</table>
-</div>
+		<div class='pagbottom'>
+			{{ ui.paginator(map_custom_entries, WEB_BASE) }}
+		</div>
 
-<div class='pagbottom'>
-{{ ui.paginator(map_comb_entries, WEB_BASE) }}
-</div>
-
-</div>
-
-{% elseif is_admin and map_gen_entries is not empty %}
-
-<div class='current_mails descr'>
-All Generic Map Entries<br/>
-Total: {{ map_gen_total|nf }} entries
-{% if map_gen_total > items_per_page %}
-| Displaying {{ items_per_page }}/page
-{% endif %}
-</div>
-
-<div class='mapform'>
-<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
-<thead><tr>
- <th>Map Description</th>
- <th>Map Name</th>
- <th>Field</th>
- <th>Pattern</th>
- <th>Updated</th>
- <th>Delete</th>
- <th>Edit</th>
-</tr></thead>
-
-<tbody>
-    {% for entry in map_gen_entries %}
-      <tr class='clean'>
-			<td class='center'><a href="{{ route('ADMIN_MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
-			<td class='center'><a target='_blank' href="{{ maps_url_base ~ entry.map_name ~ '.txt' }}">{{ entry.map_name }}</a></td>
-			<td class='center'>{{ entry.field_description }}</td>
-			<td class='center'>{{ entry.pattern }}</td>
-			<td class='center'>{{ entry.updated_at }}</td>
-			<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry.field_description|e('html_attr') }} {{ entry.pattern|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
-			<td class='center'><a href="{{ route('ADMIN_MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
-      </tr>
-    {% endfor %}
-</tbody>
-
-</table>
-</div>
-
-{% elseif is_admin and map_custom_entries is not empty %}
-
-<div class='pagtop'>
-{{ ui.paginator(map_custom_entries, WEB_BASE) }}
-</div>
-
-<div class='current_mails descr'>
-{% if search_map and map_name %}
-Custom Map: <a target='_blank' href="{{ maps_url_base ~ map_name ~ '.txt' }}">{{ map_custom_entries[0].map_description }}</a><br/>
-{% else %}
- {% if search_map %}
-   Custom Map Entries after search<br/>
- {% else %}
-   All Custom Map Entries<br/>
- {% endif %}
-{% endif %}
-Total: {{ map_custom_total|nf }} entries
-{% if map_custom_total > items_per_page %}
-| Displaying {{ items_per_page }}/page
-{% endif %}
-</div>
-
-<div class='mapform'>
-<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
-<thead><tr>
- <th>Map Description</th>
- <th>Map Name</th>
- <th>Field</th>
- <th>Pattern</th>
- <th>Updated</th>
-{% if custom_hits is not null %}
- <th>Hits ({{ hits_days }} days)</th>
- <th>Last hit</th>
-{% endif %}
- <th>Enable/Disable</th>
- <th>Delete</th>
- <th>Edit</th>
-</tr></thead>
-
-<tbody>
-    {% for entry in map_custom_entries %}
-      <tr class='clean'>
-			<td class='center'><a href="{{ route('ADMIN_MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
-			<td class='center'><a target='_blank' href="{{ maps_url_base ~ entry.map_name ~ '.txt' }}">{{ entry.map_name }}</a></td>
-			<td class='center'>{{ entry.field_description }}</td>
-			<td class='center {{ entry.disabled ? 'disabled' }}'>{{ entry.pattern }}</td>
-			<td class='center'>{{ entry.updated_at }}</td>
-{% if custom_hits is not null %}
-{% set hit = custom_hits[entry.id] ?? null %}
-			<td class='center'>{% if hit and hit.hits > 0 %}<a href="{{ route('ADMIN_MAP_HITS_MAILS') }}?map={{ entry.map_name|url_encode }}&amp;entry={{ entry.id }}&amp;days={{ hits_days }}">{{ hit.hits|nf }}</a>{% else %}0{% endif %}</td>
-			<td class='center'>{{ hit.last ?? 'never' }}</td>
-{% endif %}
-			<td class='center'>
-			   <a href="{{ route('ADMIN_MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
-				{{ entry.disabled ? 'Enable' : 'Disable' }}</a>
-			</td>
-			<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry.field_description|e('html_attr') }} {{ entry.pattern|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
-			<td class='center'><a href="{{ route('ADMIN_MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
-      </tr>
-    {% endfor %}
-</tbody>
-
-</table>
-</div>
-
-<div class='pagbottom'>
-{{ ui.paginator(map_custom_entries, WEB_BASE) }}
-</div>
-
-{% else %}
-    <p class='center help-text2'>No entries found</p>
-{% endif %}
+	{% else %}
+		<p class='center help-text2'>No entries found</p>
+	{% endif %}
 
 </section>

@@ -3,104 +3,104 @@
 
 {% block content %}
 
-<div class='pagtop'>
-{{ ui.paginator(learned, WEB_BASE) }}
-</div>
+	<div class='pagtop'>
+		{{ ui.paginator(learned, WEB_BASE) }}
+	</div>
 
-<section>
+	<section>
 
-<div class='current_mails descr'>
-Fuzzy learned mails{% if search %} matching '{{ search }}'{% endif %}: {{ totalRecords }}
-{% if totalRecords > items_per_page %}
-| Displaying {{ items_per_page }}/page
-{% endif %}
-| sorted by {{ sort == 'hit' ? 'last hit' : 'learned date' }}
-{% if search or fuzzy_hits %}
-<div id="inside_links">
-<ul>
-{% if search %}
-<li><a href='{{ route('ADMIN_FUZZY') }}{{ sort == 'hit' ? '?sort=hit' }}'>Show all learned mails</a></li>
-{% endif %}
-{% if fuzzy_hits %}
-{% set other = sort == 'hit' ? null : 'hit' %}
-<li><a href='{{ search ? route('ADMIN_FUZZY_SEARCH') ~ '?' ~ {q: search, sort: other}|url_encode : route('ADMIN_FUZZY') ~ (other ? '?sort=hit') }}'>Sort by {{ other ? 'last hit' : 'learned date' }}</a></li>
-{% endif %}
-</ul>
-</div>
-{% endif %}
-</div>
+		<div class='current_mails descr'>
+			Fuzzy learned mails{% if search %} matching '{{ search }}'{% endif %}: {{ totalRecords }}
+			{% if totalRecords > items_per_page %}
+				| Displaying {{ items_per_page }}/page
+			{% endif %}
+			| sorted by {{ sort == 'hit' ? 'last hit' : 'learned date' }}
+			{% if search or fuzzy_hits %}
+				<div id="inside_links">
+					<ul>
+						{% if search %}
+							<li><a href='{{ route('ADMIN_FUZZY') }}{{ sort == 'hit' ? '?sort=hit' }}'>Show all learned mails</a></li>
+						{% endif %}
+						{% if fuzzy_hits %}
+							{% set other = sort == 'hit' ? null : 'hit' %}
+							<li><a href='{{ search ? route('ADMIN_FUZZY_SEARCH') ~ '?' ~ {q: search, sort: other}|url_encode : route('ADMIN_FUZZY') ~ (other ? '?sort=hit') }}'>Sort by {{ other ? 'last hit' : 'learned date' }}</a></li>
+						{% endif %}
+					</ul>
+				</div>
+			{% endif %}
+		</div>
 
-{% if fuzzysearchform %}
-<div class="mapsearchform">
-{% include 'partials/fuzzy_search.html.twig' %}
-</div>
-{% endif %}
+		{% if fuzzysearchform %}
+			<div class="mapsearchform">
+				{% include 'partials/fuzzy_search.html.twig' %}
+			</div>
+		{% endif %}
 
-{% if totalRecords > 0 %}
-<div class='aliases'>
-<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
-<thead><tr>
- <th>Learned</th>
- <th>QID</th>
- <th>Server</th>
- <th>List</th>
- <th>Symbol</th>
- <th>Flag</th>
- <th>Weight</th>
- <th>Hashes</th>
-{% if fuzzy_hits %}
- <th>Hits</th>
- <th>Last hit</th>
-{% endif %}
- <th>Shared with</th>
- <th>Learned by</th>
- <th>Unlearn</th>
-</tr></thead>
+		{% if totalRecords > 0 %}
+			<div class='aliases'>
+				<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
+					<thead><tr>
+							<th>Learned</th>
+							<th>QID</th>
+							<th>Server</th>
+							<th>List</th>
+							<th>Symbol</th>
+							<th>Flag</th>
+							<th>Weight</th>
+							<th>Hashes</th>
+							{% if fuzzy_hits %}
+								<th>Hits</th>
+								<th>Last hit</th>
+							{% endif %}
+							<th>Shared with</th>
+							<th>Learned by</th>
+							<th>Unlearn</th>
+						</tr></thead>
 
-<tbody>
-{% for row in learned %}
-  <tr class='clean'>
-  <td class='center'>{{ row.created_at }}</td>
-  <td class='center'>
-{% if row.mail_log_id %}
-  <a href="{{ route('ADMIN_DETAIL', { type: 'id', value: row.mail_log_id }) }}">{{ row.qid }}</a>
-{% else %}
-  {{ row.qid }} (purged)
-{% endif %}
-  </td>
-  <td class='center'>{{ row.api_server }}</td>
-{% set f = fuzzy_flags[row.flag] ?? null %}
-  <td class='center'>{{ f ? f.label : '-' }}</td>
-  <td class='center'>{{ f and f.symbol ? f.symbol : '-' }}</td>
-  <td class='center'>{{ row.flag }}</td>
-  <td class='center'>{{ row.weight }}</td>
-  <td class='center'>{{ row.hashes|length }}</td>
-{% if fuzzy_hits %}
-  <td class='center'>{% if fuzzy_hit_mails and row.hits > 0 %}<a href="{{ route('ADMIN_FUZZY_HITS', { id: row.id }) }}">{{ row.hits }}</a>{% else %}{{ row.hits }}{% endif %}</td>
-  <td class='center'>{{ row.last_hit_at ?? '-' }}</td>
-{% endif %}
-  <td class='center'>
-{% for o in shared[row.id] ?? [] %}
-{% if o.mail_log_id %}<a href="{{ route('ADMIN_DETAIL', { type: 'id', value: o.mail_log_id }) }}">{{ o.qid }}</a>{% else %}{{ o.qid }} (purged){% endif %}{% if o.flag != row.flag %} ({{ fuzzy_flags[o.flag].label ?? ('flag ' ~ o.flag) }}){% endif %}{% if not loop.last %}, {% endif %}
-{% else %}
--
-{% endfor %}
-  </td>
-  <td class='center'>{{ row.learned_by }}</td>
-  <td class='center'><a href="{{ route('ADMIN_FUZZY_UNLEARN', { id: row.id, return: 'list', _token: csrf_token('fuzzy_unlearn') }) }}" data-confirm="Remove {{ row.qid|e('html_attr') }} from the fuzzy storage?">Unlearn</a></td>
-  </tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-{% else %}
-<p class='center help-text2'>No entries found</p>
-{% endif %}
+					<tbody>
+						{% for row in learned %}
+							<tr class='clean'>
+								<td class='center'>{{ row.created_at }}</td>
+								<td class='center'>
+									{% if row.mail_log_id %}
+										<a href="{{ route('ADMIN_DETAIL', { type: 'id', value: row.mail_log_id }) }}">{{ row.qid }}</a>
+									{% else %}
+										{{ row.qid }} (purged)
+									{% endif %}
+								</td>
+								<td class='center'>{{ row.api_server }}</td>
+								{% set f = fuzzy_flags[row.flag] ?? null %}
+								<td class='center'>{{ f ? f.label : '-' }}</td>
+								<td class='center'>{{ f and f.symbol ? f.symbol : '-' }}</td>
+								<td class='center'>{{ row.flag }}</td>
+								<td class='center'>{{ row.weight }}</td>
+								<td class='center'>{{ row.hashes|length }}</td>
+								{% if fuzzy_hits %}
+									<td class='center'>{% if fuzzy_hit_mails and row.hits > 0 %}<a href="{{ route('ADMIN_FUZZY_HITS', { id: row.id }) }}">{{ row.hits }}</a>{% else %}{{ row.hits }}{% endif %}</td>
+									<td class='center'>{{ row.last_hit_at ?? '-' }}</td>
+								{% endif %}
+								<td class='center'>
+									{% for o in shared[row.id] ?? [] %}
+										{% if o.mail_log_id %}<a href="{{ route('ADMIN_DETAIL', { type: 'id', value: o.mail_log_id }) }}">{{ o.qid }}</a>{% else %}{{ o.qid }} (purged){% endif %}{% if o.flag != row.flag %} ({{ fuzzy_flags[o.flag].label ?? ('flag ' ~ o.flag) }}){% endif %}{% if not loop.last %}, {% endif %}
+									{% else %}
+										-
+									{% endfor %}
+								</td>
+								<td class='center'>{{ row.learned_by }}</td>
+								<td class='center'><a href="{{ route('ADMIN_FUZZY_UNLEARN', { id: row.id, return: 'list', _token: csrf_token('fuzzy_unlearn') }) }}" data-confirm="Remove {{ row.qid|e('html_attr') }} from the fuzzy storage?">Unlearn</a></td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		{% else %}
+			<p class='center help-text2'>No entries found</p>
+		{% endif %}
 
-</section>
+	</section>
 
-<div class='pagbottom'>
-{{ ui.paginator(learned, WEB_BASE) }}
-</div>
+	<div class='pagbottom'>
+		{{ ui.paginator(learned, WEB_BASE) }}
+	</div>
 
 {% endblock %}

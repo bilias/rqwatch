@@ -1,29 +1,29 @@
 <div class='mapform'>
-{# <span class='descr'>Maps</span> #}
+	{# <span class='descr'>Maps</span> #}
 
-<div class='formmap'>
-{{ form_start(mapselectform) }}
+	<div class='formmap'>
+		{{ form_start(mapselectform) }}
 
-<div class="row">
-<div class='info'> {{ selectlabel }}  {{ form_label(mapselectform.map_name) }}
-{% if mapselectform.map_name.vars.help is not empty %}
-      <div class="help-text">({{ mapselectform.map_name.vars.help }})</div>
-{% endif %}
-</div>
-<div class='detail'>
-   {{ form_widget(mapselectform.map_name) }}
-   {{ form_errors(mapselectform.map_name) }}
-</div>
-</div>
+		<div class="row">
+			<div class='info'> {{ selectlabel }}  {{ form_label(mapselectform.map_name) }}
+				{% if mapselectform.map_name.vars.help is not empty %}
+					<div class="help-text">({{ mapselectform.map_name.vars.help }})</div>
+				{% endif %}
+			</div>
+			<div class='detail'>
+				{{ form_widget(mapselectform.map_name) }}
+				{{ form_errors(mapselectform.map_name) }}
+			</div>
+		</div>
 
-<div class="row">
-  <div class="info"></div>
-  <div class="detail">
-    {{ form_widget(mapselectform.select) }}
-  </div>
-</div>
+		<div class="row">
+			<div class="info"></div>
+			<div class="detail">
+				{{ form_widget(mapselectform.select) }}
+			</div>
+		</div>
 
-{{ form_end(mapselectform) }}
+		{{ form_end(mapselectform) }}
 
-</div>
+	</div>
 </div>

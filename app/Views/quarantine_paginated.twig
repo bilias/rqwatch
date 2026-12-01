@@ -2,47 +2,47 @@
 {% import 'macros/paginator.macro.twig' as ui %}
 
 {% block content %}
-<div class="center-container">
+	<div class="center-container">
 
-<div class='quarantine'>
+		<div class='quarantine'>
 
- <span class='descr'>Quarantine
-| Total: {{ totalRecords|nf }} days
-{% if totalRecords > items_per_page %}
-| Displaying {{ items_per_page }} days/page
-{% endif %}
-<br/>{{ totalMailsInPage|nf }} mails in page
-<br/>Mails are stored in Quarantine for: {{ quarantine_days|nf }} days
-<br/><a href='{{ route(is_admin ? 'ADMIN_QUARANTINE_PER_MONTH' : 'QUARANTINE_PER_MONTH') }}'>Quarantine per month</a>
- </span>
+			<span class='descr'>Quarantine
+				| Total: {{ totalRecords|nf }} days
+				{% if totalRecords > items_per_page %}
+					| Displaying {{ items_per_page }} days/page
+				{% endif %}
+				<br/>{{ totalMailsInPage|nf }} mails in page
+				<br/>Mails are stored in Quarantine for: {{ quarantine_days|nf }} days
+				<br/><a href='{{ route(is_admin ? 'ADMIN_QUARANTINE_PER_MONTH' : 'QUARANTINE_PER_MONTH') }}'>Quarantine per month</a>
+			</span>
 
-<div class='pagtop'>
-{{ ui.paginator(days, WEB_BASE) }}
-</div>
+			<div class='pagtop'>
+				{{ ui.paginator(days, WEB_BASE) }}
+			</div>
 
- <div class="row caption">
-   <div class="cell left">Day</div>
-   <div class="cell right"># of mails</div>
- </div>
+			<div class="row caption">
+				<div class="cell left">Day</div>
+				<div class="cell right"># of mails</div>
+			</div>
 
-<div class='quarantine_days'>
-{% for day in days %}
- <div class="row">
-  {% if is_admin %}
-  <div class='cell day'><a href='{{ route('ADMIN_QUARANTINE_DAY', { date: day.day }) }}'>{{ day.day }}</a></div>
-  {% else %}
-  <div class='cell day'><a href='{{ route('QUARANTINE_DAY', { date: day.day }) }}'>{{ day.day }}</a></div>
-  {% endif %}
-  <div class='cell right cnt'>{{ day.cnt|nf }}</div>
- </div>
-{% endfor %}
-</div>
+			<div class='quarantine_days'>
+				{% for day in days %}
+					<div class="row">
+						{% if is_admin %}
+							<div class='cell day'><a href='{{ route('ADMIN_QUARANTINE_DAY', { date: day.day }) }}'>{{ day.day }}</a></div>
+						{% else %}
+							<div class='cell day'><a href='{{ route('QUARANTINE_DAY', { date: day.day }) }}'>{{ day.day }}</a></div>
+						{% endif %}
+						<div class='cell right cnt'>{{ day.cnt|nf }}</div>
+					</div>
+				{% endfor %}
+			</div>
 
-<div class='pagbottom'>
-{{ ui.paginator(days, WEB_BASE) }}
-</div>
+			<div class='pagbottom'>
+				{{ ui.paginator(days, WEB_BASE) }}
+			</div>
 
-</div>
-<div class='help-text2'>Days without quarantined mails are not shown.</div>
-</div>
+		</div>
+		<div class='help-text2'>Days without quarantined mails are not shown.</div>
+	</div>
 {% endblock %}

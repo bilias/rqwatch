@@ -10,7 +10,7 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 
 # tabs; spaces after the tabs only to align
-[*.{php,phpstub,stub,inc,sh,json5,neon,xml,toml,js}]
+[*.{php,phpstub,stub,inc,sh,json5,neon,xml,toml,js,twig}]
 indent_style = tab
 tab_width = 4
 
@@ -39,5 +39,3 @@ indent_size = 2
 [contrib/apache-rqwatch.conf]
 indent_style = tab
 tab_width = 4
-
-# indentation still mixed: twig (not checked yet)

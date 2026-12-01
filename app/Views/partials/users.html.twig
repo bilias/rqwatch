@@ -1,70 +1,70 @@
 <section>
 
-<div class='current_mails descr'>
-Total Users: {{ totalRecords }}
-{% if totalRecords > items_per_page %}
-| Displaying {{ items_per_page }}/page
-{% endif %}
-<div id="inside_links">
-<ul>
-<li><a href='{{ route('ADMIN_USERADD') }}'>Add New DB user</a></li>
-{% if current_route == route('ADMIN_USERSEARCH') %}
-<li><a href='{{ route('ADMIN_USERS') }}'>Show All Users</a></li>
-{% endif %}
-</ul>
-</div>
-</div>
+	<div class='current_mails descr'>
+		Total Users: {{ totalRecords }}
+		{% if totalRecords > items_per_page %}
+			| Displaying {{ items_per_page }}/page
+		{% endif %}
+		<div id="inside_links">
+			<ul>
+				<li><a href='{{ route('ADMIN_USERADD') }}'>Add New DB user</a></li>
+				{% if current_route == route('ADMIN_USERSEARCH') %}
+					<li><a href='{{ route('ADMIN_USERS') }}'>Show All Users</a></li>
+				{% endif %}
+			</ul>
+		</div>
+	</div>
 
-{% if is_admin and usersearchform %}
-<div class="mapsearchform">
-{% include 'partials/user_search.html.twig' %}
-</div>
-{% endif %}
+	{% if is_admin and usersearchform %}
+		<div class="mapsearchform">
+			{% include 'partials/user_search.html.twig' %}
+		</div>
+	{% endif %}
 
-{% if users and totalRecords > 0 %}
-<div class='users'>
-<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
-<thead><tr>
- <th>Info</th>
- <th>Username</th>
- <th>First Name</th>
- <th>Last Name</th>
- <th>E-mail</th>
- <th>Notifications</th>
- <th>Admin</th>
- <th>Auth Provider</th>
- <th>Last Login</th>
- <th>Edit</th>
-</tr></thead>
+	{% if users and totalRecords > 0 %}
+		<div class='users'>
+			<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
+				<thead><tr>
+						<th>Info</th>
+						<th>Username</th>
+						<th>First Name</th>
+						<th>Last Name</th>
+						<th>E-mail</th>
+						<th>Notifications</th>
+						<th>Admin</th>
+						<th>Auth Provider</th>
+						<th>Last Login</th>
+						<th>Edit</th>
+					</tr></thead>
 
-<tbody>
-{% for user in users %}
-  <tr class='clean'>
-  <td class='center'><a href='{{ route('ADMIN_USER', { id: user.id }) }}'><i class='mw-icon mw-info-circle' aria-hidden='true'></i></a></td>
-  <td class='center'>{{ user.username }}</td>
-  <td class='center'>{{ user.firstname }}</td>
-  <td class='center'>{{ user.lastname }}</td>
-  <td class='center'>{{ user.email }}</td>
-  <td class='center'>{% if user.disable_notifications is null %}Default ({{ notifications_default ? 'Yes' : 'No' }}){% elseif user.disable_notifications %}No{% else %}Yes{% endif %}</td>
-  <td class='center'>{% if user.is_admin %}Yes{% endif %}</td>
-  <td class='center'>{{ getAuthProvider(user.auth_provider) }}</td>
-  <td class='center'>
-  {% if user.last_login %}
-{{ user.last_login }}
-{% else %}
-Never
-{% endif %}
-  </td>
-  <td class='center'><a href='{{ route('ADMIN_USEREDIT', { id: user.id }) }}'>Edit</a></td>
-  </tr>
-{% endfor %}
+				<tbody>
+					{% for user in users %}
+						<tr class='clean'>
+							<td class='center'><a href='{{ route('ADMIN_USER', { id: user.id }) }}'><i class='mw-icon mw-info-circle' aria-hidden='true'></i></a></td>
+							<td class='center'>{{ user.username }}</td>
+							<td class='center'>{{ user.firstname }}</td>
+							<td class='center'>{{ user.lastname }}</td>
+							<td class='center'>{{ user.email }}</td>
+							<td class='center'>{% if user.disable_notifications is null %}Default ({{ notifications_default ? 'Yes' : 'No' }}){% elseif user.disable_notifications %}No{% else %}Yes{% endif %}</td>
+							<td class='center'>{% if user.is_admin %}Yes{% endif %}</td>
+							<td class='center'>{{ getAuthProvider(user.auth_provider) }}</td>
+							<td class='center'>
+								{% if user.last_login %}
+									{{ user.last_login }}
+								{% else %}
+									Never
+								{% endif %}
+							</td>
+							<td class='center'><a href='{{ route('ADMIN_USEREDIT', { id: user.id }) }}'>Edit</a></td>
+						</tr>
+					{% endfor %}
 
-{% else %}
-<p class='center help-text2'>No entries found</p>
-{% endif %}
+	{% else %}
+		<p class='center help-text2'>No entries found</p>
+	{% endif %}
 
-</tbody>
+			</tbody>
 
-</table>
-</div>
+		</table>
+	</div>
 </section>

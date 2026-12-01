@@ -1,207 +1,207 @@
 {% include 'partials/head.html.twig' %}
 
 <div class='header'>
- <div class="header-left">
-  <img src="{{ APP_LOGO_PATH }}" alt="{{ APP_LOGO_ALT }}" width="150">
- </div>
+	<div class="header-left">
+		<img src="{{ APP_LOGO_PATH }}" alt="{{ APP_LOGO_ALT }}" width="150">
+	</div>
 </div>
 
 {% block content %}
 
-<div class='mailheaders maildetail'>
+	<div class='mailheaders maildetail'>
 
- <div class="row">
-   <div class='info'>Date:</div>
-   <div class='detail'>{{ log.created_at }}</div>
- </div>
- <div class="row">
-   <div class='info'>Subject:</div>
-   <div class='detail'>{{ log.subject }}</div>
- </div>
- {% if is_admin %}
- <div class="row">
-   <div class='info'>Server:</div>
-   <div class='detail'>{{ log.server }}</div>
- </div>
- {% endif %}
-  <div class="row">
-   <div class='info'>Received from:</div>
-   <div class='detail'>
-{% if log.ip == 'unknown' %}
-{{ log.ip }}
-{% else %}
-{% if log.ip %}
-{{ log.ip }} ({{ gethostbyaddr(log.ip) }})
-{% endif %}
-{% endif %}
-   </div>
- </div>
- <div class="row">
-   <div class='info'>Mail From (decoded):</div>
-   <div class='detail'>{{ decodeEmail(log.mail_from) }}</div>
- </div>
- <div class="row">
-   <div class='info'>Mail From (original):</div>
-   <div class='detail'>{{ log.mail_from }}</div>
- </div>
- <div class="row">
-   <div class='info'>MIME From:</div>
-   <div class='detail'>{{ log.mime_from }}</div>
- </div>
- <div class="row">
-   <div class='info'>MIME To:</div>
-   <div class='detail'>{{ log.mime_to }}</div>
- </div>
- <div class="row">
-   <div class='info'>Mail To:</div>
-   <div class='detail'>{{ log.mail_recipients }}</div>
- </div>
- <div class="row">
-   <div class='info'>Has Virus:</div>
-   <div class='detail'>
-{% if log.has_virus %}
-<span class='virus'><strong>Yes</strong>: {{ virus_found }}</span>
-{% else %}
-No
-{% endif %}
-   </div>
- </div>
- <div class="row">
-   <div class='info'>Spam score:</div>
-   <div class='detail'>{{ log.score }}</div>
- </div>
- <div class="row">
-   <div class='info'>Action taken:</div>
-   <div class='detail'><span class='{{ get_row_class(log.action) }}'>{{ log.action }}</span>
-	({{ getDelivery(log.action) }})</div>
- </div>
- {% set white_black_class = get_row_class(log.action, log.symbols) %}
- {% if white_black_class == 'whitelist' %}
- <div class="row">
-   <div class='info'>Whitelisted:</div>
-   <div class='detail'><span class='{{ white_black_class }}'>Yes</span></div>
- </div>
- {% endif %}
- {% if white_black_class == 'blacklist' %}
- <div class="row">
-   <div class='info'>Blacklisted:</div>
-   <div class='detail'><span class='{{ white_black_class }}'>Yes</span></div>
- </div>
- {% endif %}
- <div class="row">
-   <div class='info'>Mail Queue ID:</div>
-	{% if is_admin %}
-	 {% set detail_url = route('ADMIN_DETAIL', { type: 'qid', value: log.qid }) %}
-	{% else %}
-	 {% set detail_url = route('DETAIL', { type: 'qid', value: log.qid }) %}
-	{% endif %}
-   <div class='detail'><a href='{{ detail_url }}'>{{ log.qid }}</a></div>
- </div>
- <div class="row">
-   <div class='info'>Message ID:</div>
-   <div class='detail'>{{ log.message_id }}</div>
- </div>
-{% if show_symbols %}
- <div class="row">
-   <div class='info'>Rspamd Symbols:</div>
-   <div class='detail'>
+		<div class="row">
+			<div class='info'>Date:</div>
+			<div class='detail'>{{ log.created_at }}</div>
+		</div>
+		<div class="row">
+			<div class='info'>Subject:</div>
+			<div class='detail'>{{ log.subject }}</div>
+		</div>
+		{% if is_admin %}
+			<div class="row">
+				<div class='info'>Server:</div>
+				<div class='detail'>{{ log.server }}</div>
+			</div>
+		{% endif %}
+		<div class="row">
+			<div class='info'>Received from:</div>
+			<div class='detail'>
+				{% if log.ip == 'unknown' %}
+					{{ log.ip }}
+				{% else %}
+					{% if log.ip %}
+						{{ log.ip }} ({{ gethostbyaddr(log.ip) }})
+					{% endif %}
+				{% endif %}
+			</div>
+		</div>
+		<div class="row">
+			<div class='info'>Mail From (decoded):</div>
+			<div class='detail'>{{ decodeEmail(log.mail_from) }}</div>
+		</div>
+		<div class="row">
+			<div class='info'>Mail From (original):</div>
+			<div class='detail'>{{ log.mail_from }}</div>
+		</div>
+		<div class="row">
+			<div class='info'>MIME From:</div>
+			<div class='detail'>{{ log.mime_from }}</div>
+		</div>
+		<div class="row">
+			<div class='info'>MIME To:</div>
+			<div class='detail'>{{ log.mime_to }}</div>
+		</div>
+		<div class="row">
+			<div class='info'>Mail To:</div>
+			<div class='detail'>{{ log.mail_recipients }}</div>
+		</div>
+		<div class="row">
+			<div class='info'>Has Virus:</div>
+			<div class='detail'>
+				{% if log.has_virus %}
+					<span class='virus'><strong>Yes</strong>: {{ virus_found }}</span>
+				{% else %}
+					No
+				{% endif %}
+			</div>
+		</div>
+		<div class="row">
+			<div class='info'>Spam score:</div>
+			<div class='detail'>{{ log.score }}</div>
+		</div>
+		<div class="row">
+			<div class='info'>Action taken:</div>
+			<div class='detail'><span class='{{ get_row_class(log.action) }}'>{{ log.action }}</span>
+				({{ getDelivery(log.action) }})</div>
+		</div>
+		{% set white_black_class = get_row_class(log.action, log.symbols) %}
+		{% if white_black_class == 'whitelist' %}
+			<div class="row">
+				<div class='info'>Whitelisted:</div>
+				<div class='detail'><span class='{{ white_black_class }}'>Yes</span></div>
+			</div>
+		{% endif %}
+		{% if white_black_class == 'blacklist' %}
+			<div class="row">
+				<div class='info'>Blacklisted:</div>
+				<div class='detail'><span class='{{ white_black_class }}'>Yes</span></div>
+			</div>
+		{% endif %}
+		<div class="row">
+			<div class='info'>Mail Queue ID:</div>
+			{% if is_admin %}
+				{% set detail_url = route('ADMIN_DETAIL', { type: 'qid', value: log.qid }) %}
+			{% else %}
+				{% set detail_url = route('DETAIL', { type: 'qid', value: log.qid }) %}
+			{% endif %}
+			<div class='detail'><a href='{{ detail_url }}'>{{ log.qid }}</a></div>
+		</div>
+		<div class="row">
+			<div class='info'>Message ID:</div>
+			<div class='detail'>{{ log.message_id }}</div>
+		</div>
+		{% if show_symbols %}
+			<div class="row">
+				<div class='info'>Rspamd Symbols:</div>
+				<div class='detail'>
 
-	 <button data-toggle="symbols" data-toggle-label>Show</button>
-    <div id='symbols' hidden>
-{% for symbol in symbols %}
-{{ symbol }}<br/>
-{% endfor %}
-    </div>
-   </div>
- </div>
-{% endif %}
- {% include 'partials/fuzzy_row.html.twig' %}
- {% include 'partials/mail_release_form.html.twig' %}
+					<button data-toggle="symbols" data-toggle-label>Show</button>
+					<div id='symbols' hidden>
+						{% for symbol in symbols %}
+							{{ symbol }}<br/>
+						{% endfor %}
+					</div>
+				</div>
+			</div>
+		{% endif %}
+		{% include 'partials/fuzzy_row.html.twig' %}
+		{% include 'partials/mail_release_form.html.twig' %}
 
-</div>
+	</div>
 
-<div class='mailattachments'>
-{% if parts_cut_off %}
-<p class="flash-error">
-This mail has more parts than can be read here (over 300, or nested too deep):
-the parts after them, attachments included, are not shown on this page.
-Releasing it delivers the whole mail, with all of them.
-</p>
-{% endif %}
-{% if attached %}
+	<div class='mailattachments'>
+		{% if parts_cut_off %}
+			<p class="flash-error">
+				This mail has more parts than can be read here (over 300, or nested too deep):
+				the parts after them, attachments included, are not shown on this page.
+				Releasing it delivers the whole mail, with all of them.
+			</p>
+		{% endif %}
+		{% if attached %}
 
-<h3>Attachments: {{ attached|length }}</h3>
-<hr/>
-<h4 class='flash-error'>
-Files below may contain virus or other malicious code that could harm your device or compromise your data.
-</h4>
-<p class="flash-error">
-This mail or attachments have been marked as Spam and/or Virus by our Anti-Spam System.
-</p>
-<p class="flash-error">
-Please be very careful before opening or saving any of the files below.
-</p>
+			<h3>Attachments: {{ attached|length }}</h3>
+			<hr/>
+			<h4 class='flash-error'>
+				Files below may contain virus or other malicious code that could harm your device or compromise your data.
+			</h4>
+			<p class="flash-error">
+				This mail or attachments have been marked as Spam and/or Virus by our Anti-Spam System.
+			</p>
+			<p class="flash-error">
+				Please be very careful before opening or saving any of the files below.
+			</p>
 
-<div id='showbtn'>
-<button data-toggle="attachmentsList" data-toggle-label>Show</button>
-</div>
+			<div id='showbtn'>
+				<button data-toggle="attachmentsList" data-toggle-label>Show</button>
+			</div>
 
-<div id="attachmentsList" hidden>
-<table border="0" align="left" cellpadding="5" cellspacing="1" class="mail attachments">
-<thead>
-<tr>
-<th>#</th>
-<th>Filename</th>
-<th>Type</th>
-<th colspan="2">Links</th>
-</tr>
-</thead>
-<tbody>
-{% for attach in attached %}
-<tr>
-<td class='center'>{{ loop.index }}</td>
-<td class='filename'>{{ attach.filename }}</td>
-<td class='center'>{{ attach.filetype }}</td>
-<td class='center'>
-{% if attach.inline_safe %}
-<a href='{{ route('ATTACHOPEN', { id: log.id, attach_id: loop.index0}) }}' target="_blank">Open in Browser</a>
-{% else %}
-<span class="muted">-</span>
-{% endif %}
-</td>
-<td class='center'>
-<a href='{{ route('ATTACHSAVE', { id: log.id, attach_id: loop.index0}) }}'>Save</a>
-</td>
-</tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-{% endif %}
+			<div id="attachmentsList" hidden>
+				<table border="0" align="left" cellpadding="5" cellspacing="1" class="mail attachments">
+					<thead>
+						<tr>
+							<th>#</th>
+							<th>Filename</th>
+							<th>Type</th>
+							<th colspan="2">Links</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for attach in attached %}
+							<tr>
+								<td class='center'>{{ loop.index }}</td>
+								<td class='filename'>{{ attach.filename }}</td>
+								<td class='center'>{{ attach.filetype }}</td>
+								<td class='center'>
+									{% if attach.inline_safe %}
+										<a href='{{ route('ATTACHOPEN', { id: log.id, attach_id: loop.index0}) }}' target="_blank">Open in Browser</a>
+									{% else %}
+										<span class="muted">-</span>
+									{% endif %}
+								</td>
+								<td class='center'>
+									<a href='{{ route('ATTACHSAVE', { id: log.id, attach_id: loop.index0}) }}'>Save</a>
+								</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		{% endif %}
 
-</div>
+	</div>
 
-<div class='mailbody'>
-{% if textBody %}
-<h3>Mail Body in Text:</h3>
-<hr/>
-{{ textBody|raw }} {# nosemgrep: rqwatch-twig-raw -- MailObject escapes it with htmlspecialchars() #}
-{% endif %}
-{% if htmlBody %}
-<h3>Mail Body in HTML:</h3>
-<p class="flash-error">
-Please be very careful before clicking any link below.
-</p>
-<hr/>
-<iframe
- srcdoc="{{ htmlBody|e('html_attr') }}"
- sandbox
- referrerpolicy="no-referrer"
- csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'"
- class="mail-preview"
- title="Quarantined Email">
-</iframe>
-{% endif %}
-</div>
+	<div class='mailbody'>
+		{% if textBody %}
+			<h3>Mail Body in Text:</h3>
+			<hr/>
+			{{ textBody|raw }} {# nosemgrep: rqwatch-twig-raw -- MailObject escapes it with htmlspecialchars() #}
+		{% endif %}
+		{% if htmlBody %}
+			<h3>Mail Body in HTML:</h3>
+			<p class="flash-error">
+				Please be very careful before clicking any link below.
+			</p>
+			<hr/>
+			<iframe
+				srcdoc="{{ htmlBody|e('html_attr') }}"
+				sandbox
+				referrerpolicy="no-referrer"
+				csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'"
+				class="mail-preview"
+				title="Quarantined Email">
+			</iframe>
+		{% endif %}
+	</div>
 
 {% endblock %}

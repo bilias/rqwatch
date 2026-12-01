@@ -1,10 +1,10 @@
 {% extends 'quarantine/base.html.twig' %}
 
 {% block content %}
-<form id='redeem' method='post' action='{{ route('TOKEN_REDEEM', { _token: csrf_token('token_redeem') }) }}'>
-  <input type='hidden' name='token' id='redeem-token' value=''>
-</form>
+	<form id='redeem' method='post' action='{{ route('TOKEN_REDEEM', { _token: csrf_token('token_redeem') }) }}'>
+		<input type='hidden' name='token' id='redeem-token' value=''>
+	</form>
 
-<p id='redeem-msg'>Opening the quarantined message...</p>
-<noscript><p>This link needs JavaScript. Enable it, or log in to view the message.</p></noscript>
+	<p id='redeem-msg'>Opening the quarantined message...</p>
+	<noscript><p>This link needs JavaScript. Enable it, or log in to view the message.</p></noscript>
 {% endblock %}

@@ -1,23 +1,23 @@
 <div class="mapform-container">
 
-<div class="mapform-row">
+	<div class="mapform-row">
 
-{% if mapselectform %}
-{% set selectlabel = 'Basic/Combined' %}
-<div class="mapform-wrapper">
-{% include 'partials/map_select.html.twig' %}
-</div>
-{% endif %}
+		{% if mapselectform %}
+			{% set selectlabel = 'Basic/Combined' %}
+			<div class="mapform-wrapper">
+				{% include 'partials/map_select.html.twig' %}
+			</div>
+		{% endif %}
 
-{% if is_admin and mapselectcustomform %}
-{# Include again, now overriding the variable for the include only #}
-{% set selectlabel = 'Custom' %}
-{% set mapselectform = mapselectcustomform %}
-<div class="mapform-wrapper">
-{% include 'partials/map_select.html.twig' %}
-</div>
-{% endif %}
+		{% if is_admin and mapselectcustomform %}
+			{# Include again, now overriding the variable for the include only #}
+			{% set selectlabel = 'Custom' %}
+			{% set mapselectform = mapselectcustomform %}
+			<div class="mapform-wrapper">
+				{% include 'partials/map_select.html.twig' %}
+			</div>
+		{% endif %}
 
-</div>
+	</div>
 
 </div>

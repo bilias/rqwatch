@@ -1,10 +1,10 @@
 {# read and display all flash messages #}
 <div class='flash_messages'>
-{% for label, messages in flashes %}
-    {% for message in messages %}
-        <div class="flash-{{ label }}">
-            {{ message|linkify|nl2br }}
-        </div>
-    {% endfor %}
-{% endfor %}
+	{% for label, messages in flashes %}
+		{% for message in messages %}
+			<div class="flash-{{ label }}">
+				{{ message|linkify|nl2br }}
+			</div>
+		{% endfor %}
+	{% endfor %}
 </div>

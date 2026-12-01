@@ -3,18 +3,18 @@
 
 {% block content %}
 
-{% if mapselectform or mapselectcustomform %}
- {% include 'partials/map_select.base.twig' %}
-{% endif %}
+	{% if mapselectform or mapselectcustomform %}
+		{% include 'partials/map_select.base.twig' %}
+	{% endif %}
 
-{% if model == 'MapCombined' %}
- {% include 'partials/map_combined.html.twig' %}
-{% elseif is_admin and model == 'MapCustom' %}
- {% include 'partials/map_custom.html.twig' %}
-{% endif %}
+	{% if model == 'MapCombined' %}
+		{% include 'partials/map_combined.html.twig' %}
+	{% elseif is_admin and model == 'MapCustom' %}
+		{% include 'partials/map_custom.html.twig' %}
+	{% endif %}
 
-<div class='pagbottom'>
-{{ ui.paginator(map_entries, WEB_BASE) }}
-</div>
+	<div class='pagbottom'>
+		{{ ui.paginator(map_entries, WEB_BASE) }}
+	</div>
 
 {% endblock %}

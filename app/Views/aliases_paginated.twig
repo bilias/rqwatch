@@ -3,14 +3,14 @@
 
 {% block content %}
 
-<div class='pagtop'>
-{{ ui.paginator(aliases, WEB_BASE) }}
-</div>
+	<div class='pagtop'>
+		{{ ui.paginator(aliases, WEB_BASE) }}
+	</div>
 
-{% include 'partials/aliases.html.twig' %}
+	{% include 'partials/aliases.html.twig' %}
 
-<div class='pagbottom'>
-{{ ui.paginator(aliases, WEB_BASE) }}
-</div>
+	<div class='pagbottom'>
+		{{ ui.paginator(aliases, WEB_BASE) }}
+	</div>
 
 {% endblock %}

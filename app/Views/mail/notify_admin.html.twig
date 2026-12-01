@@ -2,21 +2,21 @@
 
 <h3>Admin notification: the following mail has been saved in quarantine.</h3>
 <table>
-<tr><th scope="row" style="text-align:left;">Date:</th><td>{{ created_at }}</td></tr>
-<tr><th scope="row" style="text-align:left;">Server:</th><td>{{ server }}</td></tr>
-<tr><th scope="row" style="text-align:left;">MAIL From:</th><td>{{ mail_from }}</td></tr>
-<tr><th scope="row" style="text-align:left;">RCPT To:</th><td>{{ rcpt_to }}</td></tr>
-<tr><th scope="row" style="text-align:left;">From:</th><td>{{ mime_from }}</td></tr>
-<tr><th scope="row" style="text-align:left;">To:</th><td>{{ mime_to }}</td></tr>
-<tr><th scope="row" style="text-align:left;">Subject:</th><td>'{{ subject }}'</td></tr>
-<tr><th scope="row" style="text-align:left;">Mail Queue ID:</th><td>{{ qid }}</td></tr>
-<tr><th scope="row" style="text-align:left;">Spam Score:</th><td>{{ score }}</td></tr>
-<tr><th scope="row" style="text-align:left;">Virus Detected:</th><td>{% if has_virus %}Yes {{ virus_name }}{% else %}No{% endif %}</td></tr>
-<tr><th scope="row" style="text-align:left;">Action:</th><td>{{ action }} ({{ getDelivery(action) }})</td></tr>
+	<tr><th scope="row" style="text-align:left;">Date:</th><td>{{ created_at }}</td></tr>
+	<tr><th scope="row" style="text-align:left;">Server:</th><td>{{ server }}</td></tr>
+	<tr><th scope="row" style="text-align:left;">MAIL From:</th><td>{{ mail_from }}</td></tr>
+	<tr><th scope="row" style="text-align:left;">RCPT To:</th><td>{{ rcpt_to }}</td></tr>
+	<tr><th scope="row" style="text-align:left;">From:</th><td>{{ mime_from }}</td></tr>
+	<tr><th scope="row" style="text-align:left;">To:</th><td>{{ mime_to }}</td></tr>
+	<tr><th scope="row" style="text-align:left;">Subject:</th><td>'{{ subject }}'</td></tr>
+	<tr><th scope="row" style="text-align:left;">Mail Queue ID:</th><td>{{ qid }}</td></tr>
+	<tr><th scope="row" style="text-align:left;">Spam Score:</th><td>{{ score }}</td></tr>
+	<tr><th scope="row" style="text-align:left;">Virus Detected:</th><td>{% if has_virus %}Yes {{ virus_name }}{% else %}No{% endif %}</td></tr>
+	<tr><th scope="row" style="text-align:left;">Action:</th><td>{{ action }} ({{ getDelivery(action) }})</td></tr>
 </table>
 
 <p>
-<a target='_blank' href='{{ detailurl }}'>Click here to view mail details</a>.
+	<a target='_blank' href='{{ detailurl }}'>Click here to view mail details</a>.
 </p>
 <h4>{{ signature | nl2br }}</h4>
 
