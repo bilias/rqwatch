@@ -101,7 +101,7 @@ class Controller
 
 	// the token in a POST form's body, never in the query (it would be in
 	// the logs and the Referer): every action that checks one is POST only
-	protected function csrfValidPost(string $id): bool {
+	protected function csrfValid(string $id): bool {
 		$token = $this->request->request->get('_token');
 
 		if (!is_string($token) || $token === '') {

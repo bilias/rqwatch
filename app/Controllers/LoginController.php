@@ -73,7 +73,7 @@ final class LoginController extends ViewController
 	}
 
 	public function logout(): Response {
-		if (!$this->csrfValidPost('logout')) {
+		if (!$this->csrfValid('logout')) {
 			$this->fileLogger->warning(
 				"Logout without valid token for '{$this->username}' from " . Helper::remote_addr()
 			);

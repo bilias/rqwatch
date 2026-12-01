@@ -164,7 +164,7 @@ final class ControllerHelpersTest extends UnitTestCase
 		$manager = self::call($issuer, 'csrfManager');
 		$this->assertSame($manager, self::call($issuer, 'csrfManager'), 'one manager per controller');
 		$token = $sent ?? $manager->getToken('logout')->getValue();
-		$this->assertSame($valid, self::call($this->controller($session, ['_token' => $token]), 'csrfValidPost', $id));
+		$this->assertSame($valid, self::call($this->controller($session, ['_token' => $token]), 'csrfValid', $id));
 	}
 
 	// a valid token in the query, where links had it, is no token
@@ -173,7 +173,7 @@ final class ControllerHelpersTest extends UnitTestCase
 		/** @var CsrfTokenManager $manager */
 		$manager = self::call($this->controller($session), 'csrfManager');
 		$token = $manager->getToken('logout')->getValue();
-		$this->assertFalse(self::call($this->controller($session, [], ['_token' => $token]), 'csrfValidPost', 'logout'));
+		$this->assertFalse(self::call($this->controller($session, [], ['_token' => $token]), 'csrfValid', 'logout'));
 	}
 
 	// even when one was issued for the id
@@ -183,7 +183,7 @@ final class ControllerHelpersTest extends UnitTestCase
 		$manager = self::call($controller, 'csrfManager');
 		$this->assertInstanceOf(CsrfTokenManager::class, $manager);
 		$manager->getToken('logout');
-		$this->assertFalse(self::call($controller, 'csrfValidPost', 'logout'));
+		$this->assertFalse(self::call($controller, 'csrfValid', 'logout'));
 	}
 
 	public function testLoggedOut(): void {

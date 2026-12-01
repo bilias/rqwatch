@@ -106,7 +106,7 @@ final class UserController extends ViewController
 			return new RedirectResponse($this->getHomepageUrl());
 		}
 
-		if (!$this->csrfValidPost('throttle_clear')) {
+		if (!$this->csrfValid('throttle_clear')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on clearThrottle from " . Helper::remote_addr()
 			);
@@ -622,7 +622,7 @@ final class UserController extends ViewController
 			return new RedirectResponse($this->getHomepageUrl());
 		}
 
-		if (!$this->csrfValidPost('user_loginas')) {
+		if (!$this->csrfValid('user_loginas')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on loginAs from " . Helper::remote_addr()
 			);

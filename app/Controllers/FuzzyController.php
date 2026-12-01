@@ -348,7 +348,7 @@ final class FuzzyController extends ViewController
 			return new RedirectResponse($this->getHomepageUrl());
 		}
 
-		if (!$this->csrfValidPost($csrfId)) {
+		if (!$this->csrfValid($csrfId)) {
 			$this->fileLogger->warning(
 				"CSRF check failed on {$csrfId} from " . Helper::remote_addr()
 			);
