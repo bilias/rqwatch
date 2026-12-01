@@ -8,7 +8,8 @@
 # Runs PHPStan and Psalm once per target PHP version, as CI does. The target
 # is configuration (PHPStan phpVersion, Psalm --php-version), not the PHP that
 # runs the tools, so a version need not be installed. QA_ANALYSE_PHP lists the
-# versions, default "8.3 8.4 8.5" (keep in sync with the matrix in ci.yml).
+# versions, default "8.3 8.4 8.5" (keep in sync with the matrix in ci.yml;
+# 8.3 is unsupported and untested but still runs, so it is still analysed).
 # Every version runs even if one fails; the exit status says if any did.
 # Run from the project root.
 set -u

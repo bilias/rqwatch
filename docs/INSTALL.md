@@ -20,12 +20,12 @@
 <!--te-->
 
 ## Setup
-Development and production environments are primarily tested on Rocky Linux 9 (RHEL 9), using PHP 8.4, MariaDB 10.6 (or later) and Valkey 8 (Redis should be fine too); CI also tests PHP 8.3 and 8.5.\
+Development and production environments are primarily tested on Rocky Linux 9 (RHEL 9), using PHP 8.4, MariaDB 10.6 (or later) and Valkey 8 (Redis should be fine too); CI also tests PHP 8.5.\
 However, Rqwatch should run on any system with minor adjustments, as it requires no exotic components.
 
 ## Requirements
 
-**PHP 8.4** (8.3 and 8.5 are also supported) with:
+**PHP 8.4** (8.5 is also supported; 8.3 still runs but is no longer supported or tested, and will stop working in a later release) with:
 
 - php-fpm
 

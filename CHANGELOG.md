@@ -2,6 +2,9 @@
 
 ## Master Dev Branch
 
+### 2026-12-01
+- PHP 8.3 is no longer supported or tested (it still runs for now); use PHP 8.4 or 8.5
+
 ## Version v2.2.1 - Released: 2026-11-30
 
 ### 2026-11-30

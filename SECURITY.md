@@ -12,7 +12,7 @@ On every push, [CI](.github/workflows/ci.yml) runs:
 - unit, integration and end-to-end tests, the last with a real Rspamd, MariaDB and Redis
 - ShellCheck on the shell scripts
 
-The analysis and the tests run on PHP 8.3, 8.4 and 8.5.
+The tests run on PHP 8.4 and 8.5, the analysis also on PHP 8.3 (unsupported, but it still runs).
 
 Every week, an OWASP ZAP scan runs against the running application, as a user and as an admin.
 

@@ -84,6 +84,7 @@ jobs:
       fail-fast: false
       matrix:
         # quoted: 8.3 is a number in YAML; keep in sync with QA_ANALYSE_PHP in qa/analyse.sh
+        # 8.3 is unsupported and untested but still runs: analysed here so it keeps running
         php: ['8.3', '8.4', '8.5']
     env:
       PHP_TARGET: ${{ matrix.php }}
@@ -236,8 +237,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # quoted: 8.3 is a number in YAML
-        php: ['8.3', '8.4', '8.5']
+        # quoted: 8.4 is a number in YAML; 8.3 only in the static job
+        php: ['8.4', '8.5']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -277,8 +278,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # quoted: 8.3 is a number in YAML
-        php: ['8.3', '8.4', '8.5']
+        # quoted: 8.4 is a number in YAML; 8.3 only in the static job
+        php: ['8.4', '8.5']
     services:
       mariadb:
         # production's major version; keep in sync with MARIADB_IMAGE in qa/integration-tests.sh
@@ -375,8 +376,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # quoted: 8.3 is a number in YAML
-        php: ['8.3', '8.4', '8.5']
+        # quoted: 8.4 is a number in YAML; 8.3 only in the static job
+        php: ['8.4', '8.5']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
