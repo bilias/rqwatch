@@ -1,0 +1,29 @@
+# Rqwatch: djLint settings for composer twig-lint (qa/twig-lint.sh)
+# Copyright (C) 2026 Giannis Kapetanakis
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Twig has no profile of its own; Nunjucks has the same tag syntax
+profile = "nunjucks"
+extension = "twig"
+# H008, T002: single or double quotes, in attributes and in tags, are both
+#   fine; the templates use both
+# H023: entity references are deliberate: &#10; is the line break inside a
+#   data-confirm message, &copy; the footer's sign
+ignore = "H008,T002,H023"
+
+[per-file-ignores]
+# H025: the page skeleton is split across files, so <html>, <body> and their
+#   closing tags are each in a different one
+"app/Views/partials/head.html.twig" = "H025"
+"app/Views/base.html.twig" = "H025"
+"app/Views/minimal.html.twig" = "H025"
+"app/Views/mail/footer.twig" = "H025"
+# H021: many mail clients drop <style> sheets, so mails carry inline styles
+"app/Views/mail/header.twig" = "H025,H021"
+"app/Views/mail/notify.html.twig" = "H021"
+"app/Views/mail/notify_admin.html.twig" = "H021"
+"app/Views/mail/release.html.twig" = "H021"
+# H020: the three empty spans are the lines of the mobile menu button
+"app/Views/partials/menu.twig" = "H020"
