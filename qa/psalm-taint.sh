@@ -43,4 +43,17 @@ if grep -q 'name="tests"' "${config}" || ! grep -q 'findUnusedIssueHandlerSuppre
 	exit 1
 fi
 
-vendor/bin/psalm -c "${config}" --taint-analysis --no-cache --ignore-baseline --no-progress "$@"
+version=$(php -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("vimeo/psalm");')
+dirs=$(sed -n 's/^\t\t<directory name="\([^"]*\)" \/>$/\1/p' "${config}" | paste -s -d ' ' -)
+echo "=== Psalm taint analysis, Psalm ${version}: ${dirs}"
+status=0
+vendor/bin/psalm -c "${config}" --taint-analysis --no-cache --ignore-baseline --no-progress "$@" || status=$?
+if [ "${status}" -ne 0 ]; then
+	echo "=== Psalm taint analysis: failed (exit ${status})" >&2
+elif [ -n "${GITHUB_ACTIONS:-}" ]; then
+	# with a report under GitHub Actions Psalm exits 0 on findings too
+	echo "=== Psalm taint analysis: finished, findings (if any) are in the report"
+else
+	echo "=== Psalm taint analysis: clean"
+fi
+exit "${status}"

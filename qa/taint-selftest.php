@@ -69,4 +69,4 @@ if ($failures !== []) {
 	fwrite(STDERR, "taint self-test failed:\n  " . implode("\n  ", $failures) . "\n");
 	exit(1);
 }
-echo 'taint self-test: ' . count($expected) . " probes as expected\n";
+echo '=== Taint self-test: clean, ' . count($expected) . " probes as expected\n";

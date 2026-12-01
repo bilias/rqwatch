@@ -19,9 +19,18 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 report=${dir}/report.json  # Psalm picks the format by extension
 
+version=$(php -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("vimeo/psalm");')
+echo "=== Taint self-test, Psalm ${version}: qa/taint-selftest/probes.php"
+
 # exits non-zero when it reports the probes, which it must; extra arguments
 # (--php-version=X.Y) go to psalm
 vendor/bin/psalm -c qa/taint-selftest/psalm.xml --taint-analysis --no-cache \
 	--no-progress --report="${report}" --report-show-info=false "$@" >/dev/null || true
 
-php qa/taint-selftest.php < "${report}"
+# prints the clean line itself, with the number of probes
+status=0
+php qa/taint-selftest.php < "${report}" || status=$?
+if [ "${status}" -ne 0 ]; then
+	echo "=== Taint self-test: failed (exit ${status})" >&2
+fi
+exit "${status}"
