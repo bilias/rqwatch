@@ -111,8 +111,8 @@ rules:
           - pattern-inside: $API->dropLogResponse(...)
           - pattern-inside: $HELPER::debug_exception_err(...)
           - pattern-inside: $HELPER::debug_exception_warn(...)
-      # what is logged: a variable, a property, a method, an array key or a
-      # setting whose name says credential
+      # what is logged: a variable, a property, a method, an array key, a
+      # getter's key or a setting whose name says credential
       - pattern-either:
           - patterns:
               - pattern: $NAME
@@ -126,6 +126,12 @@ rules:
               - pattern-either:
                   - pattern: $OBJ->$NAME
                   - pattern: $ARR["$NAME"]
+                  # a getter with the name as its key: $request->headers->get('Authorization')
+                  - patterns:
+                      - pattern: $OBJ->$GETTER("$NAME", ...)
+                      - metavariable-regex:
+                          metavariable: $GETTER
+                          regex: ^get\w*$
                   - pattern: Helper::$READ("$NAME", ...)
                   - pattern: Config::$READ("$NAME", ...)
                   - pattern: getenv("$NAME")
