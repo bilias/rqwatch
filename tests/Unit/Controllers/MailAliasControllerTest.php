@@ -15,8 +15,9 @@
  ._+-@, else back to the list): the search form posts there, refused when
  invalid. Adding an alias lowercases both addresses and needs the user,
  and the alias not already the user's; once saved it is logged, said and
- back to the list. Deleting needs its CSRF token and the alias; it is
- logged and said. The quarantine-id box on each page goes to the mail.
+ back to the list. A save that fails is logged with its cause and said
+ without it. Deleting needs its CSRF token and the alias; it is logged and
+ said. The quarantine-id box on each page goes to the mail.
 */
 
 namespace Tests\Unit\Controllers;
@@ -293,8 +294,11 @@ final class MailAliasControllerTest extends ControllerTestCase
 		// said on the form page, which shows the messages: in its errors and as a message
 		$this->assertSame([], self::flashes($request));
 		$html = (string) $response->getContent();
-		$this->assertMatchesRegularExpression("#<div class='user_errors'>\\s*Duplicate entry#", $html);
-		$this->assertMatchesRegularExpression('#<div class="flash-error">\\s*Duplicate entry#', $html);
+		$this->assertMatchesRegularExpression("#<div class='user_errors'>\\s*Alias creation failed#", $html);
+		$this->assertMatchesRegularExpression('#<div class="flash-error">\\s*Alias creation failed#', $html);
+		// the cause is in the log, not in the page
+		$this->assertStringNotContainsString('Duplicate entry', $html);
+		$this->assertSame(["error Creation of alias 'a.smith@example.org' for 'alice' by 'root' failed: Duplicate entry"], $this->log->lines);
 		$this->assertStringContainsString('name="mail_alias_form[alias]"', $html);
 	}
 

@@ -217,7 +217,9 @@ final class MailAliasController extends ViewController
 				}
 				return new RedirectResponse($this->getAdminAliasesUrl());
 			} catch (Exception $e) {
-				$error = $e->getMessage();
+				// the cause is for the log: a database error's text carries the SQL
+				$this->fileLogger->error("Creation of alias '{$alias}' for '{$username}' by '{$this->username}' failed: " . $e->getMessage());
+				$error = "Alias creation failed";
 				$this->flashbag->add('error', $error);
 			}
 		}
