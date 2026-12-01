@@ -1,0 +1,39 @@
+# Config of typos (qa/typos.sh, composer typos): spelling in the code,
+# comments, docs, CHANGELOG and release notes. Every exception says why it
+# is one. Keys of extend-words are matched without case.
+
+[files]
+extend-exclude = [
+	# vendored, minified Chart.js
+	"chart.umd.min.js",
+]
+
+[default]
+extend-ignore-re = [
+	# SQL statement names with -s or -ed, which typos splits as INSER-Ts
+	'\b(?:INSERT|UPDATE|DELETE|TABLE)(?:s|ed)\b',
+	# random secrets and placeholders (tests/PublishedSecrets.php, docs/INSTALL.md)
+	'[A-Za-z0-9]{32,}',
+	# EnvValidatorTest's misspelt boolean, on purpose
+	"'ture'",
+	# OptimizeTableTest's temp directory prefix
+	'rqwatch-ot-',
+	# the file's old name, in the CHANGELOG
+	'Controler\.php',
+]
+
+[default.extend-words]
+# SMTP's HELO command
+helo = "helo"
+# Galera's Total Order Isolation
+toi = "toi"
+# the dead-code detector's term (qa/phpstan-deadcode.neon)
+excluder = "excluder"
+# a valid spelling
+unparseable = "unparseable"
+# "look-alikes"
+alikes = "alikes"
+# From headers (MailLogTest::mimeFroms)
+froms = "froms"
+# café cut short by an escape or a broken byte: "Caf\xE9" in tests and fuzz seeds
+caf = "caf"
