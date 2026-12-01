@@ -154,3 +154,22 @@ rules:
     # further in; list(, $x) is read by the first parser and is not matched
     patterns:
       - pattern-regex: \[\s*,\s*[\$\[]|\[[^\]\[()\n]*,\s*,
+
+  - id: rqwatch-log-direct
+    languages: [php]
+    severity: WARNING
+    message: >-
+      A log line written past the loggers. Only the loggers from LoggerFactory
+      take line breaks and control characters out of what they write
+      (SafeLineFormatter), so a value in the line cannot start a line of its
+      own. Log through $this->logger, $this->fileLogger or $this->syslogLogger.
+    metadata:
+      category: security
+      cwe: ["CWE-117: Improper Output Neutralization for Logs"]
+    # the functions that write to the PHP error log or to syslog, also when
+    # called with a leading backslash
+    patterns:
+      - pattern: $FUNC(...)
+      - metavariable-regex:
+          metavariable: $FUNC
+          regex: ^\\?(error_log|syslog|openlog|trigger_error|user_error)$
