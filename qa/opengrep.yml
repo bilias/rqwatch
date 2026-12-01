@@ -139,6 +139,83 @@ rules:
               - pattern: '"..."'
               - pattern-regex: (?:\$\{?|->|\[['"]?)(?:\w*(?i:passw(or)?d(_hash)?|secrets?|token(_hash)?|dsn|api_?key|credentials?|authorization|session_?id)|(\w*_)?(?i:pass|pw)|\w*[a-z0-9]Pass)(?![\w\[]|->)
 
+  - id: rqwatch-log-dump
+    mode: taint
+    languages: [php]
+    severity: WARNING
+    message: >-
+      A whole request, header, cookie, session, environment or form array in a
+      log line. These hold passwords, tokens and cookies along with the rest.
+      Log the single values the line needs. If nothing in this one is a
+      credential, mark the line with nosemgrep and the reason.
+    metadata:
+      category: security
+      cwe: ["CWE-532: Insertion of Sensitive Information into Log File"]
+    # what is dumped, followed within a function through assignments,
+    # json_encode(), print_r() and the like, and through a foreach over it
+    pattern-sources:
+      - patterns:
+          - pattern: $SUPER
+          - metavariable-regex:
+              metavariable: $SUPER
+              regex: ^\$_(POST|GET|REQUEST|SERVER|COOKIE|SESSION|ENV)$
+      # a Symfony request: one of its bags (->all(), or as text) ...
+      - patterns:
+          - pattern-either:
+              - pattern: $REQUEST->$BAG->all()
+              - patterns:
+                  - pattern: $REQUEST->$BAG
+                  - pattern-not-inside: $REQUEST->$BAG->$METHOD(...)
+          - metavariable-regex:
+              metavariable: $BAG
+              regex: ^(request|query|headers|cookies|server)$
+          - metavariable-regex: &request
+              metavariable: $REQUEST
+              regex: (?i).*request$
+      # ... its body, or all of it as text
+      - patterns:
+          - pattern-either:
+              - pattern: $REQUEST->getContent(...)
+              - pattern: (string) $REQUEST
+          - metavariable-regex: *request
+      - patterns:
+          - pattern: $SESSION->all()
+          - metavariable-regex:
+              metavariable: $SESSION
+              regex: (?i).*session$
+      - pattern: getallheaders()
+      - pattern: apache_request_headers()
+      - pattern: getenv()
+      # a form's data: the user forms have the password fields
+      - pattern: FormHelper::submittedData(...)
+      - patterns:
+          - pattern: $FORM->getData()
+          - metavariable-regex:
+              metavariable: $FORM
+              regex: (?i).*form$
+    # one value of it is not a dump (rqwatch-log-secret looks at its key), nor
+    # is its size or its keys
+    pattern-sanitizers:
+      - pattern: $ARRAY[$KEY]
+      - pattern: count(...)
+      - pattern: array_keys(...)
+      - pattern: array_key_exists(...)
+      - pattern: empty(...)
+      - pattern: isset(...)
+    # the log sinks of rqwatch-log-secret
+    pattern-sinks:
+      - patterns:
+          - pattern: $LOGGER->$LEVEL(...)
+          - metavariable-regex:
+              metavariable: $LEVEL
+              regex: ^(debug|info|notice|warning|error|critical|alert|emergency|log)$
+          - metavariable-regex:
+              metavariable: $LOGGER
+              regex: (?i).*logger
+      - pattern: $API->dropLogResponse(...)
+      - pattern: $HELPER::debug_exception_err(...)
+      - pattern: $HELPER::debug_exception_warn(...)
+
   - id: rqwatch-skipped-element
     languages: [php]
     severity: WARNING
