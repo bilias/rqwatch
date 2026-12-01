@@ -49,6 +49,7 @@ final class EnvValidatorTest extends UnitTestCase
 			'a bad escape' => ['A="Tr0ub4dor\qHorse-Staple"', 'an unexpected escape sequence in line 1 (A)'],
 			'a long value, cut by Dotenv' => ["A=1\nB=" . str_repeat('Tr0ub4dor ', 12), 'unexpected whitespace in line 2 (B)'],
 			'the same text in a comment' => ["# was: Tr0ub4dor Horse-Staple\nA=1\nDB_PASS=Tr0ub4dor Horse-Staple", 'unexpected whitespace in line 3 (DB_PASS)'],
+			'and in an indented comment' => ["  # was: Tr0ub4dor Horse-Staple\nDB_PASS=Tr0ub4dor Horse-Staple", 'unexpected whitespace in line 2 (DB_PASS)'],
 			'a name with a blank: no key to give' => ["A=1\nTr0ub4dor Horse=x", 'an invalid name in line 2'],
 			'no name' => ["A=1\n=Tr0ub4dor", 'an unexpected equals in line 2'],
 		];
@@ -71,11 +72,17 @@ final class EnvValidatorTest extends UnitTestCase
 	public static function parseMessages(): array {
 		return [
 			'not Dotenv\'s wording' => ['Failed to parse dotenv file. Stopped at [Tr0ub4dor].', 'A=Tr0ub4dor', 'syntax error'],
-			'no text at the end' => ['Encountered unexpected whitespace at [Tr0ub4dor] somewhere', 'A=Tr0ub4dor', 'syntax error'],
+			'the text is not the end' => ['Encountered unexpected whitespace at [Tr0ub4dor]. And more', 'A=Tr0ub4dor', 'syntax error'],
+			'a line break after it' => ["Encountered unexpected whitespace at [Tr0ub4dor].\n", 'A=Tr0ub4dor', 'syntax error'],
+			'a line break in the text' => ["Encountered unexpected whitespace at [Tr0ub4dor\nHorse].", 'A=Tr0ub4dor', 'unexpected whitespace'],
 			'a kind that is not words' => ['Encountered Tr0ub4dor at [x].', 'A=x', 'syntax error'],
 			'the text is not in the file' => ['Encountered unexpected whitespace at [Tr0ub4dor Horse].', "A=1\nB=2", 'unexpected whitespace'],
 			'no text' => ['Encountered unexpected whitespace at [].', "A=1\nB=2", 'unexpected whitespace'],
 			'an empty file' => ['Encountered unexpected whitespace at [a b].', '', 'unexpected whitespace'],
+			// Dotenv cuts at 80 bytes and adds three dots: only then are the dots not part of the text
+			'83 bytes without the dots: searched whole' => ['Encountered unexpected whitespace at [' . str_repeat('a', 79) . ' bcd].', 'A=' . str_repeat('a', 79) . " bXX\nB=" . str_repeat('a', 79) . ' bcd', 'unexpected whitespace in line 2 (B)'],
+			'cut by Dotenv: its 80 bytes searched, no fewer' => ['Encountered unexpected whitespace at [' . str_repeat('a', 78) . ' b...].', 'A=' . str_repeat('a', 78) . " X\nB=" . str_repeat('a', 78) . ' bcdef', 'unexpected whitespace in line 2 (B)'],
+			'dots that are the text\'s own' => ['Encountered unexpected whitespace at [a b...].', "A=a b\nB=a b...", 'unexpected whitespace in line 2 (B)'],
 			'a text that ends in dots' => ['Encountered unexpected whitespace at [' . str_repeat('a', 79) . ' ...].', 'B=' . str_repeat('a', 79) . ' ...', 'unexpected whitespace in line 1 (B)'],
 			'a bracket in the text' => ['Encountered unexpected whitespace at [a]. b].', "A=1\nB=a]. b", 'unexpected whitespace in line 2 (B)'],
 			'a key with a dot' => ['Encountered unexpected whitespace at [a b].', "\tMY.KEY = a b", 'unexpected whitespace in line 1 (MY.KEY)'],

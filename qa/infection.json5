@@ -26,6 +26,8 @@
 		},
 		"UnwrapArrayUnique": {
 			"ignore": [
+				// a text twice in str_replace()'s list replaces nothing more
+				"App\\Core\\Logging\\SecretRedactor::loadEnv::71",
 				// a repeated address does not change array_intersect()'s count
 				"App\\Controllers\\MailLogController::releaseMail::981"
 			]
@@ -103,8 +105,8 @@
 				"App\\Controllers\\MailLogController::showQuarantinePerMonth::714",
 				// a weight checked to be digits compares and adds as its number
 				"App\\Controllers\\FuzzyController::learn::187",
-				"App\\Controllers\\FuzzyController::boost::281",
-				"App\\Controllers\\FuzzyController::boost::290",
+				"App\\Controllers\\FuzzyController::boost::282",
+				"App\\Controllers\\FuzzyController::boost::291",
 				// entry ids are array keys of digits, which PHP already holds as ints
 				"App\\Services\\MapHitService::longestPrefix::358",
 				// a length of digits compares with an int as its number does
@@ -178,7 +180,7 @@
 		"Coalesce": {
 			"ignore": [
 				// checkSet() and checkInt() report the same for a missing or non-string value
-				"App\\Configuration\\EnvValidator::errors::96",
+				"App\\Configuration\\EnvValidator::errors::131",
 				// mailparse always sets is_group; a group's ":;" is no address anyway
 				"App\\Utils\\Helper::getMailFromMime::1386"
 			]
@@ -297,6 +299,8 @@
 		},
 		"GreaterThan": {
 			"ignore": [
+				// no parameter matched leaves nothing to add either way
+				"App\\Core\\Logging\\SecretRedactor::dsnPasswords::108",
 				// no addresses matched leaves the loop empty either way
 				"App\\Utils\\Helper::extract_mail_relays::1148",
 				// one second at the idle limit; a test would race the clock
@@ -360,7 +364,7 @@
 				// every mailparse entry is an array
 				"App\\Utils\\Helper::getMailFromMime::1386",
 				// without ALLOW_DEGRADED_DB the boot exits: no unit test sees the difference
-				"App\\Core\\Kernel::refuseOnErrors::182"
+				"App\\Core\\Kernel::refuseOnErrors::192"
 			]
 		},
 		"LogicalOr": {
@@ -369,7 +373,7 @@
 				"App\\Controllers\\MapController::addMapEntry::694",
 				"App\\Controllers\\MapController::editMapEntry::865",
 				// no row has no others; with none shared the checks below find nothing to warn about
-				"App\\Controllers\\FuzzyController::warnShared::405",
+				"App\\Controllers\\FuzzyController::warnShared::406",
 				// php-ip's isPrivate() or isReserved() already covers loopback and link-local
 				"App\\Utils\\Helper::isLocalOrReservedIp::1231",
 				// valid UTF-8 comes out of toUtf8() unchanged
@@ -406,7 +410,7 @@
 				// every caller has checked the table already (mail_logs in verifySchema())
 				"App\\Core\\Database\\Database::requireColumn::240",
 				// a required migration pending ends the boot (exit): Integration's BootTest
-				"App\\Core\\Kernel::verifyRequiredMigrations::264",
+				"App\\Core\\Kernel::verifyRequiredMigrations::274",
 				// a new Response is 200
 				"App\\Api\\MetadataImporterMultipartApi::handle::610"
 			]
@@ -489,7 +493,7 @@
 				// the same redirect follows the try
 				"App\\Controllers\\LoginController::logout_openidc::130",
 				// no row has no others; with none shared the checks below find nothing to warn about
-				"App\\Controllers\\FuzzyController::warnShared::406",
+				"App\\Controllers\\FuzzyController::warnShared::407",
 				// a session's version is an int (logins store ?? 0) and users.session_version is NOT NULL:
 				// a user gone, or no version in the session, fails the comparison that follows as well
 				"App\\Core\\Middleware\\AuthMiddleware::sessionStillValid::99",
@@ -542,8 +546,8 @@
 		"SpreadOneItem": {
 			// one-key lists: [...$a][0] is $a
 			"ignore": [
-				"App\\Configuration\\EnvValidator::errors::90",
-				"App\\Configuration\\EnvValidator::errors::131"
+				"App\\Configuration\\EnvValidator::errors::125",
+				"App\\Configuration\\EnvValidator::errors::166"
 			]
 		},
 		"SpreadRemoval": {
@@ -620,6 +624,8 @@
 		},
 		"UnwrapArrayValues": {
 			"ignore": [
+				// usort() numbers the list anew
+				"App\\Core\\Logging\\SecretRedactor::loadEnv::71",
 				// the filters are only iterated, and appended to after: their keys show nowhere
 				"App\\Controllers\\MailLogController::showResults::181",
 				"App\\Controllers\\MailLogController::showResults::217",
