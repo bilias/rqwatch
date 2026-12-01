@@ -145,6 +145,80 @@ rules:
               - pattern: '"..."'
               - pattern-regex: (?:\$\{?|->|\[['"]?)(?:\w*(?i:passw(or)?d(_hash)?|secrets?|token(_hash)?|dsn|api_?key|credentials?|authorization|session_?id)|(\w*_)?(?i:pass|pw)|\w*[a-z0-9]Pass)(?![\w\[]|->)
 
+  - id: rqwatch-log-secret-flow
+    mode: taint
+    languages: [php]
+    severity: WARNING
+    message: >-
+      A value named like a credential reaches a log line through a variable
+      ("$x = $password;" and later "$logger->info($x)"). Credentials must not
+      reach the logs. If this value is not one, mark the line with nosemgrep
+      and the reason.
+    metadata:
+      category: security
+      cwe: ["CWE-532: Insertion of Sensitive Information into Log File"]
+    # The value is followed within one function: through assignments, string
+    # building and arrays, and through the string functions listed below. It
+    # is not followed through other calls: the reply of a request made with a
+    # password is not the password
+    options:
+      taint_assume_safe_functions: true
+    pattern-sources:
+      - patterns:
+          # the names of rqwatch-log-secret; a method's name is not a source
+          - pattern-either:
+              - patterns:
+                  - pattern: $NAME
+                  - pattern-not-inside: $NAME->$MEMBER
+                  - pattern-not-inside: $NAME->$METHOD(...)
+              - patterns:
+                  - pattern: $OBJ->$NAME
+                  - pattern-not-inside: $OBJ->$NAME(...)
+              - pattern: $ARR["$NAME"]
+              - patterns:
+                  - pattern: $OBJ->$GETTER("$NAME", ...)
+                  - metavariable-regex:
+                      metavariable: $GETTER
+                      regex: ^get\w*$
+              - pattern: Helper::$READ("$NAME", ...)
+              - pattern: Config::$READ("$NAME", ...)
+              - pattern: getenv("$NAME")
+          - metavariable-regex: *credential
+          # written in the log call itself it is rqwatch-log-secret's finding
+          - pattern-not-inside:
+              patterns:
+                - pattern: $LOGGER->$LEVEL(...)
+                - metavariable-regex:
+                    metavariable: $LEVEL
+                    regex: ^(debug|info|notice|warning|error|critical|alert|emergency|log)$
+                - metavariable-regex:
+                    metavariable: $LOGGER
+                    regex: (?i).*logger
+          - pattern-not-inside: $API->dropLogResponse(...)
+          - pattern-not-inside: $HELPER::debug_exception_err(...)
+          - pattern-not-inside: $HELPER::debug_exception_warn(...)
+    pattern-propagators:
+      - patterns:
+          - pattern: $TO = $FUNC(..., $FROM, ...)
+          - metavariable-regex:
+              metavariable: $FUNC
+              regex: ^\\?(trim|ltrim|rtrim|sprintf|vsprintf|strtolower|strtoupper|substr|mb_substr|mb_strimwidth|str_replace|preg_replace|implode|json_encode|print_r|var_export|serialize|http_build_query|base64_encode|bin2hex|urlencode|rawurlencode|strval|array_merge)$
+        from: $FROM
+        to: $TO
+    # the log sinks, as in rqwatch-log-secret
+    pattern-sinks: &log_sinks
+      - patterns:
+          - pattern: $LOGGER->$LEVEL(...)
+          - metavariable-regex:
+              metavariable: $LEVEL
+              regex: ^(debug|info|notice|warning|error|critical|alert|emergency|log)$
+          - metavariable-regex:
+              metavariable: $LOGGER
+              regex: (?i).*logger
+      - pattern: $API->dropLogResponse(...)
+      - pattern: $HELPER::debug_exception_err(...)
+      - pattern: $HELPER::debug_exception_warn(...)
+
   - id: rqwatch-log-dump
     mode: taint
     languages: [php]
@@ -208,19 +282,8 @@ rules:
       - pattern: array_key_exists(...)
       - pattern: empty(...)
       - pattern: isset(...)
-    # the log sinks of rqwatch-log-secret
-    pattern-sinks:
-      - patterns:
-          - pattern: $LOGGER->$LEVEL(...)
-          - metavariable-regex:
-              metavariable: $LEVEL
-              regex: ^(debug|info|notice|warning|error|critical|alert|emergency|log)$
-          - metavariable-regex:
-              metavariable: $LOGGER
-              regex: (?i).*logger
-      - pattern: $API->dropLogResponse(...)
-      - pattern: $HELPER::debug_exception_err(...)
-      - pattern: $HELPER::debug_exception_warn(...)
+    # the log sinks, the list of rqwatch-log-secret-flow
+    pattern-sinks: *log_sinks
 
   - id: rqwatch-skipped-element
     languages: [php]
