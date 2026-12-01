@@ -14,13 +14,16 @@
  (int) or env_bool() would silently misread are refused, the WEB_* keys and
  OPENIDC_TRUSTED_HOSTS are checked by the web entry point only, and a
  published secret is refused in each key where that key is read: a plain
- secret whole, a DSN part by part.
+ secret whole, a DSN part by part. A .env that does not parse is described
+ for the log by the kind of error, the line and its key, without the text
+ Dotenv quotes, which may be a secret.
 */
 
 namespace Tests\Unit\Core;
 
 use App\Configuration\EnvValidator;
 use Dotenv\Dotenv;
+use Dotenv\Exception\InvalidFileException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\PublishedSecrets;
 use Tests\Unit\UnitTestCase;
@@ -34,6 +37,54 @@ final class EnvValidatorTest extends UnitTestCase
 			'DB_PORT' => '3306', 'MY_API_SERVER_ALIAS' => 'mx1', 'QUARANTINE_DIR' => '/quarantine',
 			'QUARANTINE_DAYS' => '180', 'WEB_HOST' => 'rqwatch.example.com', 'WEB_SCHEME' => 'https', 'WEB_BASE' => '',
 		];
+	}
+
+	/** @return array<string, array{string, string}> a .env that does not parse, what the log gets */
+	public static function unparsable(): array {
+		return [
+			'a blank in a password' => ["A=1\n\nDB_PASS=Tr0ub4dor Horse-Staple\nB=2", 'unexpected whitespace in line 3 (DB_PASS)'],
+			'CRLF lines' => ["A=1\r\nDB_PASS=Tr0ub4dor Horse-Staple\r\n", 'unexpected whitespace in line 2 (DB_PASS)'],
+			'text after a quoted value' => ["A=1\n  export DB_PASS='Tr0ub4dor' Horse-Staple", 'unexpected whitespace in line 2 (DB_PASS)'],
+			'no closing quote' => ["A=1\nB=\"Tr0ub4dor Horse-Staple\nC=2", 'a missing closing quote in line 2 (B)'],
+			'a bad escape' => ['A="Tr0ub4dor\qHorse-Staple"', 'an unexpected escape sequence in line 1 (A)'],
+			'a long value, cut by Dotenv' => ["A=1\nB=" . str_repeat('Tr0ub4dor ', 12), 'unexpected whitespace in line 2 (B)'],
+			'the same text in a comment' => ["# was: Tr0ub4dor Horse-Staple\nA=1\nDB_PASS=Tr0ub4dor Horse-Staple", 'unexpected whitespace in line 3 (DB_PASS)'],
+			'a name with a blank: no key to give' => ["A=1\nTr0ub4dor Horse=x", 'an invalid name in line 2'],
+			'no name' => ["A=1\n=Tr0ub4dor", 'an unexpected equals in line 2'],
+		];
+	}
+
+	#[DataProvider('unparsable')]
+	public function testParseErrorWithoutTheText(string $content, string $expected): void {
+		try {
+			Dotenv::parse($content);
+			$this->fail('Dotenv parsed it');
+		} catch (InvalidFileException $e) {
+			// what would have been logged
+			$this->assertStringContainsString('Tr0ub4dor', $e->getMessage());
+			$error = EnvValidator::parseError($e->getMessage(), $content);
+			$this->assertSame($expected, $error);
+		}
+	}
+
+	/** @return array<string, array{string, string, string}> message, content, what the log gets */
+	public static function parseMessages(): array {
+		return [
+			'not Dotenv\'s wording' => ['Failed to parse dotenv file. Stopped at [Tr0ub4dor].', 'A=Tr0ub4dor', 'syntax error'],
+			'no text at the end' => ['Encountered unexpected whitespace at [Tr0ub4dor] somewhere', 'A=Tr0ub4dor', 'syntax error'],
+			'a kind that is not words' => ['Encountered Tr0ub4dor at [x].', 'A=x', 'syntax error'],
+			'the text is not in the file' => ['Encountered unexpected whitespace at [Tr0ub4dor Horse].', "A=1\nB=2", 'unexpected whitespace'],
+			'no text' => ['Encountered unexpected whitespace at [].', "A=1\nB=2", 'unexpected whitespace'],
+			'an empty file' => ['Encountered unexpected whitespace at [a b].', '', 'unexpected whitespace'],
+			'a text that ends in dots' => ['Encountered unexpected whitespace at [' . str_repeat('a', 79) . ' ...].', 'B=' . str_repeat('a', 79) . ' ...', 'unexpected whitespace in line 1 (B)'],
+			'a bracket in the text' => ['Encountered unexpected whitespace at [a]. b].', "A=1\nB=a]. b", 'unexpected whitespace in line 2 (B)'],
+			'a key with a dot' => ['Encountered unexpected whitespace at [a b].', "\tMY.KEY = a b", 'unexpected whitespace in line 1 (MY.KEY)'],
+		];
+	}
+
+	#[DataProvider('parseMessages')]
+	public function testParseErrorMessages(string $message, string $content, string $expected): void {
+		$this->assertSame($expected, EnvValidator::parseError($message, $content));
 	}
 
 	// an unedited copy does not boot; with its placeholders replaced it does

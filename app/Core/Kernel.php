@@ -16,6 +16,7 @@ use App\Configuration\ConfigValidator;
 use App\Configuration\EnvValidator;
 
 use Dotenv\Dotenv;
+use Dotenv\Exception\InvalidFileException;
 
 use Illuminate\Database\Capsule\Manager as Capsule;
 use App\Core\Database\Database;
@@ -147,6 +148,11 @@ final class Kernel
 		try {
 			// the file checked above, named once
 			Dotenv::createImmutable(dirname(AppConfig::ENV_PATH), basename(AppConfig::ENV_PATH))->load();
+		} catch (InvalidFileException $e) {
+			// not the message: it quotes the text of .env it stopped at, which may be a secret
+			$content = @file_get_contents(AppConfig::ENV_PATH);
+			$this->fileLogger->critical("Error loading .env: " . EnvValidator::parseError($e->getMessage(), $content === false ? '' : $content));
+			$this->bootFailure("Application configuration error");
 		} catch (Throwable $e) {
 			$this->fileLogger->critical("Error loading .env: " . $e->getMessage());
 			$this->bootFailure("Application configuration error");

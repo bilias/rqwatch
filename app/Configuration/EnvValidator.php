@@ -76,6 +76,41 @@ final class EnvValidator
 	private const array DSN_SECRETS_WHEN = ['REDIS_ENABLE' => ['REDIS_DSN']];
 
 	/**
+	 * What the log gets when .env does not parse. Dotenv's message quotes the
+	 * text it stopped at, and that may be a secret (a password with a blank in
+	 * it, not quoted): the log gets the kind of error, the number of the line
+	 * and its key, never the text.
+	 * @param string $message Dotenv's: "... Encountered <kind> at [<text>]."
+	 * @param string $content the file as it is
+	 */
+	public static function parseError(string $message, string $content): string {
+		if (preg_match('/Encountered ([a-z ]+) at \[(.*)\]\.$/Ds', $message, $match) !== 1) {
+			return 'syntax error';
+		}
+		$kind = $match[1];
+		// Dotenv cuts a long text at 80 bytes and marks it with three dots
+		$text = strlen($match[2]) === 83 && str_ends_with($match[2], '...') ? substr($match[2], 0, 80) : $match[2];
+		if ($text === '') {
+			return $kind;
+		}
+
+		$lines = preg_split('/\r\n|\n|\r/', $content);
+		foreach ($lines === false ? [] : $lines as $number => $line) {
+			// a comment is not what Dotenv stopped at
+			if (!str_contains($line, $text) || str_starts_with(ltrim($line), '#')) {
+				continue;
+			}
+			$where = 'line ' . ($number + 1);
+			if (preg_match('/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*=/', $line, $key) === 1) {
+				$where .= " ({$key[1]})";
+			}
+			return "{$kind} in {$where}";
+		}
+
+		return $kind;
+	}
+
+	/**
 	 * @param array<array-key, mixed> $env normally $_ENV
 	 * @return list<string> one line per failing key, empty when all pass
 	 */
