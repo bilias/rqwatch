@@ -1146,7 +1146,7 @@ Mail details:
 			// [1.2.3.4], [IPv6:2001:db8::1] or (1.2.3.4); brackets holding only an address.
 			// With the name the line's writer found for it, when one is beside it: (name [1.2.3.4])
 			if ((int) preg_match_all('/(?:\(([a-z0-9.\-]+\.[a-z]{2,})\.?\s+(?=\[))?[\[\(](?:IPv6:)?([0-9a-f:.]+)[\]\)]/i', $line, $ipMatches, PREG_SET_ORDER) > 0) {
-				foreach ($ipMatches as [, $name, $rawIp]) {
+				foreach ($ipMatches as [1 => $name, 2 => $rawIp]) {
 					if (filter_var($rawIp, FILTER_VALIDATE_IP)) {
 						$ips[] = [$rawIp, strtolower($name)];
 					}

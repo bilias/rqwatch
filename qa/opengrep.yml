@@ -138,3 +138,19 @@ rules:
           - patterns:
               - pattern: '"..."'
               - pattern-regex: (?:\$\{?|->|\[['"]?)(?:\w*(?i:passw(or)?d(_hash)?|secrets?|token(_hash)?|dsn|api_?key|credentials?|authorization|session_?id)|(\w*_)?(?i:pass|pw)|\w*[a-z0-9]Pass)(?![\w\[]|->)
+
+  - id: rqwatch-skipped-element
+    languages: [php]
+    severity: WARNING
+    message: >-
+      A destructuring that skips an element ("[, $x] = ..."). Opengrep cannot
+      read a file that has one with its first PHP parser. It then reads the
+      whole file with its second one, which does not see the variables inside
+      double-quoted strings, and says nothing: rules miss findings in that
+      file. Name the keys instead ("[1 => $x] = ...").
+    metadata:
+      category: correctness
+    # an empty slot at the start of the brackets, or between two commas
+    # further in; list(, $x) is read by the first parser and is not matched
+    patterns:
+      - pattern-regex: \[\s*,\s*[\$\[]|\[[^\]\[()\n]*,\s*,

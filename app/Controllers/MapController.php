@@ -338,11 +338,11 @@ final class MapController extends ViewController
 			return $response;
 		}
 
-		[, $response] = $this->handleMapSelectForm('MapCombined');
+		[1 => $response] = $this->handleMapSelectForm('MapCombined');
 		if ($response !== null) {
 			return $response;
 		}
-		[, $response] = $this->handleMapSelectForm('MapCustom');
+		[1 => $response] = $this->handleMapSelectForm('MapCustom');
 		if ($response !== null) {
 			return $response;
 		}
@@ -426,11 +426,11 @@ final class MapController extends ViewController
 			return $response;
 		}
 
-		[, $response] = $this->handleMapSelectForm('MapCombined');
+		[1 => $response] = $this->handleMapSelectForm('MapCombined');
 		if ($response !== null) {
 			return $response;
 		}
-		[, $response] = $this->handleMapSelectForm('MapCustom');
+		[1 => $response] = $this->handleMapSelectForm('MapCustom');
 		if ($response !== null) {
 			return $response;
 		}
@@ -627,11 +627,11 @@ final class MapController extends ViewController
 			return $response;
 		}
 
-		[, $response] = $this->handleMapSelectForm('MapCombined');
+		[1 => $response] = $this->handleMapSelectForm('MapCombined');
 		if ($response !== null) {
 			return $response;
 		}
-		[, $response] = $this->handleMapSelectForm('MapCustom');
+		[1 => $response] = $this->handleMapSelectForm('MapCustom');
 		if ($response !== null) {
 			return $response;
 		}
@@ -793,12 +793,12 @@ final class MapController extends ViewController
 			return $response;
 		}
 
-		[, $response] = $this->handleMapSelectForm('MapCombined');
+		[1 => $response] = $this->handleMapSelectForm('MapCombined');
 		if ($response !== null) {
 			return $response;
 		}
 
-		[, $response] = $this->handleMapSelectForm('MapCustom');
+		[1 => $response] = $this->handleMapSelectForm('MapCustom');
 		if ($response !== null) {
 			return $response;
 		}
