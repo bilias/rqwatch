@@ -32,11 +32,6 @@ final class MapActivityLog extends Model
 		'map_name',
 	];
 
-	public const array SELECT_FIELDS = [
-		'table_name',
-		'last_changed_at',
-	];
-
 	public function getRawLastChangedAt(): ?string {
 		/** @var mixed $raw */
 		$raw = $this->getAttributes()['last_changed_at'] ?? null;

@@ -26,21 +26,6 @@ final class MailLogFuzzy extends Model
 	// the database maintains created_at and updated_at
 	public $timestamps = false;
 
-	public const array COLUMNS = [
-		'id',
-		'mail_log_id',
-		'qid',
-		'api_server',
-		'flag',
-		'weight',
-		'hashes',
-		'learned_by',
-		'hits',
-		'last_hit_at',
-		'created_at',
-		'updated_at',
-	];
-
 	protected $casts = [
 		'id' => 'integer',
 		'mail_log_id' => 'integer',

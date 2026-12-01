@@ -167,21 +167,6 @@ abstract class AbstractMigration {
 		return $status;
 	}
 
-	public function verifyMigration(): bool {
-		if ($this->isApplied()) {
-			return true;
-		}
-
-		$this->fileLogger->warning(
-			"DB Migration {$this->getName()} requires manual execution"
-		);
-		$this->fileLogger->warning(
-			"See: " . Migrations::MIGRATION_HELP[$this->getName()]
-		);
-
-		return false;
-	}
-
 	public function isApplied(): bool {
 		return $this->getMigrationStatus() === Migrations::STATUS_COMPLETED
 			&& $this->verifySchema();
