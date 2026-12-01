@@ -195,8 +195,6 @@ final class MapController extends ViewController
 		if ($this->is_admin && $model === 'MapCustom') {
 			$map_comb_entries = null;
 			$map_comb_total = null;
-			$map_gen_entries = null;
-			$map_gen_total = null;
 			$map_custom_entries = $service->getPaginatedAllMapCustom($page, $this->getMapShowAllCustomUrl());
 			$map_custom_total = $map_custom_entries->total();
 
@@ -215,8 +213,6 @@ final class MapController extends ViewController
 			}
 		} else {
 			$model = 'MapCombined';
-			$map_gen_entries = null;
-			$map_gen_total = null;
 			$map_custom_entries = null;
 			$map_custom_total = null;
 			$filter_maps = MapInventory::getMapsByModel($model, $configs);
@@ -248,8 +244,6 @@ final class MapController extends ViewController
 			'mapselectcustomform' => $mapCustomSelectForm->createView(),
 			'map_comb_entries' => $map_comb_entries,
 			'map_comb_total' => $map_comb_total,
-			'map_gen_entries' => $map_gen_entries,
-			'map_gen_total' => $map_gen_total,
 			'map_custom_entries' => $map_custom_entries,
 			'map_custom_total' => $map_custom_total,
 			'comb_hits' => $this->pageEntryHits('MapCombined', $map_comb_entries),
@@ -1165,8 +1159,6 @@ final class MapController extends ViewController
 		if ($model === 'MapCustom') {
 			$map_comb_entries = null;
 			$map_comb_total = null;
-			$map_gen_entries = null;
-			$map_gen_total = null;
 			$map_custom_entries = $service->searchPaginatedMapCustom($page, $this->getMapSearchEntryUrl(), $search, $map_name)
 				->appends($params);
 			$map_custom_total = $map_custom_entries->total();
@@ -1185,8 +1177,6 @@ final class MapController extends ViewController
 				$map_entry->field_description = $field_description;
 			}
 		} else {
-			$map_gen_entries = null;
-			$map_gen_total = null;
 			$map_custom_entries = null;
 			$map_custom_total = null;
 			$filter_maps = MapInventory::getMapsByModel($model, $configs);
@@ -1220,8 +1210,6 @@ final class MapController extends ViewController
 			'mapselectcustomform' => $mapCustomSelectForm->createView(),
 			'map_comb_entries' => $map_comb_entries,
 			'map_comb_total' => $map_comb_total,
-			'map_gen_entries' => $map_gen_entries,
-			'map_gen_total' => $map_gen_total,
 			'map_custom_entries' => $map_custom_entries,
 			'map_custom_total' => $map_custom_total,
 			'comb_hits' => $this->pageEntryHits('MapCombined', $map_comb_entries),

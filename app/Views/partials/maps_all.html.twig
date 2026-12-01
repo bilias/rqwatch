@@ -121,45 +121,6 @@
 
 		</div>
 
-	{% elseif is_admin and map_gen_entries is not empty %}
-
-		<div class='current_mails descr'>
-			All Generic Map Entries<br/>
-			Total: {{ map_gen_total|nf }} entries
-			{% if map_gen_total > items_per_page %}
-				| Displaying {{ items_per_page }}/page
-			{% endif %}
-		</div>
-
-		<div class='mapform'>
-			<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
-				<thead><tr>
-						<th>Map Description</th>
-						<th>Map Name</th>
-						<th>Field</th>
-						<th>Pattern</th>
-						<th>Updated</th>
-						<th>Delete</th>
-						<th>Edit</th>
-					</tr></thead>
-
-				<tbody>
-					{% for entry in map_gen_entries %}
-						<tr class='clean'>
-							<td class='center'><a href="{{ route('ADMIN_MAP_SHOW', { map: entry.map_name }) }}">{{ entry.map_description }}</a></td>
-							<td class='center'><a target='_blank' href="{{ maps_url_base ~ entry.map_name ~ '.txt' }}">{{ entry.map_name }}</a></td>
-							<td class='center'>{{ entry.field_description }}</td>
-							<td class='center'>{{ entry.pattern }}</td>
-							<td class='center'>{{ entry.updated_at }}</td>
-							<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry.field_description|e('html_attr') }} {{ entry.pattern|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
-							<td class='center'><a href="{{ route('ADMIN_MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
-						</tr>
-					{% endfor %}
-				</tbody>
-
-			</table>
-		</div>
-
 	{% elseif is_admin and map_custom_entries is not empty %}
 
 		<div class='pagtop'>
