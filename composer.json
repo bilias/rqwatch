@@ -146,10 +146,10 @@
          "@deps",
          "@test-unit",
          "@analyse",
-         "@deadcode",
          "@psalm-taint",
          "@taint-selftest",
          "@shellcheck",
+         "@deadcode",
          "@typos"
       ],
       "opengrep": "sh qa/opengrep.sh",
