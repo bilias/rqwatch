@@ -9,14 +9,16 @@
 # the project root. make_workdir creates $WORK; whatever is started through
 # start_container or start_web_container is stopped, and $WORK removed, on
 # exit. $PHP is the PHP every host step runs (phpunit, bin/cli.php);
-# qa/each-php.sh sets it per version, otherwise the php on PATH. The copy is
+# qa/each-php.sh sets it per version, CI to the job's php, otherwise it is the
+# default version's PHP when installed, else php (qa/find-php.sh). The copy is
 # served by httpd and PHP-FPM in a container (start_web_container), locally
 # and in CI.
 
 # its pipelines fail on any failing part, as in every caller
 set -o pipefail
 
-PHP="${PHP:-php}"
+. qa/find-php.sh
+php_default
 LIB_CIDS=()
 LIB_PIDS=()
 WORK=

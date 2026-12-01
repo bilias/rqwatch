@@ -8,16 +8,18 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # Composer dependency check (composer-dependency-analyser), from the project
-# root, run by $PHP (default php): composer.json must list every package and
+# root: composer.json must list every package and
 # PHP extension the code uses, and none it does not. The scanned paths and
 # the exceptions, each with its reason, are in
 # qa/composer-dependency-analyser.php. The running PHP needs the extensions
 # the code uses: a missing one shows as unknown functions or classes. Extra
 # arguments go to composer-dependency-analyser (--verbose, --dump-usages
-# symfony/mime). Exits non-zero on any finding.
+# symfony/mime). It runs on $PHP if set, else on the default version's PHP
+# when installed, else on php (qa/find-php.sh). Exits non-zero on any finding.
 set -eu
 
-PHP="${PHP:-php}"
+. qa/find-php.sh
+php_default
 
 version=$("${PHP}" -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("shipmonk/composer-dependency-analyser");')
 php_version=$("${PHP}" -r 'echo PHP_VERSION;')

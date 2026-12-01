@@ -1,13 +1,20 @@
 # shellcheck shell=sh
+# POSIX sh, as its sh callers need, though qa/lib.sh sources it from bash too:
+# shellcheck disable=SC2292
 # Rqwatch
 # Copyright (C) 2026 Giannis Kapetanakis
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #
-# The PHP binary of a version, for the scripts that run a given PHP version
-# (qa/each-php.sh, and the PHPStan and Psalm wrappers for their target);
-# sourced, not run, from the project root.
+# The PHP binary of a version, for the scripts that run a given PHP version:
+# qa/each-php.sh, the PHPStan and Psalm wrappers (their target), and the
+# runs that name no version (qa/lib.sh's harnesses, qa/deps.sh); sourced,
+# not run, from the project root.
+
+# the PHP version of local runs that name none: the default of QA_PHP in
+# qa/each-php.sh, and Infection, coverage, fuzzing and the dependency check
+default_php=8.4
 
 # major.minor of a PHP binary, empty if it does not run
 php_version() {
@@ -28,10 +35,17 @@ find_php() {
 	done
 }
 
-# $PHP for a PHPStan or Psalm run with target $1: as set by the caller, else
-# the target's own PHP, as CI runs each target, else php. The target, not the
-# running PHP, decides the results; the banner shows both
+# $PHP for a run on PHP version $1, such as a PHPStan or Psalm target: as
+# set by the caller, else that version's PHP, as CI runs each target, else
+# php. For the analysis the target, not the running PHP, decides the
+# results; the banners show both
 php_for_target() {
 	PHP="${PHP:-$(find_php "$1")}"
 	PHP="${PHP:-php}"
+}
+
+# $PHP for a run that names no version: as set by the caller, else the
+# default version's PHP, else php
+php_default() {
+	php_for_target "${default_php}"
 }

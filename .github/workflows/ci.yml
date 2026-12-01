@@ -47,6 +47,11 @@ on:
 permissions:
   contents: read
 
+# every script runs on the job's PHP, the one setup-php installs, not on the
+# version a local run defaults to (qa/find-php.sh)
+env:
+  PHP: php
+
 jobs:
   audit:
     name: Composer validate + audit

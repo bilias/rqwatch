@@ -8,7 +8,8 @@
 # Runs a test harness once per supported PHP version, with $PHP set to that
 # version's binary (qa/lib.sh uses it for every step), e.g.
 #   sh qa/each-php.sh bash qa/unit-tests.sh -v
-# QA_PHP lists the versions, default "8.4". Each is found by qa/find-php.sh
+# QA_PHP lists the versions, default "8.4" (default_php in
+# qa/find-php.sh). Each is found by qa/find-php.sh
 # as phpX.Y (Debian/Ubuntu), phpXY (Remi), /opt/remi/phpXY/root/usr/bin/php or
 # php, whichever reports that version; an entry that is not X.Y is a binary used
 # as given (no spaces). A version not found is skipped with a warning, or
@@ -20,7 +21,7 @@ set -eu
 
 binaries=
 missing=
-for entry in ${QA_PHP:-8.4}; do
+for entry in ${QA_PHP:-${default_php}}; do
 	case ${entry} in
 		[0-9]*.[0-9]*) php=$(find_php "${entry}") ;;
 		*) php=${entry}; version=$(php_version "${php}"); [ -n "${version}" ] || php= ;;
