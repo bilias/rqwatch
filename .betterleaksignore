@@ -44,3 +44,9 @@ e756dac33063fc4089fb83346143fd96561a6af5:tests/Unit/Controllers/QuarantineContro
 1e99bd2f7333ccdd9ab27551d9328749b79bb483:app/Controllers/LoginController.php:generic-password:335
 892759cee7ba557e4d48335aedad4af81d1abe62:app/Controllers/LoginController.php:generic-password:116
 9113fdbf6166e53e84939e5b8d13189c106f7c51:app/Controllers/LoginController.php:generic-password:252
+
+# SecretRedactor: its URL-password regex, and the made-up DSN passwords its unit tests redact
+ab6c9c027052c9e6261ca17fd223a657b761f165:app/Core/Logging/SecretRedactor.php:generic-password:42
+ab6c9c027052c9e6261ca17fd223a657b761f165:tests/Unit/Core/SecretRedactorTest.php:generic-credential-uri:88
+ab6c9c027052c9e6261ca17fd223a657b761f165:tests/Unit/Core/SecretRedactorTest.php:generic-credential-uri:170
+c7f0d949be110425d17283cbdc68d9b364955f55:tests/Unit/Core/SecretRedactorTest.php:generic-credential-uri:92
