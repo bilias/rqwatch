@@ -41,7 +41,7 @@ rm -rf "${OUT}/html"
 
 echo "=== Unit coverage, PHP ${version}, ${driver}"
 status=0
-"${PHP}" "${php_opts[@]}" vendor/bin/phpunit -c qa/phpunit-unit.xml \
+"${PHP}" "${php_opts[@]}" vendor/bin/phpunit -c qa/phpunit-unit.xml --no-progress \
 	--coverage-clover "${OUT}/clover.xml" --coverage-text="${OUT}/coverage.txt" \
 	--coverage-html "${OUT}/html" "$@" || status=$?
 # phpunit colours the file as it does the terminal
