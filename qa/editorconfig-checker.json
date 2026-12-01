@@ -1,0 +1,12 @@
+{
+    "SpacesAfterTabs": true,
+    "Exclude": [
+        "web/js/chart\\.umd\\.min\\.js$",
+        "app/Charts/Chart\\.php$",
+        "^qa/fuzz/seeds/",
+        "^tests/Unit/fixtures/",
+        "\\.eml$",
+        "^composer\\.lock$",
+        "^LICENSE$"
+    ]
+}

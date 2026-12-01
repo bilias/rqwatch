@@ -1,0 +1,21 @@
+# The whitespace rules of rqwatch, for editors and for composer editorconfig
+# (qa/editorconfig.sh). https://editorconfig.org
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# tabs; spaces after the tabs only to align
+[*.{php,phpstub,stub,inc,sh,json5,neon,xml,toml,js}]
+indent_style = tab
+tab_width = 4
+
+# YAML allows no tabs; Composer writes JSON with spaces
+[*.{yml,yaml,md,json}]
+indent_style = space
+
+# indentation still mixed: twig, css, sql, lua, conf (not checked yet)
