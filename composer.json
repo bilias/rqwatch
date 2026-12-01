@@ -1,24 +1,24 @@
 {
     "name": "bilias/rqwatch",
     "description": "Rqwatch is a quarantine and map management system for Rspamd",
-	 "keywords": ["rspamd","antispam"],
-	 "homepage": "https://github.com/bilias/rqwatch",
-	 "license": "MPL-2.0",
-	 "authors": [
-		{
-			"name": "Giannis Kapetanakis",
-			"role": "Developer"
-		}
-	],
+    "keywords": ["rspamd","antispam"],
+    "homepage": "https://github.com/bilias/rqwatch",
+    "license": "MPL-2.0",
+    "authors": [
+      {
+         "name": "Giannis Kapetanakis",
+         "role": "Developer"
+      }
+   ],
     "type": "project",
     "config": {
-	     "platform": {
-		      "php": "8.3.16"
-		  },
+        "platform": {
+            "php": "8.3.16"
+        },
         "allow-plugins": {
             "infection/extension-installer": false
         }
-	 },
+    },
     "autoload": {
         "psr-4": {
             "App\\": "app/"
@@ -128,14 +128,14 @@
          "bash qa/coverage-guard.sh"
       ],
       "analyse": [
-			"@phpstan",
-			"@psalm"
-		],
+         "@phpstan",
+         "@psalm"
+      ],
       "analyze": "@analyse",
       "analyse-all": [
-			"Composer\\Config::disableProcessTimeout",
-			"sh qa/analyse.sh"
-		],
+         "Composer\\Config::disableProcessTimeout",
+         "sh qa/analyse.sh"
+      ],
       "analyze-all": "@analyse-all",
       "test-integration": [
          "Composer\\Config::disableProcessTimeout",
@@ -156,7 +156,7 @@
          "@shellcheck",
          "@deadcode",
          "@typos",
-			"@coverage-guard"
+         "@coverage-guard"
       ],
       "opengrep": "sh qa/opengrep.sh",
       "taint-stubs": "sh qa/taint-stubs.sh",
@@ -168,7 +168,7 @@
          "@test-integration",
          "@test-e2e",
          "@infection"
-		],
+      ],
       "check": "@test"
    },
    "scripts-descriptions": {
@@ -176,11 +176,11 @@
       "psalm": "Psalm type checks (qa/psalm.xml)",
       "psalm-taint": "Psalm taint analysis; regenerates the vendor taint stub first",
       "test-unit": "Unit tests, no database: helpers, and route access levels and middleware (QA_PHP)",
-		"analyse": "PHPStan and Psalm",
+      "analyse": "PHPStan and Psalm",
       "analyze": "Alias of analyse",
-		"analyse-all": "PHPStan and Psalm version CI checks (QA_ANALYSE_PHP)",
-		"analyze-all": "Alias of analyse-all",
-		"static": "Validate, audit, deps, test-unit, analyse, psalm-taint, taint-selftest, shellcheck, deadcode, typos, coverage-guard: no Podman, no opengrep",
+      "analyse-all": "PHPStan and Psalm version CI checks (QA_ANALYSE_PHP)",
+      "analyze-all": "Alias of analyse-all",
+      "static": "Validate, audit, deps, test-unit, analyse, psalm-taint, taint-selftest, shellcheck, deadcode, typos, coverage-guard: no Podman, no opengrep",
       "test-integration": "Integration tests against a throwaway MariaDB and Mailpit via Podman, without and with Redis: route protection, API access, a smoke pass over every route, retention crons, data scoping, release (web and API), notifications and password-less links (QA_PHP)",
       "test-e2e": "End-to-end tests with rspamd, Redis and MariaDB via Podman, with and without the app's Redis: import, maps, encoding, spool, fuzzy learning (QA_PHP)",
       "test": "Everything CI runs, cheapest first: static, opengrep, betterleaks, infection, test-integration, test-e2e; stops at the first failure",

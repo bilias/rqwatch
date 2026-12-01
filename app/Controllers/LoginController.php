@@ -39,12 +39,12 @@ final class LoginController extends ViewController
 	private ?string $loginUrl = null;
 
 	private function getLoginUrl(): string {
-      if ($this->loginUrl === null) {
-         $this->loginUrl = $this->url(RouteName::LOGIN);
-      }
+		if ($this->loginUrl === null) {
+			$this->loginUrl = $this->url(RouteName::LOGIN);
+		}
 
-      return $this->loginUrl;
-   }
+		return $this->loginUrl;
+	}
 
 	// The requested origin if trusted, so OIDC returns users to the name they browsed
 	// (the session cookie is host-only); otherwise WEB_SCHEME://WEB_HOST. The value

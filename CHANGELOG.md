@@ -599,7 +599,7 @@
 
 ### 2026-05-22
 - MAIL_RECIPIENTS_UPDATE optimizations
-- Update rspamd metadata_exporter to use the multipart formatter 
+- Update rspamd metadata_exporter to use the multipart formatter
 - Update MAIL_RECIPIENTS_UPDATE.md
 - Updated components (SECURITY)
 
@@ -645,7 +645,7 @@ Warning, schema change. See docs/MAIL_RECIPIENTS_UPDATE.md
 
 ### 2026-02-11
 - Day queries optimizations
-- Refactor deleteDirectory() for quarantine delete 
+- Refactor deleteDirectory() for quarantine delete
 - Use hash_equals for username/password checking to mitigate timing attacks
 
 ### 2026-02-11
@@ -758,7 +758,7 @@ Fixed https://github.com/bilias/rqwatch/issues/3
 ### 2025-10-23
 - Log IP on failed logins
 - Allow logo change from config
-- Use UserService userExists() and userAdd() in UserController 
+- Use UserService userExists() and userAdd() in UserController
 - Add user:add CLI
 - Add userAdd() in UserService
 - Add userExists() in UserService
@@ -1018,7 +1018,7 @@ Fixed https://github.com/bilias/rqwatch/issues/3
 
 ### 2025-07-04
 - API server TLS verification
-- Implemented release via remote API server 
+- Implemented release via remote API server
 - Created ApiClient class
 - metadata_importer API refactoring to use MetadataImporterApi class
 - mail_release API refactoring to use MailReleaseApi class

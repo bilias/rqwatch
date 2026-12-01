@@ -42,4 +42,4 @@ After code has been updated on all servers:
   If you run multiple API servers and each one with a separate DB, then you must
   run it on **all API servers**.
 
-The Migration subsystem detects the migration status (pending/finished/completed) and performs writes to the DB appropriately. 
+The Migration subsystem detects the migration status (pending/finished/completed) and performs writes to the DB appropriately.

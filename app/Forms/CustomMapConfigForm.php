@@ -33,10 +33,10 @@ final class CustomMapConfigForm extends AbstractType
 {
 	#[\Override]
 	public function buildForm(FormBuilderInterface $builder, array $options): void {
-        $builder
-            ->add('map_name', TextType::class, [
-                'required' => true,
-                'label' => 'Map Name: ',
+		$builder
+			->add('map_name', TextType::class, [
+				'required' => true,
+				'label' => 'Map Name: ',
 					 'help' => 'Will be used for url construction',
 					 'attr' => [
 						'autofocus' => true,
@@ -61,10 +61,10 @@ final class CustomMapConfigForm extends AbstractType
 							message: 'A map name needs a letter, _ or -',
 						),
 					 ],
-            ])
-            ->add('map_description', TextType::class, [
-                'required' => true,
-                'label' => 'Map Description: ',
+			])
+			->add('map_description', TextType::class, [
+				'required' => true,
+				'label' => 'Map Description: ',
 					 'attr' => [
 						'class' => 'label',
 						'title' => 'Enter Map description',
@@ -80,10 +80,10 @@ final class CustomMapConfigForm extends AbstractType
 							message: 'Only letters, numbers, space and ._-()  are allowed',
 						),
 					 ],
-            ])
-            ->add('field_name', TextType::class, [
-                'required' => true,
-                'label' => 'Field Name: ',
+			])
+			->add('field_name', TextType::class, [
+				'required' => true,
+				'label' => 'Field Name: ',
 					 'attr' => [
 						'class' => 'field_name',
 						'title' => 'Enter Field Name',
@@ -99,10 +99,10 @@ final class CustomMapConfigForm extends AbstractType
 							message: 'Only letters and _ is allowed',
 						),
 					 ],
-            ])
-            ->add('field_label', TextType::class, [
-                'required' => true,
-                'label' => 'Field Label: ',
+			])
+			->add('field_label', TextType::class, [
+				'required' => true,
+				'label' => 'Field Label: ',
 					 'attr' => [
 						'class' => 'label',
 						'title' => 'Enter Field description',
@@ -118,7 +118,7 @@ final class CustomMapConfigForm extends AbstractType
 							message: 'Only letters, numbers, space and ._-()  are allowed',
 						),
 					 ],
-            ]);
+			]);
 
 		// only once the map hits migration has added the column
 		if ($options['map_symbols']) {

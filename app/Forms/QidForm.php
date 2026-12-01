@@ -35,10 +35,10 @@ final class QidForm extends AbstractType
 {
 	#[\Override]
 	public function buildForm(FormBuilderInterface $builder, array $options): void {
-        $builder
-            ->add('qid', TextType::class, [
-                'required' => true,
-                'label' => 'Go to message: ',
+		$builder
+			->add('qid', TextType::class, [
+				'required' => true,
+				'label' => 'Go to message: ',
 					 'attr' => [
 						'class' => 'qidfield',
 						'title' => 'Enter Mail Queue ID of the mail',
@@ -54,10 +54,10 @@ final class QidForm extends AbstractType
 							message: 'The value can only contain letters and digits.',
 						),
 					 ],
-            ])
-            ->add('go', SubmitType::class, [
-                'label' => 'Go',
-            ]);
+			])
+			->add('go', SubmitType::class, [
+				'label' => 'Go',
+			]);
 	}
 
 	/**
@@ -97,12 +97,12 @@ final class QidForm extends AbstractType
 
 			}
 			return new RedirectResponse($url);
-         /*
-         $response = new RedirectResponse($url);
-         $response->prepare($this->request);
-         return $response->send();
-         */
-      }
+			/*
+			$response = new RedirectResponse($url);
+			$response->prepare($this->request);
+			return $response->send();
+			*/
+		}
 		return null;
 	}
 }

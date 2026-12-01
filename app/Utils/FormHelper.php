@@ -44,8 +44,8 @@ final class FormHelper
 	 * @phpstan-return FormInterface
 	 */
 	public static function formCreator(
-		FormFactoryInterface $formFactory, 
-		Request $request, 
+		FormFactoryInterface $formFactory,
+		Request $request,
 		string $formTypeClass,
 		?array $data = null,
 		array $options = []

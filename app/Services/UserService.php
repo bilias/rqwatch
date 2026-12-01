@@ -399,22 +399,22 @@ final class UserService
 	}
 
 	public function userDel(int $id, int $actingUserId, string $actingUsername): bool {
-      $user = User::find($id);
+		$user = User::find($id);
 
-      if (!$user) {
+		if (!$user) {
 			$this->logger->error('userDel error: User not found');
-         return false;
-      }
+			return false;
+		}
 
-      if ($user->username === 'admin') {
+		if ($user->username === 'admin') {
 			$this->logger->error("userDel error: User 'admin' cannot be deleted");
-         return false;
-      }
+			return false;
+		}
 
 		if ($user->id === $actingUserId) {
 			$this->logger->error("userDel error: User '{$user->username}' cannot delete themselves");
-         return false;
-      }
+			return false;
+		}
 
 		try {
 			return App::capsule()->connection()->transaction(
@@ -431,7 +431,7 @@ final class UserService
 			);
 			return false;
 		}
-   }
+	}
 
 	/** @return array{blocked: array<string, int>, counters: array<string, array{count: int, ttl: int}>} */
 	public function getLoginThrottles(): array {

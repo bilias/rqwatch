@@ -29,26 +29,26 @@ final class MailReleaseForm extends AbstractType
 {
 	#[\Override]
 	public function buildForm(FormBuilderInterface $builder, array $options): void {
-        $builder
-            ->add('email', EmailType::class, [
-                'required' => false,
-                'disabled' => true,
-                'label' => 'E-mail: ',
+		$builder
+			->add('email', EmailType::class, [
+				'required' => false,
+				'disabled' => true,
+				'label' => 'E-mail: ',
 					 'attr' => [
 						'class' => 'email',
 						'title' => 'E-mail for release',
 					 ],
-            ])
-            ->add('email_alt', EmailType::class, [
-                'required' => false,
-                'label' => 'Alternative E-mail: ',
+			])
+			->add('email_alt', EmailType::class, [
+				'required' => false,
+				'label' => 'Alternative E-mail: ',
 					 'invalid_message' => 'Please enter a valid E-mail address',
 					 'attr' => [
 						'class' => 'email',
 						'title' => 'Enter alternative e-mail(s) for release, comma separated',
 						'multiple' => 'multiple',
 					 ],
-            ])
+			])
 				->add('release', CheckboxType::class, [
 					'label' => 'Release',
 					'required' => false,
@@ -65,9 +65,9 @@ final class MailReleaseForm extends AbstractType
 						'title' => 'Release mail to alternate recipient',
 					 ],
 				])
-            ->add('submit', SubmitType::class, [
-                'label' => 'Submit and Release Mail',
-            ]);
+			->add('submit', SubmitType::class, [
+				'label' => 'Submit and Release Mail',
+			]);
 	}
 
 	/**

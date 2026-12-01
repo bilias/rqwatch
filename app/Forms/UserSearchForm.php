@@ -36,10 +36,10 @@ final class UserSearchForm extends AbstractType
 
 	#[\Override]
 	public function buildForm(FormBuilderInterface $builder, array $options): void {
-        $builder
-            ->add('user', TextType::class, [
-                'required' => true,
-                'label' => 'User search: ',
+		$builder
+			->add('user', TextType::class, [
+				'required' => true,
+				'label' => 'User search: ',
 					 'attr' => [
 						'class' => 'field',
 						'title' => 'Search user',
@@ -55,10 +55,10 @@ final class UserSearchForm extends AbstractType
 							message: 'The value can only contain letters, numbers and ._+-@',
 						),
 					 ],
-            ])
-            ->add('search', SubmitType::class, [
-                'label' => 'Search',
-            ]);
+			])
+			->add('search', SubmitType::class, [
+				'label' => 'Search',
+			]);
 	}
 
 	/**

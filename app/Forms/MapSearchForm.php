@@ -34,10 +34,10 @@ final class MapSearchForm extends AbstractType
 {
 	#[\Override]
 	public function buildForm(FormBuilderInterface $builder, array $options): void {
-        $builder
-            ->add('field', TextType::class, [
-                'required' => true,
-                'label' => 'Entry search: ',
+		$builder
+			->add('field', TextType::class, [
+				'required' => true,
+				'label' => 'Entry search: ',
 					 'attr' => [
 						'class' => 'field',
 						'title' => 'Search entry in maps',
@@ -45,16 +45,16 @@ final class MapSearchForm extends AbstractType
 					 'constraints' => [
 						new NotBlank(),
 					 ],
-            ])
+			])
 				->add('model', HiddenType::class, [
 					'mapped' => true,   // bound to form data
 				])
 				->add('map_name', HiddenType::class, [
 					'mapped' => true,   // bound to form data
 				])
-            ->add('search', SubmitType::class, [
-                'label' => 'Search',
-            ]);
+			->add('search', SubmitType::class, [
+				'label' => 'Search',
+			]);
 	}
 
 	/**

@@ -36,10 +36,10 @@ final class MailAliasSearchForm extends AbstractType
 
 	#[\Override]
 	public function buildForm(FormBuilderInterface $builder, array $options): void {
-        $builder
-            ->add('alias', TextType::class, [
-                'required' => true,
-                'label' => 'Mail Alias search: ',
+		$builder
+			->add('alias', TextType::class, [
+				'required' => true,
+				'label' => 'Mail Alias search: ',
 					 'attr' => [
 						'class' => 'field',
 						'title' => 'Search mail alias',
@@ -55,10 +55,10 @@ final class MailAliasSearchForm extends AbstractType
 							message: 'The value can only contain letters, numbers and ._+-@',
 						),
 					 ],
-            ])
-            ->add('search', SubmitType::class, [
-                'label' => 'Search',
-            ]);
+			])
+			->add('search', SubmitType::class, [
+				'label' => 'Search',
+			]);
 	}
 
 	/**

@@ -288,7 +288,7 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 
 		// single-value fields: metaScalar() logs and drops anything else
 		mb_internal_encoding('UTF-8');
-		
+
 		$qid       = $this->metaString($meta, 'qid');
 		$score     = $this->metaScalar($meta, 'score');
 		$action    = $this->metaString($meta, 'action');
@@ -307,7 +307,7 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 				Response::HTTP_BAD_REQUEST, $msg,
 				$msg, 'critical');
 		}
-		
+
 		$server = $this->request->query->get('server', '');
 		/** @var mixed $fuzzyMeta */
 		$fuzzyMeta = $meta['fuzzy'] ?? null;
@@ -354,7 +354,7 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 		}
 
 		$server = Helper::sanitize_string($server);
-		
+
 		// moved to HttpFoundation
 		// $parser = new Parser();
 		// $parser->setStream(fopen("php://input", "r"));
@@ -464,7 +464,7 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 			]);
 			$mail_from = 'empty-mail-from@localhost';
 		}
-		
+
 		$data = array(
 			'qid' => $qid,
 			'server' => $server,
@@ -517,7 +517,7 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 		}
 
 		// Clean invalid UTF-8 bytes - drop or replace them safely
-		$headersText = mb_convert_encoding($headersText, 'UTF-8', 'UTF-8'); 
+		$headersText = mb_convert_encoding($headersText, 'UTF-8', 'UTF-8');
 		$headersText = iconv('UTF-8', 'UTF-8//IGNORE', $headersText);
 
 		$data['headers'] = $headersText;
@@ -570,7 +570,7 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 		} catch (Throwable $e) {
 			$this->fileLogger->error("[{$this->logPrefix}] {$qid}: log_to_files not written: " . $e->getMessage());
 		}
-		
+
 		$runtime = $this->getRuntime();
 		if ($db_id !== null) {
 			$score = number_format((float)$score, 2);
@@ -602,7 +602,7 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 				Response::HTTP_INTERNAL_SERVER_ERROR, $fail_msg,
 				$err_msg, 'critical');
 		}
-		
+
 		$response = new Response();
 		$response->setContent($ok_msg);
 		$response->setCharset('UTF-8');

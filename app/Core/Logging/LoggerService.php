@@ -24,7 +24,7 @@ final class LoggerService
 	) {
 		$this->fileLogger = $fileLogger ?? LoggerFactory::createFileLogger();
 		$this->syslogLogger = $syslogLogger ?? LoggerFactory::createSyslogLogger();
-	}				          
+	}
 
 	public function getFileLogger(): LoggerInterface {
 		return $this->fileLogger;

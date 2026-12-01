@@ -50,7 +50,7 @@ final class MailAliasController extends ViewController
 		}
 
 		return $this->adminAliasesUrl;
-   }
+	}
 
 	public function showAll(): Response {
 		if (!$this->is_admin) {

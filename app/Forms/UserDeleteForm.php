@@ -35,15 +35,15 @@ final class UserDeleteForm extends AbstractType
 		/** @var mixed $username */
 		$username = is_array($data) ? ($data['username'] ?? null) : null;
 		$confirm = 'Are you sure you want to delete user "' . (is_string($username) ? $username : 'this user') . '"?';
-        $builder
+		$builder
 				->add('id', HiddenType::class)
-            ->add('delete', SubmitType::class, [
-                'label' => 'Delete User',
+			->add('delete', SubmitType::class, [
+				'label' => 'Delete User',
 					 'attr' => [
 						'class' => 'btn btn-danger',
 						'data-confirm' => $confirm,
 					 ],
-            ]);
+			]);
 	}
 
 	/**

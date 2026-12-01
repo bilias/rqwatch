@@ -58,7 +58,7 @@ final class GetMailApi extends RqwatchApi
 				Response::HTTP_BAD_REQUEST, $response_msg,
 				$err_msg, 'critical');
 		}
-		
+
 		$service = new MailLogService();
 
 		try {
@@ -83,7 +83,7 @@ final class GetMailApi extends RqwatchApi
 				$err_msg, 'critical');
 		}
 
-		// serve static file 
+		// serve static file
 		$response = new BinaryFileResponse($location);
 		$response->setStatusCode(Response::HTTP_OK);
 

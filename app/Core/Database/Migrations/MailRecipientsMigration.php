@@ -237,7 +237,7 @@ final class MailRecipientsMigration extends AbstractMigration {
 	}
 
 	private function createRecipientsTable(OutputInterface $output): void
-    {
+	{
 		$this->fileLogger->info("Creating table " . AppConfig::MAIL_LOG_RECIPIENTS_TABLE);
 		$output->writeln("<comment>Creating table " . AppConfig::MAIL_LOG_RECIPIENTS_TABLE . "</comment>");
 

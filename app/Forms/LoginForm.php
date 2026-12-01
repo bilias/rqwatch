@@ -34,10 +34,10 @@ final class LoginForm extends AbstractType
 {
 	#[\Override]
 	public function buildForm(FormBuilderInterface $builder, array $options): void {
-        $builder
-            ->add('username', TextType::class, [
-                'required' => true,
-                'label' => (Config::getString('login_username_label') ?? 'E-mail') . ':',
+		$builder
+			->add('username', TextType::class, [
+				'required' => true,
+				'label' => (Config::getString('login_username_label') ?? 'E-mail') . ':',
 					 'attr' => [
 						'autofocus' => true,
 						'class' => 'username',
@@ -54,11 +54,11 @@ final class LoginForm extends AbstractType
 							message: 'Wrong characters.',
 						),
 					 ],
-            ])
-            ->add('password', PasswordType::class, [
-                'required' => true,
+			])
+			->add('password', PasswordType::class, [
+				'required' => true,
 					 'mapped' => false,
-                'label' => 'Password: ',
+				'label' => 'Password: ',
 					 'attr' => [
 						'class' => 'password',
 						'title' => 'Enter your password',
@@ -70,10 +70,10 @@ final class LoginForm extends AbstractType
 							max: 128,
 						),
 					 ],
-            ])
-            ->add('submit', SubmitType::class, [
-                'label' => 'Login',
-            ]);
+			])
+			->add('submit', SubmitType::class, [
+				'label' => 'Login',
+			]);
 	}
 
 	/**

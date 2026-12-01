@@ -136,11 +136,11 @@ class ViewController extends Controller
 		if (!isset($this->twig)) {
 			$this->twigView();
 		}
-			
+
 		$vendorDirectory = AppConfig::VENDOR_PATH;
 		$vendorFormDirectory = $vendorDirectory.'/symfony/form';
 		$vendorValidatorDirectory = $vendorDirectory.'/symfony/validator';
-		
+
 		$translator = new Translator('en');
 		// somehow load some translations into it
 		$translator->addLoader('xlf', new XliffFileLoader());

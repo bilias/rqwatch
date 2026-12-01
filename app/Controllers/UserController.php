@@ -247,7 +247,7 @@ final class UserController extends ViewController
 
 		$service = $this->getUserService();
 		$user = $service->getUser($id);
-		
+
 		if (!$user) {
 			$this->flashbag->add('error', "User not found");
 			return new RedirectResponse($this->getAdminUsersUrl());

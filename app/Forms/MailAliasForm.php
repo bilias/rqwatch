@@ -32,10 +32,10 @@ final class MailAliasForm extends AbstractType
 {
 	#[\Override]
 	public function buildForm(FormBuilderInterface $builder, array $options): void {
-        $builder
-            ->add('username', TextType::class, [
-                'required' => true,
-                'label' => 'Username: ',
+		$builder
+			->add('username', TextType::class, [
+				'required' => true,
+				'label' => 'Username: ',
 					 'attr' => [
 						'class' => 'username',
 						'title' => "Enter user's username",
@@ -51,10 +51,10 @@ final class MailAliasForm extends AbstractType
 							message: 'The value can only contain letters, numbers and ._+-@',
 						),
 					 ],
-            ])
-            ->add('alias', EmailType::class, [
-                'required' => true,
-                'label' => 'E-mail Alias: ',
+			])
+			->add('alias', EmailType::class, [
+				'required' => true,
+				'label' => 'E-mail Alias: ',
 					 'attr' => [
 						'class' => 'email',
 						'title' => 'Enter user e-mail alias',
@@ -67,10 +67,10 @@ final class MailAliasForm extends AbstractType
 						),
 						new Assert\Email(),
 					 ],
-            ])
-            ->add('add', SubmitType::class, [
-                'label' => 'Add',
-            ]);
+			])
+			->add('add', SubmitType::class, [
+				'label' => 'Add',
+			]);
 	}
 
 	/**

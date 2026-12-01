@@ -110,7 +110,7 @@ final class MailLogTokensMigration extends AbstractMigration {
 
 	private function createTokensTable(OutputInterface $output): void {
 		$this->fileLogger->info("Creating table " . AppConfig::MAIL_LOG_TOKENS_TABLE);
-      $output->writeln("<comment>Creating table " . AppConfig::MAIL_LOG_TOKENS_TABLE . "</comment>");
+		$output->writeln("<comment>Creating table " . AppConfig::MAIL_LOG_TOKENS_TABLE . "</comment>");
 
 		$this->createTable(
 			AppConfig::MAIL_LOG_TOKENS_TABLE,

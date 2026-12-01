@@ -2,7 +2,7 @@
 
 Update to 1.8+ is recommended!
 
-After reading about Rspamd metadata_exporter multipart formatter below, 
+After reading about Rspamd metadata_exporter multipart formatter below,
 please follow the [UPDATE-1.8 GUIDE](UPDATE_1.8_plus.md).
 
 ## WARNING

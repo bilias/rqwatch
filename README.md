@@ -242,7 +242,7 @@ Although we wanted a similar look and functionality
 (since we have used it for many years),
 it's a completely different project - a rewrite without any code from there.
 
-<a href="https://mailcow.email/" target="_blank">mailcow</a> has a quarantine system; ideas taken from there too 
+<a href="https://mailcow.email/" target="_blank">mailcow</a> has a quarantine system; ideas taken from there too
 (<a href="https://github.com/mailcow/mailcow-dockerized/blob/master/data/conf/rspamd/local.d/metadata_exporter.conf" target="_blank">metadata_exporter</a>)\
 <a href="https://github.com/sys4/rspamd-quarantine" target="_blank">rspamd-quarantine</a> (python - never used it)\
 <a href="https://github.com/fedmik/rspamd-quarantine" target="_blank">rspamd-quarantine</a> (PHP - never used it)

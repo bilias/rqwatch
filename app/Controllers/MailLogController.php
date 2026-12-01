@@ -520,7 +520,7 @@ final class MailLogController extends ViewController
 		$service = $this->getMailLogService();
 
 		$logs = $service->getPaginatedDay($date, $this->getDayLogsUrl(), $page);
-		
+
 		return new Response($this->twig->render('home_paginated.twig', [
 			'qidform' => $qidform->createView(),
 			'logs' => $logs,
@@ -559,7 +559,7 @@ final class MailLogController extends ViewController
 			$this->getQuarantineDayUrl($date),
 			$page
 		);
-		
+
 		return new Response($this->twig->render('home_paginated.twig', [
 			'qidform' => $qidform->createView(),
 			'logs' => $logs,
@@ -1062,7 +1062,7 @@ final class MailLogController extends ViewController
 					. "' via web (sent by {$maillog->server})";
 				$this->fileLogger->info($msg);
 				$this->syslogLogger->info($msg);
-				$this->flashbag->add('success', 
+				$this->flashbag->add('success',
 					"Mail {$maillog->qid} released to " .
 					implode(', ', $release_to));
 				return $this->getDetailIdResponse($maillog->id);

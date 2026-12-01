@@ -113,8 +113,8 @@ final class MailerService
 					new DataPart(
 						// fopen($attachmentPath, 'r'),
 						new File($attachmentPath),
-						$attachmentName, 
-						'message/rfc822', 
+						$attachmentName,
+						'message/rfc822',
 						'8bit',
 					)
 				);
@@ -128,6 +128,6 @@ final class MailerService
 			$this->logger->error('[MailerService] Email failed: ' . $e->getMessage());
 			return false;
 		}
-   }
+	}
 
 }

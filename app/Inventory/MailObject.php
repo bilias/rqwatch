@@ -155,7 +155,7 @@ final class MailObject
 				//$attached[$key]['Headers'] = $attachment->getHeaders();
 				//$attached[$key]['stream'] = $attachment->getStream();
 				//$attached[$key]['content'] = $attachment->getContent();
-         }
+			}
 			$this->attached = $attached;
 		}
 	}

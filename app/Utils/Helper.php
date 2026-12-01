@@ -532,7 +532,7 @@ final class Helper {
 		foreach ($symbols as $symbol) {
 			if (($ret = self::check_virus($symbol)) !== false) {
 				return $ret;
-			} 
+			}
 		}
 		return false;
 	}

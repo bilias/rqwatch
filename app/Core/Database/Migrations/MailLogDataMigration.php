@@ -176,7 +176,7 @@ final class MailLogDataMigration extends AbstractMigration {
 	}
 
 	private function createMailLogDataTable(OutputInterface $output): void
-    {
+	{
 		$this->fileLogger->info("Creating table " . AppConfig::MAIL_LOG_DATA_TABLE);
 		$output->writeln("<comment>Creating table " . AppConfig::MAIL_LOG_DATA_TABLE . "</comment>");
 

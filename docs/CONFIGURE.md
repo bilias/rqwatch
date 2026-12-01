@@ -1107,7 +1107,7 @@ Available commands for the "cron" namespace:
   This command scans the Rqwatch database for new undelivered stored mails
   and then sends notification mails to recipients, depending on the configuration.
 
-  By default, notifications for blacklisted emails are not sent unless `-b` option 
+  By default, notifications for blacklisted emails are not sent unless `-b` option
   is specified. `$notification_score` still applies with `-b`, so a blacklist that
   scores higher is only notified with `-B`, which sends blacklisted mails at any score.\
   Blacklisted emails are tracked based on Rspamd symbols.
@@ -1287,7 +1287,7 @@ The default cron template suggests:
 - Sends notification every 5 minutes for mails stored locally (API servers)
 - Imports spooled mail metadata every 5 minutes (API servers)
 - Update Map files every 5 minutes (API servers)
-- Cleans Quarantine once every day for mails stored locally (API servers) 
+- Cleans Quarantine once every day for mails stored locally (API servers)
 - Cleans Database once every day for mails stored locally (API servers)
 - Cleans expired fuzzy learn records once every day (API servers)
 

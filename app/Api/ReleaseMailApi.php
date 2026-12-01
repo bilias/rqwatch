@@ -115,7 +115,7 @@ final class ReleaseMailApi extends RqwatchApi
 				Response::HTTP_UNPROCESSABLE_ENTITY, $response_msg,
 				$err_msg, 'warning');
 		}
-		
+
 		if (!MailerService::isConfigured()) {
 			$err_msg = "Message {$maillog->qid} release refused via API by {$this->clientIp}: MAILER_DSN or MAILER_FROM is not set in .env";
 			$response_msg = "Mail release not configured";
@@ -131,10 +131,10 @@ final class ReleaseMailApi extends RqwatchApi
 			$msg = "Message {$maillog->qid} released to '" .
 				implode(', ', $recipients) .
 				"' via {$this->logPrefix} from '{$remote_user}' by '{$this->clientIp}' | {$runtime}";
-		
+
 			$this->fileLogger->info($msg);
 			$this->syslogLogger->info($msg);
-		
+
 			$response = new Response();
 			$response->setContent('Message Released');
 			$response->setCharset('UTF-8');
@@ -155,7 +155,7 @@ final class ReleaseMailApi extends RqwatchApi
 
 			$this->respond(new JsonResponse(['sent' => $result->sent, 'failed' => $result->failed], Response::HTTP_MULTI_STATUS));
 		}
-		
+
 		// we're here only if send mail failed
 		$runtime = $this->getRuntime();
 		$err_msg = "Message {$maillog->qid} failed to be released via API by {$this->clientIp} | {$runtime}";

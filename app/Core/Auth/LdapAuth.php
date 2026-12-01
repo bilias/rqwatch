@@ -242,7 +242,7 @@ final class LdapAuth implements AuthInterface {
 			$this->logger->warning("LDAP Authentication for user '{$this->username}' failed: {$error}");
 			return false;
 		}
-		
+
 		// Authentication OK
 		// user mail from first search
 		$this->email = $ldap_mail;
