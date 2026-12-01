@@ -163,9 +163,9 @@ jobs:
       contents: read
       security-events: write
     env:
-      OPENGREP_VERSION: v1.33.1
-      # sha256 of opengrep_manylinux_x86 at that version: bump both together
-      OPENGREP_SHA256: 46e8133cc490f9f50518061590ce2f6be5a08afaeda034471c0ceda4b3899808
+      OPENGREP_VERSION: v2.1.0
+      # sha256 of opengrep_linux_x86 at that version: bump both together
+      OPENGREP_SHA256: d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
       # some community rule files are UTF-8; Opengrep reads them with the locale's encoding
       LC_ALL: C.UTF-8
     steps:
@@ -177,7 +177,7 @@ jobs:
       # OPENGREP_VERSION is bumped): one release download, no installer
       - name: Install Opengrep (hash-pinned)
         run: |
-          F=opengrep_manylinux_x86
+          F=opengrep_linux_x86
           cd "$RUNNER_TEMP"
           curl -fsSL --retry 5 --retry-delay 15 -o "$F" "https://github.com/opengrep/opengrep/releases/download/${OPENGREP_VERSION}/${F}"
           echo "${OPENGREP_SHA256}  ${F}" | sha256sum -c -

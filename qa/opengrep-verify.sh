@@ -4,8 +4,8 @@
 # $OPENGREP_BIN_DIR/opengrep (default ~/.local/bin), where qa/opengrep.sh
 # looks first
 set -eu
-OPENGREP_VERSION=${1:-v1.33.1}
-F=opengrep_manylinux_x86
+OPENGREP_VERSION=${1:-v2.1.0}
+F=opengrep_linux_x86
 BIN=${OPENGREP_BIN_DIR:-${HOME}/.local/bin}
 
 D=$(mktemp -d)
