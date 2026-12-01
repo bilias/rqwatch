@@ -47,7 +47,7 @@ All passwords provided are dummy entries and **should not be used**, as this is 
 <!--te-->
 
 ## Rspamd (metadata_export)
-The Rspamd [metadata_exporter](https://docs.rspamd.com/modules/metadata_exporter)
+The Rspamd [metadata_exporter](https://docs.rspamd.com/modules/metadata_exporter/)
 module connects to our Rqwatch metadata_importer/MetadataImporter API to export raw emails and Rspamd
 headers and symbols and store that metadata in the database. Depending on the action taken by Rspamd and the
 configuration, raw emails can also be saved in local quarantine storage to be examined
@@ -311,7 +311,7 @@ To turn it on:
 
 ## Rspamd Fuzzy Learning
 Rspamd can recognise mail it has seen before, using
-[fuzzy hashes](https://docs.rspamd.com/workers/fuzzy_storage).
+[fuzzy hashes](https://docs.rspamd.com/workers/fuzzy_storage/).
 Rqwatch lets an admin teach it: open a stored mail and learn it as
 **Spam** or as **Not spam**. After this similar mails get
 `RQWATCH_FUZZY_DENIED`, which adds to their score, or
@@ -587,7 +587,7 @@ Sentinel is also supported.
 - `REDIS_ENABLE` - Set to `true` to enable Redis support
 
 - `REDIS_DSN` - Redis connection details\
-  See [Redis Cache Adapter](https://symfony.com/doc/current/components/cache/adapters/redis_adapter.html#configure-the-connection) documentation for details.
+  See [Redis Cache Adapter](https://symfony.com/doc/current/cache/adapters/redis_adapter.html#configure-the-connection) documentation for details.
 
 - `REDIS_CONFIG_KEY` - Redis key to use for storing/caching server configuration\
   Should be different on each server if running in distributed mode.\
@@ -1045,7 +1045,7 @@ GeoIP is used to show country location for each for mail relays in detailed mail
 - `$geoip_country_db` - GeoIP country database (requires MaxMind account)
 
 # CLI
-Rqwatch uses [symfony/console](https://symfony.com/doc/current/components/console.html) for creating command line tools. You can list all Rqwatch available tools by running:\
+Rqwatch uses [symfony/console](https://symfony.com/doc/current/console.html) for creating command line tools. You can list all Rqwatch available tools by running:\
 `./bin/cli.php list` inside Rqwatch main directory.
 
 Alternatively you can create a symlink for this and use `rqwatch` instead of

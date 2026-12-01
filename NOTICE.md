@@ -10,7 +10,7 @@ but are governed by the following open source licenses:
 https://github.com/php-mime-mail-parser/php-mime-mail-parser
 
 - vlucas/phpdotenv: BSD 3-Clause License\
-https://github.com/vlucas/phpdotenv
+https://github.com/phpdotenv/phpdotenv
 
 - monolog/monolog: MIT License\
 https://github.com/Seldaek/monolog

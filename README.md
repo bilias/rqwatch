@@ -7,7 +7,7 @@ It provides an intuitive web interface to monitor all incoming emails passing th
 mail gateway, accessible to both administrators and recipient users.
 
 An API is available to insert data from Rspamd. This API is used by the Rspamd
-[Metadata Exporter](https://docs.rspamd.com/modules/metadata_exporter) plugin to
+[Metadata Exporter](https://docs.rspamd.com/modules/metadata_exporter/) plugin to
 export raw emails and Rspamd headers and symbols and store that metadata in a database.
 
 Depending on the action taken by Rspamd and the configuration, raw emails can also
@@ -184,7 +184,7 @@ See [Map Hits](docs/CONFIGURE.md#map-hits) for setup.
 
 ### Fuzzy Learning
 Admins can learn a quarantined mail as spam, or as not spam to fix a false
-positive, into the Rspamd [Fuzzy storage](https://docs.rspamd.com/workers/fuzzy_storage),
+positive, into the Rspamd [Fuzzy storage](https://docs.rspamd.com/workers/fuzzy_storage/),
 so that similar mails get a fuzzy symbol that raises or lowers their score.
 - Learn/Unlearn/Add weight from the mail detail page
 - Configurable lists (flag, symbol, default weight), with the weight editable on each learn
@@ -237,7 +237,7 @@ The Mail API is used in [Distributed](docs/DISTRIBUTED.md) mode, where Web compo
 ## Similar software
 **Rqwatch** was initially inspired by
 <a href="https://mailwatch.org" target="_blank">MailWatch</a>, which is used with
-<a href="https://www.mailscanner.info" target="_blank">MailScanner</a>.\
+<a href="https://github.com/MailScanner" target="_blank">MailScanner</a>.\
 Although we wanted a similar look and functionality
 (since we have used it for many years),
 it's a completely different project - a rewrite without any code from there.

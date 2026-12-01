@@ -24,5 +24,6 @@ gh-md-toc
 /qa-logs/
 /corgea-report/
 /coverage-report/
+/.lycheecache
 /fuzz-work/
 /.php-fuzzer/
