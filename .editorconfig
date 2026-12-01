@@ -27,4 +27,17 @@ indent_size = 1
 indent_style = space
 indent_size = 2
 
-# indentation still mixed: twig, lua, conf (not checked yet)
+# Rspamd's own style: its configs and Lua rules, two spaces
+[contrib/rspamd/**]
+indent_style = space
+indent_size = 2
+
+[tests/EndToEnd/rspamd/**]
+indent_style = space
+indent_size = 2
+
+[contrib/apache-rqwatch.conf]
+indent_style = tab
+tab_width = 4
+
+# indentation still mixed: twig (not checked yet)
