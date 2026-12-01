@@ -66,8 +66,23 @@ jobs:
       - name: Composer validate
         run: composer validate --no-check-publish
 
+      # exit 0 to 3 is the audit's answer (1 advisories, 2 abandoned packages);
+      # anything else is a run that failed, such as Packagist's advisory API
+      # answering 502, and is tried again
       - name: Composer audit
-        run: composer audit --locked --abandoned=report
+        run: |
+          for attempt in 1 2 3 4 5; do
+            rc=0
+            composer audit --locked --abandoned=report || rc=$?
+            if [ "$rc" -le 3 ]; then
+              exit "$rc"
+            fi
+            echo "composer audit failed (exit $rc), attempt $attempt of 5" >&2
+            if [ "$attempt" -lt 5 ]; then
+              sleep 15
+            fi
+          done
+          exit "$rc"
 
   static:
     # each supported PHP version, run on that version and analysed for it;
