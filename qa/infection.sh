@@ -37,6 +37,9 @@ else
 	exit 1
 fi
 
+version=$("${PHP}" -r 'echo PHP_VERSION;')
+echo "=== Infection, PHP ${version}"
+
 OUT=$(realpath -m "${INFECTION_OUT:-infection-report}")
 mkdir -p "${OUT}"
 ROOT=$(pwd)
