@@ -131,7 +131,7 @@ jobs:
 
       - name: Psalm
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: composer psalm -- --no-cache --output-format=github --php-version="$PHP_TARGET"
+        run: QA_TARGET="$PHP_TARGET" composer psalm -- --output-format=github
 
       # findings go only to the SARIF report, for the Security tab (write
       # access only): nothing in the public log, no PR annotations. With a

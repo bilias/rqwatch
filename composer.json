@@ -88,8 +88,8 @@
         "infection/infection": "^0.35"
     },
    "scripts": {
-      "phpstan": "phpstan analyse -c qa/phpstan.neon --memory-limit=512M --error-format friendly",
-      "psalm": "psalm -c qa/psalm.xml --no-progress --no-cache",
+      "phpstan": "sh qa/phpstan.sh",
+      "psalm": "sh qa/psalm.sh",
       "psalm-taint": "sh qa/psalm-taint.sh",
       "taint-selftest": "sh qa/taint-selftest.sh",
       "test-unit": "sh qa/each-php.sh bash qa/unit-tests.sh",

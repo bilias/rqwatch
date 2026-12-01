@@ -20,7 +20,8 @@ trap 'rm -rf "$dir"' EXIT
 report=${dir}/report.json  # Psalm picks the format by extension
 
 version=$(php -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("vimeo/psalm");')
-echo "=== Taint self-test, Psalm ${version}: qa/taint-selftest/probes.php"
+php_version=$(php -r 'echo PHP_VERSION;')
+echo "=== Taint self-test, Psalm ${version}, PHP ${php_version}: qa/taint-selftest/probes.php"
 
 # exits non-zero when it reports the probes, which it must; extra arguments
 # (--php-version=X.Y) go to psalm

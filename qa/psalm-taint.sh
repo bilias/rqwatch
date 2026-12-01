@@ -44,8 +44,9 @@ if grep -q 'name="tests"' "${config}" || ! grep -q 'findUnusedIssueHandlerSuppre
 fi
 
 version=$(php -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("vimeo/psalm");')
+php_version=$(php -r 'echo PHP_VERSION;')
 dirs=$(sed -n 's/^\t\t<directory name="\([^"]*\)" \/>$/\1/p' "${config}" | paste -s -d ' ' -)
-echo "=== Psalm taint analysis, Psalm ${version}: ${dirs}"
+echo "=== Psalm taint analysis, Psalm ${version}, PHP ${php_version}: ${dirs}"
 status=0
 vendor/bin/psalm -c "${config}" --taint-analysis --no-cache --ignore-baseline --no-progress "$@" || status=$?
 if [ "${status}" -ne 0 ]; then
