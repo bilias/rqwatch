@@ -252,10 +252,10 @@
 					<div class='info'>Rspamd Symbols:</div>
 					<div class='detail'>
 						{% if is_admin %}
-							<button data-toggle="symbols" data-toggle-label>Hide</button>
+							<button type="button" data-toggle="symbols" data-toggle-label>Hide</button>
 							<div id='symbols'>
 						{% else %}
-							<button data-toggle="symbols" data-toggle-label>Show</button>
+							<button type="button" data-toggle="symbols" data-toggle-label>Show</button>
 							<div id='symbols' hidden>
 						{% endif %}
 							{% for symbol in symbols %}
@@ -270,10 +270,10 @@
 				<div class='info'>Mail Headers:</div>
 				<div class='detail'>
 					{% if is_admin %}
-						<button data-toggle="mailheaders" data-toggle-label>Hide</button>
+						<button type="button" data-toggle="mailheaders" data-toggle-label>Hide</button>
 						<div id='mailheaders'>
 					{% else %}
-						<button data-toggle="mailheaders" data-toggle-label>Show</button>
+						<button type="button" data-toggle="mailheaders" data-toggle-label>Show</button>
 						<div id='mailheaders' hidden>
 					{% endif %}
 						<pre>{{ log.headers }}</pre>
