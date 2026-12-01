@@ -22,9 +22,8 @@ use App\Inventory\Migrations;
 
 #[AsCommand(
 	name: 'db:migrate_id_action_index',
-	description: 'Add id_action_index index to mail_logs table',
-	help: 'This command adds id_action_index index to mail_logs table
-',
+	description: 'Record the superseded id_action_index migration (creates no index)',
+	help: 'This command records the superseded id_action_index migration; it creates no index',
 )]
 final class MigrateIdActionIndex extends MigrateCliCommand
 {
