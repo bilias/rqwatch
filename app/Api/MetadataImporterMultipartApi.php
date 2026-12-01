@@ -503,7 +503,7 @@ final class MetadataImporterMultipartApi extends RqwatchApi
 				. ($charsets === [] ? 'none' : implode(', ', $charsets)));
 		}
 
-		/* get headers from array with char convertion
+		/* get headers from array with char conversion
 		$headersText = '';
 
 		foreach ($arrayHeaders as $name => $value) {

@@ -80,7 +80,7 @@ final class MailerService
 	 * @param string|null   $text        Text Part
 	 * @param array<string, mixed> $context     pass variables (name => value) to the template
 	 * @param string|null $attachmentPath Optional file path to attach
-	 * @param string|null $attachmentName Optional name for attachement
+	 * @param string|null $attachmentName Optional name for attachment
 	 *
 	 * @return bool True if sent successfully, false on failure
 	*/

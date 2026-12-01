@@ -323,7 +323,7 @@ final class MailLogCleanupTest extends UnitTestCase
 		$this->assertStringEndsWith($end, $output->fetch());
 	}
 
-	public function testCleanQuarantineRelaseLinksOff(): void {
+	public function testCleanQuarantineReleaseLinksOff(): void {
 		$this->status->setMigrationState(Migrations::MAIL_LOG_TOKENS, Migrations::STATUS_COMPLETED);
 		self::admin()->cleanQuarantine(self::collection([self::mail(1, 'mx1', "{$this->dir}/q/2026-01-02/Q1/Q1")]));
 		$this->assertCount(1, $this->db->changes);

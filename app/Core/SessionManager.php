@@ -135,7 +135,7 @@ final class SessionManager
 					'use_strict_mode' => '1',
 				], $handler);
 			} catch (Throwable $e) {
-				App::fileLogger()->error("[SessionManager] Redis conection problem: " . $e->getMessage());
+				App::fileLogger()->error("[SessionManager] Redis connection problem: " . $e->getMessage());
 				return;
 			}
 		} else {

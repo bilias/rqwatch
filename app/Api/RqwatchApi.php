@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
 
 use RuntimeException;
 
-// cannot be intantiated as new RqwatchApi(), only children
+// cannot be instantiated as new RqwatchApi(), only children
 abstract class RqwatchApi
 {
 	protected Request $request;

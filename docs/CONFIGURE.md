@@ -95,7 +95,7 @@ Rqwatch support the following types of Combined Maps:
 | MIME From/RCPT_TO Whitelist | mime from\|rcpt to | RQWATCH_MIME_FROM_RCPT_TO_WHITELIST |
 | MIME From/RCPT_TO Blacklist | mime from\|rcpt to | RQWATCH_MIME_FROM_RCPT_TO_BLACKLIST |
 
-The fields entries in those maps are seperated by `|` for example:
+The fields entries in those maps are separated by `|` for example:
 ```
 sender@example1.com|recipient@example2.com
 ```
@@ -104,7 +104,7 @@ when every recipient of the message has one for the sender: a user's entry does 
 recipients. A mail to several recipients, of which only some have an entry, is scored as if there were none.
 Users have access to those maps depending on their email address as well as aliases
 created for them.\
-If one of those addreses matches recipient address address then access to that user is granted.
+If one of those addresses matches recipient address address then access to that user is granted.
 (Same process is happening for showing mails to the user)
 
 Admin users can also add entries in those personal user maps.
@@ -555,7 +555,7 @@ If the server runs the Web service then the following settings are relevant:
 
 ### Mail Notifications/Release from Quarantine
 If an email is quarantined and a notification must be sent (according to settings) or released from quarantine:
-- `WEB_HOST_NOTIFICATIONS` - Used for URL contruction for links in mail notifications to
+- `WEB_HOST_NOTIFICATIONS` - Used for URL construction for links in mail notifications to
   users regarding quarantined emails\
   It should point to the hostname of the public web server, where users can login to Rqwatch.
 

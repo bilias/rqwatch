@@ -358,10 +358,10 @@ final class MapInventory
 				],
 			],
 			'custom' => [
-				'description' => 'Custom Field', // overriden in custom_map_config/MapWithCustomFieldForm
+				'description' => 'Custom Field', // overridden in custom_map_config/MapWithCustomFieldForm
 				'type' => TextareaType::class,
 				'field_options' => [
-					'label' => 'Custom Field:',   // overriden in custom_map_config/MapWithCustomFieldForm
+					'label' => 'Custom Field:',   // overridden in custom_map_config/MapWithCustomFieldForm
 					'required' => true,
 					'attr' => [
 						'class' => 'uniform-input map-entries-input',

@@ -886,7 +886,7 @@ Fixed https://github.com/bilias/rqwatch/issues/3
 - Case insensitive match for whitelists/blacklists
 
 ### 2025-09-19
-- Moved some predifined maps to MapCustom
+- Moved some predefined maps to MapCustom
 - Deprecated MapGeneric. Moved to MapCustom
 - Support insert of multiple entries in custom maps
 - Fix bug in map entry delete
@@ -1014,7 +1014,7 @@ Fixed https://github.com/bilias/rqwatch/issues/3
 
 ### 2025-07-07
 - Implemented GetMailApi
-- Move releaseMail to a seperate method
+- Move releaseMail to a separate method
 
 ### 2025-07-04
 - API server TLS verification

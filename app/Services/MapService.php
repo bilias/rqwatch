@@ -56,16 +56,16 @@ final class MapService
 	// the last change was saved, but its map file could not be written
 	private bool $mapFileBehind = false;
 
-	/** @param array{is_admin?: bool|null, username?: string|null, user_id?: int|null, email?: string|null, user_aliases?: array<int, string>}|null $userContect */
-	public function __construct(?array $userContect = null) {
+	/** @param array{is_admin?: bool|null, username?: string|null, user_id?: int|null, email?: string|null, user_aliases?: array<int, string>}|null $userContext */
+	public function __construct(?array $userContext = null) {
 		$this->logger = App::fileLogger();
 
-		if ($userContect !== null) {
-			$this->is_admin = $userContect['is_admin'] ?? null;
-			$this->username = $userContect['username'] ?? null;
-			$this->user_id = $userContect['user_id'] ?? null;
-			$this->email = $userContect['email'] ?? null;
-			$this->user_aliases = $userContect['user_aliases'] ?? null;
+		if ($userContext !== null) {
+			$this->is_admin = $userContext['is_admin'] ?? null;
+			$this->username = $userContext['username'] ?? null;
+			$this->user_id = $userContext['user_id'] ?? null;
+			$this->email = $userContext['email'] ?? null;
+			$this->user_aliases = $userContext['user_aliases'] ?? null;
 		}
 
 		$this->items_per_page = Config::getIntOr('items_per_page', 50);
@@ -638,7 +638,7 @@ final class MapService
 		return false;
 	}
 
-	// deletes entrys from activity log if not found in config
+	// deletes entries from activity log if not found in config
 	// delete map files if not found in config
 	public function syncMaps(): void {
 		// Get maps from config. Source of truth

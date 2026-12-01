@@ -159,7 +159,7 @@ final class SessionManagerTest extends UnitTestCase
 		SessionManager::newSession();
 		$this->assertSame($timeout, self::timeout());
 		$this->assertTrue(SessionManager::checkSessionExpired(), 'no session');
-		$this->assertSame(['error [SessionManager] Redis conection problem: RedisSessionHandler requires RedisCache'], $this->log->lines);
+		$this->assertSame(['error [SessionManager] Redis connection problem: RedisSessionHandler requires RedisCache'], $this->log->lines);
 	}
 
 	/** @return array<string, string> the session cookie's settings */
