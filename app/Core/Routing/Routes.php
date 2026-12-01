@@ -718,7 +718,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\MapController::delCustomMap',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
-			[ 'id' => '\d{1,8}' ] // requirements
+			[ 'id' => '\d{1,8}' ], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::ADMIN_MAP_SEARCH_ENTRY->value, new Route(
@@ -799,7 +803,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\MapController::delMapAllEntries',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
-			[ 'map' => '[a-z0-9_\-]{1,64}' ] // requirements
+			[ 'map' => '[a-z0-9_\-]{1,64}' ], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::MAP_DEL_ALL_ENTRIES->value, new Route(
@@ -807,7 +815,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\MapController::delMapAllEntries',
 			  '_middleware' => $userMiddlewareClasses,
 			],
-			[ 'map' => '[a-z0-9_\-]{1,64}' ] // requirements
+			[ 'map' => '[a-z0-9_\-]{1,64}' ], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::ADMIN_MAP_DEL_ENTRY->value, new Route(
@@ -818,7 +830,11 @@ final class Routes
 			// requirements
 			[ 'map' => '[a-z0-9_\-]{1,64}',
 			  'id' => '\d{1,8}',
-			]
+			],
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::MAP_DEL_ENTRY->value, new Route(
@@ -829,7 +845,11 @@ final class Routes
 			// requirements
 			[ 'map' => '[a-z0-9_\-]{1,64}',
 			  'id' => '\d{1,8}',
-			]
+			],
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::ADMIN_MAP_TOGGLE_ENTRY->value, new Route(
@@ -840,7 +860,11 @@ final class Routes
 			// requirements
 			[ 'map' => '[a-z0-9_\-]{1,64}',
 			  'id' => '\d{1,8}',
-			]
+			],
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::MAP_TOGGLE_ENTRY->value, new Route(
@@ -851,7 +875,11 @@ final class Routes
 			// requirements
 			[ 'map' => '[a-z0-9_\-]{1,64}',
 			  'id' => '\d{1,8}',
-			]
+			],
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		// Moved inside routes

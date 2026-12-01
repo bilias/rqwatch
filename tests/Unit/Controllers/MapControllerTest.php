@@ -508,8 +508,8 @@ final class MapControllerTest extends ControllerTestCase
 
 	/** @return array{Response, Request} */
 	private function delConfig(int $id, ?string $token = null): array {
-		$request = self::request('/admin/maps/custom/del', self::ADMIN);
-		$request->query->set('_token', $token ?? self::csrf($request, 'custom_map_del'));
+		$request = self::request('/admin/maps/custom/del', self::ADMIN, [], [], 'POST');
+		$request->request->set('_token', $token ?? self::csrf($request, 'custom_map_del'));
 		return [$this->maps($request)->delCustomMap($id), $request];
 	}
 
@@ -613,7 +613,7 @@ final class MapControllerTest extends ControllerTestCase
 		$this->entries[0]['user_id'] = $creator;
 		$this->answers = array_merge([['from `users` where `users`.`id` in', [['id' => 7, 'username' => 'alice'], ['id' => 1, 'username' => 'root']]]], $this->answers);
 		$html = $this->html($this->maps(self::request('/map/mail_from_rcpt_to_whitelist', self::USER))->showMap('mail_from_rcpt_to_whitelist'));
-		$this->assertSame($link, str_contains($html, 'href="' . $this->url(RouteName::MAP_DEL_ENTRY, ['map' => 'mail_from_rcpt_to_whitelist', 'id' => 5])));
+		$this->assertSame($link, str_contains($html, 'action="' . $this->url(RouteName::MAP_DEL_ENTRY, ['map' => 'mail_from_rcpt_to_whitelist', 'id' => 5])));
 		$this->assertStringContainsString("<td class='center'>" . [7 => 'alice', 1 => 'root', 99 => 'Deleted user'][$creator] . '</td>', $html);
 	}
 
@@ -901,10 +901,10 @@ final class MapControllerTest extends ControllerTestCase
 	 * @param array<string, mixed> $session
 	 * @return array{Response, Request}
 	 */
-	private function entryAction(string $action, string $map = 'mail_from_rcpt_to_whitelist', array $session = self::ADMIN, ?string $token = null): array {
-		$request = self::request('/', $session);
+	private function entryAction(string $action, string $map = 'mail_from_rcpt_to_whitelist', array $session = self::ADMIN, ?string $token = null, bool $tokenInQuery = false): array {
+		$request = self::request('/', $session, [], [], 'POST');
 		$id = ['del' => 'map_del', 'delall' => 'map_delall', 'toggle' => 'map_toggle'][$action];
-		$request->query->set('_token', $token ?? self::csrf($request, $id));
+		($tokenInQuery ? $request->query : $request->request)->set('_token', $token ?? self::csrf($request, $id));
 		$maps = $this->maps($request);
 		$response = match ($action) {
 			'del' => $maps->delMapEntry($map, 5),
@@ -925,8 +925,8 @@ final class MapControllerTest extends ControllerTestCase
 	 * @return array{Response, Request}
 	 */
 	private function customEntryAction(string $action): array {
-		$request = self::request('/', self::ADMIN);
-		$request->query->set('_token', self::csrf($request, $action === 'del' ? 'map_del' : 'map_toggle'));
+		$request = self::request('/', self::ADMIN, [], [], 'POST');
+		$request->request->set('_token', self::csrf($request, $action === 'del' ? 'map_del' : 'map_toggle'));
 		$maps = $this->maps($request);
 		return [$action === 'del' ? $maps->delMapEntry('phish', 9) : $maps->toggleMapEntry('phish', 9), $request];
 	}
@@ -1016,6 +1016,15 @@ final class MapControllerTest extends ControllerTestCase
 		$this->assertRedirect($this->url(RouteName::ADMIN_MAPS), $response);
 		$this->assertSame(["warning CSRF check failed on {$method} from 192.0.2.7"], $this->log->lines);
 		$this->assertSame(['error' => ['Invalid or expired request. Please try again.']], self::flashes($request));
+		$this->assertSame([], $this->db->changes);
+	}
+
+	// a valid token in the query, where the GET links had it, is no token
+	#[DataProvider('entryActions')]
+	public function testEntryActionTokenInQuery(string $action, string $method): void {
+		[$response, $request] = $this->entryAction($action, tokenInQuery: true);
+		$this->assertRedirect($this->url(RouteName::ADMIN_MAPS), $response);
+		$this->assertSame(["warning CSRF check failed on {$method} from 192.0.2.7"], $this->log->lines);
 		$this->assertSame([], $this->db->changes);
 	}
 

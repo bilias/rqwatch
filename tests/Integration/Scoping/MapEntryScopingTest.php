@@ -65,7 +65,7 @@ final class MapEntryScopingTest extends IntegrationTestCase
 		$this->assertStringNotContainsString('acl-admin@example.net', $bob);
 	}
 
-	// /user/map/all: her own entry with its owner and delete link, the admin entry for her address without one, not bob's
+	// /user/map/all: her own entry with its owner and delete form, the admin entry for her address without one, not bob's
 	public function testUserListOfAllMapsShowsOwners(): void {
 		$response = self::client('alice')->get('/user/map/all');
 		$this->assertSame(200, $response['status']);
@@ -76,8 +76,8 @@ final class MapEntryScopingTest extends IntegrationTestCase
 		$this->assertStringContainsString("<td class='center'>alice</td>", $body, 'owner of A');
 		$this->assertStringContainsString("<td class='center'>admin</td>", $body, 'owner of M');
 		$this->assertStringNotContainsString('Deleted user', $body);
-		$this->assertMatchesRegularExpression("#/del/{$this->ids['A']}\\?_token=#", $body, 'no delete link for A');
-		$this->assertDoesNotMatchRegularExpression("#/del/{$this->ids['M']}\\?_token=#", $body, 'delete link for M');
+		$this->assertMatchesRegularExpression("#/del/{$this->ids['A']}\"#", $body, 'no delete form for A');
+		$this->assertDoesNotMatchRegularExpression("#/del/{$this->ids['M']}\"#", $body, 'delete form for M');
 	}
 
 	public function testUserChangesOnlyHerOwnEntry(): void {
@@ -92,8 +92,8 @@ final class MapEntryScopingTest extends IntegrationTestCase
 		foreach (['B', 'M'] as $entry) {
 			$id = $this->ids[$entry];
 			self::edit($alice, "{$base}/edit/{$this->ids['A']}", "{$base}/edit/{$id}", self::USER_FORM, "acl-edited-{$entry}@example.net", 'alice@example.org');
-			$alice->get("{$base}/toggle/{$id}?_token=" . urlencode($toggle));
-			$alice->get("{$base}/del/{$id}?_token=" . urlencode($del));
+			$alice->post("{$base}/toggle/{$id}", ['_token' => $toggle]);
+			$alice->post("{$base}/del/{$id}", ['_token' => $del]);
 			$this->assertSame(0, self::entries("id = {$id} AND mail_from LIKE 'acl-edited-%'"), "{$entry} edited");
 			$this->assertSame(0, self::valueInt('SELECT disabled FROM maps_combined WHERE id = ?', $id), "{$entry} toggled");
 			$this->assertSame(1, self::entries("id = {$id}"), "{$entry} deleted");
@@ -103,18 +103,18 @@ final class MapEntryScopingTest extends IntegrationTestCase
 		$id = $this->ids['A'];
 		self::edit($alice, "{$base}/edit/{$id}", "{$base}/edit/{$id}", self::USER_FORM, 'acl-edited-a@example.net', 'alias-alice@example.org');
 		$this->assertSame(1, self::entries("id = {$id} AND mail_from = 'acl-edited-a@example.net' AND rcpt_to = 'alias-alice@example.org'"), 'A not edited');
-		$alice->get("{$base}/toggle/{$id}?_token=" . urlencode($toggle));
+		$alice->post("{$base}/toggle/{$id}", ['_token' => $toggle]);
 		$this->assertSame(1, self::valueInt('SELECT disabled FROM maps_combined WHERE id = ?', $id), 'A not toggled');
-		$alice->get("{$base}/del/{$id}?_token=" . urlencode($del));
+		$alice->post("{$base}/del/{$id}", ['_token' => $del]);
 		$this->assertSame(0, self::entries("id = {$id}"), 'A not deleted');
 	}
 
 	public function testUserDeleteAllRemovesOnlyHerOwnEntries(): void {
 		$alice = self::client('alice');
 		$base = '/user/map/' . self::MAP;
-		$delall = WebClient::match('#/delall\?_token=([^"\']+)#', $alice->get($base)['body']);
+		$delall = self::formToken($alice->get($base)['body'], '/delall');
 
-		$alice->get("{$base}/delall?_token=" . urlencode($delall));
+		$alice->post("{$base}/delall", ['_token' => $delall]);
 		$this->assertSame(0, self::entries("id = {$this->ids['A']}"), 'A kept');
 		$this->assertSame(1, self::entries("id = {$this->ids['B']}"), 'B deleted');
 		$this->assertSame(1, self::entries("id = {$this->ids['M']}"), 'admin entry M deleted');
@@ -151,12 +151,12 @@ final class MapEntryScopingTest extends IntegrationTestCase
 		$id = $this->ids['A'];
 		self::edit($admin, "{$base}/edit/{$id}", "{$base}/edit/{$id}", self::ADMIN_FORM, 'acl-edited-by-admin@example.net', 'alice@example.org');
 		$this->assertSame(1, self::entries("id = {$id} AND mail_from = 'acl-edited-by-admin@example.net'"), 'A not edited');
-		$admin->get("{$base}/toggle/{$this->ids['B']}?_token=" . urlencode($toggle));
+		$admin->post("{$base}/toggle/{$this->ids['B']}", ['_token' => $toggle]);
 		$this->assertSame(1, self::valueInt('SELECT disabled FROM maps_combined WHERE id = ?', $this->ids['B']), 'B not toggled');
 
 		// delete users' entries and its own
 		foreach (['A', 'B', 'M'] as $entry) {
-			$admin->get("{$base}/del/{$this->ids[$entry]}?_token=" . urlencode($del));
+			$admin->post("{$base}/del/{$this->ids[$entry]}", ['_token' => $del]);
 			$this->assertSame(0, self::entries("id = {$this->ids[$entry]}"), "{$entry} not deleted");
 		}
 
@@ -179,13 +179,15 @@ final class MapEntryScopingTest extends IntegrationTestCase
 		return self::valueInt("SELECT COUNT(*) FROM maps_combined WHERE map_name = ? AND {$where}", self::MAP);
 	}
 
-	/** @return array{string, string} the toggle and delete tokens from the links of entry $id in the list at $base */
+	/** @return array{string, string} the toggle and delete tokens from the forms of entry $id in the list at $base */
 	private static function linkTokens(WebClient $client, string $base, int $id): array {
 		$list = $client->get($base)['body'];
-		return [
-			WebClient::match("#/toggle/{$id}\\?_token=([^\"']+)#", $list),
-			WebClient::match("#/del/{$id}\\?_token=([^\"']+)#", $list),
-		];
+		return [self::formToken($list, "/toggle/{$id}"), self::formToken($list, "/del/{$id}")];
+	}
+
+	// the CSRF token of the POST form on $body whose action ends in $path
+	private static function formToken(string $body, string $path): string {
+		return WebClient::match('#action="[^"]*' . preg_quote($path, '#') . '"[^>]*><input type="hidden" name="_token" value="([^"]+)"#', $body);
 	}
 
 	// posts $form, with the CSRF token of the edit form at $tokenPage, to $target

@@ -4,9 +4,10 @@
 
 ### 2026-12-01
 - PHP 8.3 is no longer supported or tested (it still runs for now); use PHP 8.4 or 8.5
-- Security: Logout, Login as and fuzzy Learn/Add weight/Unlearn are POST forms with the CSRF token in the body;
-  their URLs refuse GET (405)
+- Security: Logout, Login as and fuzzy Learn/Add weight/Unlearn are POST forms with CSRF
 - OpenID Connect: the "log out from the provider" link on the login page is a button (a POST form)
+- Security: map entry Enable/Disable, Delete and Delete All Entries, and custom map Delete,
+  are POST forms with CSRF
 
 ## Version v2.2.1 - Released: 2026-11-30
 

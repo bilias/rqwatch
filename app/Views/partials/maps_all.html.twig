@@ -76,11 +76,9 @@
 								<td class='center'>{{ entry.map_username }}</td>
 								<td class='center'>
 									{% if is_admin %}
-										<a href="{{ route('ADMIN_MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
-											{{ entry.disabled ? 'Enable' : 'Disable' }}</a>
+										<form class="inline-form" method="post" action="{{ route('ADMIN_MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id }) }}"><input type="hidden" name="_token" value="{{ csrf_token('map_toggle') }}"><button type="submit" class="link-button">{{ entry.disabled ? 'Enable' : 'Disable' }}</button></form>
 									{% elseif entry.user_can_delete %}
-										<a href="{{ route('MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
-											{{ entry.disabled ? 'Enable' : 'Disable' }}</a>
+										<form class="inline-form" method="post" action="{{ route('MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id }) }}"><input type="hidden" name="_token" value="{{ csrf_token('map_toggle') }}"><button type="submit" class="link-button">{{ entry.disabled ? 'Enable' : 'Disable' }}</button></form>
 									{% else %}
 										-
 									{% endif %}
@@ -96,9 +94,9 @@
 								{% endfor %}
 
 								{% if is_admin %}
-									<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry_str|trim|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
+									<td class='center'><form class="inline-form" method="post" action="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry_str|trim|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?"><input type="hidden" name="_token" value="{{ csrf_token('map_del') }}"><button type="submit" class="link-button">Delete</button></form></td>
 								{% elseif entry.user_can_delete %}
-									<td class='center'><a href="{{ route('MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry_str|trim|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
+									<td class='center'><form class="inline-form" method="post" action="{{ route('MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry_str|trim|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?"><input type="hidden" name="_token" value="{{ csrf_token('map_del') }}"><button type="submit" class="link-button">Delete</button></form></td>
 								{% else %}
 									<td class='center'>-</td>
 								{% endif %}
@@ -174,10 +172,9 @@
 								<td class='center'>{{ hit.last ?? 'never' }}</td>
 							{% endif %}
 							<td class='center'>
-								<a href="{{ route('ADMIN_MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_toggle') }) }}">
-									{{ entry.disabled ? 'Enable' : 'Disable' }}</a>
+								<form class="inline-form" method="post" action="{{ route('ADMIN_MAP_TOGGLE_ENTRY', { map: entry.map_name, id: entry.id }) }}"><input type="hidden" name="_token" value="{{ csrf_token('map_toggle') }}"><button type="submit" class="link-button">{{ entry.disabled ? 'Enable' : 'Disable' }}</button></form>
 							</td>
-							<td class='center'><a href="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id, _token: csrf_token('map_del') }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry.field_description|e('html_attr') }} {{ entry.pattern|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?">Delete</a></td>
+							<td class='center'><form class="inline-form" method="post" action="{{ route('ADMIN_MAP_DEL_ENTRY', { map: entry.map_name, id: entry.id }) }}" data-confirm="Are you sure you want to delete entry:&#10;'{{ entry.field_description|e('html_attr') }} {{ entry.pattern|e('html_attr') }}'&#10;from Map:&#10;'{{ entry.map_description|e('html_attr') }}'?"><input type="hidden" name="_token" value="{{ csrf_token('map_del') }}"><button type="submit" class="link-button">Delete</button></form></td>
 							<td class='center'><a href="{{ route('ADMIN_MAP_EDIT_ENTRY', { map: entry.map_name, id: entry.id }) }}">Edit</a></td>
 						</tr>
 					{% endfor %}

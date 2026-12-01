@@ -932,7 +932,7 @@ final class MapController extends ViewController
 			return new RedirectResponse($this->getHomepageUrl());
 		}
 
-		if (!$this->csrfValid('custom_map_del')) {
+		if (!$this->csrfValidPost('custom_map_del')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on delCustomMap from " . Helper::remote_addr()
 			);
@@ -962,7 +962,7 @@ final class MapController extends ViewController
 	}
 
 	public function delMapEntry(string $map, int $id): Response {
-		if (!$this->csrfValid('map_del')) {
+		if (!$this->csrfValidPost('map_del')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on delMapEntry from " . Helper::remote_addr()
 			);
@@ -1029,7 +1029,7 @@ final class MapController extends ViewController
 	}
 
 	public function delMapAllEntries(string $map): Response {
-		if (!$this->csrfValid('map_delall')) {
+		if (!$this->csrfValidPost('map_delall')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on delMapAllEntries from " . Helper::remote_addr()
 			);
@@ -1249,7 +1249,7 @@ final class MapController extends ViewController
 	}
 
 	public function toggleMapEntry(string $map, int $id): Response {
-		if (!$this->csrfValid('map_toggle')) {
+		if (!$this->csrfValidPost('map_toggle')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on toggleMapEntry from " . Helper::remote_addr()
 			);

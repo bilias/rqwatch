@@ -1261,7 +1261,7 @@ span.stored {
  content: "";     /* remove separator on last item */
 }
 
-#inside_links li a:hover {
+#inside_links li a:hover, #inside_links li .link-button:hover {
  color: #fff;
  background: var(--color-menu-link);
  border: 0px;
@@ -1423,9 +1423,24 @@ table.attachments .filename {
  color: var(--color-disabled);
 }
 
-/* a one-button form (Edit User, Login As, Unlearn), in the line like a link */
+/* a one-button form, in the line like a link */
 .inline-form {
  display: inline;
+}
+
+/* a POST form's button that looks like the links it replaced (map Enable,
+   Disable, Delete, Delete All Entries) */
+.link-button {
+ background: none;
+ border: 0;
+ padding: 0;
+ font: inherit;
+ color: LinkText;
+ cursor: pointer;
+}
+
+.link-button:hover {
+ text-decoration: underline;
 }
 
 .inline-list {
