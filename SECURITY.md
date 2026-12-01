@@ -6,7 +6,8 @@ On every push, [CI](.github/workflows/ci.yml) runs:
 
 - static analysis with PHPStan and Psalm
 - taint analysis with Psalm: whether untrusted input (a request, a mail) can reach
-  a database query, a page or a command
+  a database query, a page or a command, and whether a secret (a password, a token,
+  a setting of `.env`) can reach a log line
 - security rules with Opengrep
 - `composer audit` for known vulnerabilities in the dependencies (also every day)
 - unit, integration and end-to-end tests, the last with a real Rspamd, MariaDB and Redis

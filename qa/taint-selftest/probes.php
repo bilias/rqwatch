@@ -20,9 +20,13 @@
 use App\Core\Routing\RouteName;
 use App\Core\Routing\UrlBuilder;
 use App\Models\MailLog;
+use App\Models\User;
 use App\Utils\Helper;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
 
@@ -66,4 +70,43 @@ function taintSelfTest(MailLog $log, Environment $twig, UrlGeneratorInterface $r
 	}
 	new Response($twig->render('js_json.twig', ['x' => $_GET['x']])); // expect clean
 	new Response($twig->render('mark_homoglyphs.twig', ['x' => $_GET['x']])); // expect clean
+}
+
+/** @param array<string, string> $data */
+function secretSelfTest(LoggerInterface $logger, Request $request, SessionInterface $session, string $password, string $username, string $level, array $data, User $user): void {
+	// SecretTaintSources, and the loggers as sinks (LOG_SINK): a name that says credential
+	$logger->info("login of {$username}"); // expect clean
+	$logger->info("login with {$password}"); // expect TaintedUserSecret
+	$logger->error('x', ['p' => $data['password']]); // expect TaintedUserSecret
+	$logger->error('x ' . $data['username']); // expect clean
+	$logger->warning('x ' . (string) $user->password); // expect TaintedUserSecret
+	$logger->warning('x ' . $user->username); // expect clean
+	$logger->debug('x ' . ($request->headers->get('Authorization') ?? '')); // expect TaintedUserSecret
+	$logger->debug('x ' . ($request->headers->get('User-Agent') ?? '')); // expect clean
+	$logger->log('info', 'x ' . (Helper::server_string('PHP_AUTH_PW') ?? '')); // expect TaintedUserSecret
+	$logger->notice('x ' . (Helper::server_string('REMOTE_ADDR') ?? '')); // expect clean
+
+	// .env: a setting named as a secret is one; any other stays clean
+	$logger->critical('x ' . (Helper::env_string('DB_PASS') ?? '')); // expect TaintedSystemSecret
+	$logger->alert('x ' . Helper::env_required('REDIS_DSN')); // expect TaintedSystemSecret
+	$logger->emergency('x ' . (Helper::env_string('DB_USER') ?? '')); // expect clean
+
+	// followed where no name says it: a neutral variable, a function of the probes
+	$neutral = trim($password);
+	$logger->info($neutral); // expect TaintedUserSecret
+	$logger->info(secretSelfTestPassThrough($password)); // expect TaintedUserSecret
+	$logger->info('length ' . strlen($password)); // expect clean
+
+	// a logger's method named at run time (RqwatchApi::dropLogResponse())
+	$logger->$level("x {$password}"); // expect TaintedUserSecret
+	$logger->$level("x {$username}"); // expect clean
+
+	// the session: a secret stored in it does not make every value read from it one
+	$session->set('held', $data['token_hash']);
+	$logger->info('x ' . (is_string($held = $session->get($username)) ? $held : '')); // expect clean
+	$logger->info('x ' . (is_string($held = $session->get('openidc_id_token')) ? $held : '')); // expect TaintedUserSecret
+}
+
+function secretSelfTestPassThrough(string $value): string {
+	return "[{$value}]";
 }

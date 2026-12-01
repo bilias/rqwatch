@@ -11,7 +11,8 @@
 /*
  Generates qa/taint-stubs.phpstub: Psalm taint annotations for vendor
  classes. The list below is the security decision (which methods return
- attacker data, which arguments are executed as SQL or sent as HTML);
+ attacker data, which arguments are executed as SQL, sent as HTML or
+ written to the log);
  signatures and docblocks are copied from the installed vendor code.
 
  Run through qa/taint-stubs.sh (composer taint-stubs), which also runs
@@ -25,7 +26,13 @@ require __DIR__ . '/../vendor/autoload.php';
 
 const SOURCE = '@psalm-taint-source input';
 
-// class => [method => annotation]; a sink names its dangerous parameter
+// a log line: no secret goes into it, a user's (a password, a token) or the system's (.env)
+const LOG_SINK = [
+	'@psalm-taint-sink user_secret $message', '@psalm-taint-sink system_secret $message',
+	'@psalm-taint-sink user_secret $context', '@psalm-taint-sink system_secret $context',
+];
+
+// class => [method => annotation, or a list of them]; a sink names its dangerous parameter
 const TAINTS = [
 	// request input
 	'Symfony\Component\HttpFoundation\ParameterBag' => [
@@ -99,6 +106,12 @@ const TAINTS = [
 		'__construct'  => '@psalm-taint-sink header $url',
 		'setTargetUrl' => '@psalm-taint-sink header $url',
 	],
+	// the loggers (LoggerFactory gives them out as this interface)
+	'Psr\Log\LoggerInterface' => [
+		'emergency' => LOG_SINK, 'alert' => LOG_SINK, 'critical' => LOG_SINK, 'error' => LOG_SINK,
+		'warning' => LOG_SINK, 'notice' => LOG_SINK, 'info' => LOG_SINK, 'debug' => LOG_SINK,
+		'log' => LOG_SINK,
+	],
 ];
 
 // Methods reached only through __call/__callStatic, which Psalm can't follow
@@ -157,22 +170,26 @@ function signature(ReflectionMethod $m): string {
 		. '(' . implode(', ', $params) . ')' . ($ret !== '' ? ": $ret" : '');
 }
 
-// original docblock with the taint annotation added before its closing line
-function docblock(ReflectionMethod $m, string $annotation): string {
+/**
+ * original docblock with the taint annotations added before its closing line
+ * @param non-empty-list<string> $annotations
+ */
+function docblock(ReflectionMethod $m, array $annotations): string {
+	$added = implode("\n", array_map(static fn (string $annotation): string => "\t\t * $annotation", $annotations));
 	$doc = $m->getDocComment();
 	if ($doc === false) {
-		return "\t\t/** $annotation */";
+		return count($annotations) === 1 ? "\t\t/** $annotations[0] */" : "\t\t/**\n$added\n\t\t */";
 	}
 	$lines = array_map('trim', explode("\n", $doc));
 	if (count($lines) === 1) {
-		return "\t\t/** " . trim(substr($doc, 3, -2)) . "\n\t\t * $annotation\n\t\t */";
+		return "\t\t/** " . trim(substr($doc, 3, -2)) . "\n$added\n\t\t */";
 	}
 	array_pop($lines);
 	$out = [];
 	foreach ($lines as $i => $l) {
 		$out[] = "\t\t" . ($i === 0 ? $l : ' ' . $l);
 	}
-	$out[] = "\t\t * $annotation";
+	$out[] = $added;
 	$out[] = "\t\t */";
 	return implode("\n", $out);
 }
@@ -219,7 +236,7 @@ $uses = [];
 
 // typed copies: the literal constants would let the checkers resolve the
 // per-class lookups below at analysis time and call them dead or missing
-/** @var array<string, array<string, string>> $taints */
+/** @var array<string, array<string, string|non-empty-list<string>>> $taints */
 $taints = TAINTS;
 /** @var array<string, list<string>> $magic */
 $magic = MAGIC;
@@ -241,13 +258,14 @@ foreach ($taints as $class => $methods) {
 		if ($rm->getDeclaringClass()->getName() !== $class) {
 			fail("$class::$method() is inherited from " . $rm->getDeclaringClass()->getName() . '; list it there');
 		}
-		if (preg_match('/^@psalm-taint-sink \w+ \$(\w+)$/D', $annotation, $m)) {
-			$names = array_map(static fn (ReflectionParameter $p): string => $p->getName(), $rm->getParameters());
-			if (!in_array($m[1], $names, true)) {
+		$annotations = is_string($annotation) ? [$annotation] : $annotation;
+		$names = array_map(static fn (ReflectionParameter $p): string => $p->getName(), $rm->getParameters());
+		foreach ($annotations as $one) {
+			if (preg_match('/^@psalm-taint-sink \w+ \$(\w+)$/D', $one, $m) && !in_array($m[1], $names, true)) {
 				fail("$class::$method() has no parameter \$$m[1]");
 			}
 		}
-		$body[] = docblock($rm, $annotation) . "\n\t\t" . signature($rm) . ($rc->isInterface() ? ';' : ' {}');
+		$body[] = docblock($rm, $annotations) . "\n\t\t" . signature($rm) . ($rc->isInterface() ? ';' : ' {}');
 	}
 	foreach ($magic[$class] ?? [] as $extra) {
 		$body[] = $extra;

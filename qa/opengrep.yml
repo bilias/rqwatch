@@ -96,6 +96,9 @@ rules:
     metadata:
       category: security
       cwe: ["CWE-532: Insertion of Sensitive Information into Log File"]
+    paths:
+      # secrets planted in log calls for Psalm's taint self-test
+      exclude: ["qa/taint-selftest/"]
     patterns:
       # the log sinks: a PSR logger, the APIs' dropLogResponse() and the
       # debug_exception_*() helpers
@@ -159,6 +162,9 @@ rules:
     metadata:
       category: security
       cwe: ["CWE-532: Insertion of Sensitive Information into Log File"]
+    paths:
+      # secrets planted in log calls for Psalm's taint self-test
+      exclude: ["qa/taint-selftest/"]
     # The value is followed within one function: through assignments, string
     # building and arrays, and through the string functions listed below. It
     # is not followed through other calls: the reply of a request made with a
@@ -235,6 +241,9 @@ rules:
     metadata:
       category: security
       cwe: ["CWE-532: Insertion of Sensitive Information into Log File"]
+    paths:
+      # secrets planted in log calls for Psalm's taint self-test
+      exclude: ["qa/taint-selftest/"]
     # what is dumped, followed within a function through assignments,
     # json_encode(), print_r() and the like, and through a foreach over it
     pattern-sources:

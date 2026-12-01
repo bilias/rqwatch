@@ -28,12 +28,15 @@ final class Plugin implements PluginEntryPointInterface
 		class_exists(EloquentForwarding::class);
 		class_exists(EloquentProperties::class);
 		class_exists(MailTaintSources::class);
+		class_exists(SecretTaintSources::class);
 		class_exists(ConnectionRows::class);
 		class_exists(PropertyOverrideAttribute::class);
 		$registration->registerHooksFromClass(EloquentForwarding::class);
 		$registration->registerHooksFromClass(EloquentProperties::class);
 		// after EloquentProperties, whose types it uses
 		$registration->registerHooksFromClass(MailTaintSources::class);
+		// secrets: what must not reach a log line
+		$registration->registerHooksFromClass(SecretTaintSources::class);
 		$registration->registerHooksFromClass(ConnectionRows::class);
 		// PHP 8.5's #[\Override] on properties, which 8.3 and 8.4 cannot compile
 		$registration->registerHooksFromClass(PropertyOverrideAttribute::class);
