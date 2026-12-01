@@ -45,6 +45,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\SystemController::redisConfigReload',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
+			[], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::DNS_FLUSH->value, new Route(
@@ -52,6 +57,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\SystemController::dnsFlush',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
+			[], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::LOGIN->value, new Route(
@@ -175,7 +185,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\UserController::clearThrottle',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
-			[ 'ip' => '[0-9a-fA-F\.:]{3,45}' ] // requirements: IPv4/IPv6 charset only
+			[ 'ip' => '[0-9a-fA-F\.:]{3,45}' ], // requirements: IPv4/IPv6 charset only
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::SEARCH_RESULTS->value, new Route(
@@ -490,7 +504,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\MailAliasController::del',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
-			[ 'id' => '\d{1,8}' ] // requirements
+			[ 'id' => '\d{1,8}' ], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::PROFILE->value, new Route(

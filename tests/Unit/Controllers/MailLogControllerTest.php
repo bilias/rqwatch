@@ -534,7 +534,7 @@ final class MailLogControllerTest extends ControllerTestCase
 		App::swap(new AppContainer(0.0, 0, $this->log, $this->log, $this->db->capsule, $this->status, $cache, true));
 		$this->stats();
 		$html = $this->html($this->mails(self::request('/admin/search', self::ADMIN))->search());
-		foreach (['Results and Reports', 'Top Local and Mapped Symbols', 'Top Viruses</a>', 'Flush DNS</a> (0 cached)'] as $shown) {
+		foreach (['Results and Reports', 'Top Local and Mapped Symbols', 'Top Viruses</a>', 'Flush DNS</button></form> (0 cached)'] as $shown) {
 			$this->assertStringContainsString($shown, $html);
 		}
 	}

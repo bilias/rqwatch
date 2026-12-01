@@ -48,8 +48,8 @@ final class LoginThrottleTest extends IntegrationTestCase
 			$page = $admin->get('/admin/throttles')['body'];
 			$this->assertStringContainsString('Blocked IPs: 1', $page);
 			$this->assertStringContainsString('IPs with failed attempts: 0', $page, 'counter dropped by the block');
-			$clear = WebClient::match('#href="(/admin/throttles/clear/127\.0\.0\.1\?_token=[^"]+)"#', $page);
-			$this->assertSame('/admin/throttles', self::target($admin->get($clear)));
+			$clear = WebClient::formToken($page, '/admin/throttles/clear/127.0.0.1');
+			$this->assertSame('/admin/throttles', self::target($admin->post('/admin/throttles/clear/127.0.0.1', ['_token' => $clear])));
 			$this->assertStringContainsString('Blocked IPs: 0', $admin->get('/admin/throttles')['body']);
 
 			// throws if the login is still refused

@@ -8,6 +8,7 @@
 - OpenID Connect: the "log out from the provider" link on the login page is a button (a POST form)
 - Security: map entry Enable/Disable, Delete and Delete All Entries, and custom map Delete,
   are POST forms with CSRF
+- Security: alias Delete, login throttle Clear, Reload Config and Flush DNS are POST forms with CSRF
 
 ## Version v2.2.1 - Released: 2026-11-30
 

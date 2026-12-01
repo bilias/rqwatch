@@ -136,8 +136,8 @@ final class SessionEndTest extends IntegrationTestCase
 		self::assertOpen($user, 'before');
 
 		$admin = self::client('admin');
-		$link = WebClient::match('#href="(/admin/aliases/del/' . $aliasId . '\?_token=[^"]+)"#', $admin->get('/admin/aliases')['body']);
-		$response = $admin->get($link);
+		$token = WebClient::formToken($admin->get('/admin/aliases')['body'], "/admin/aliases/del/{$aliasId}");
+		$response = $admin->post("/admin/aliases/del/{$aliasId}", ['_token' => $token]);
 		$this->assertSame(302, $response['status']);
 		$this->assertSame(0, self::valueInt('SELECT COUNT(*) FROM mail_aliases WHERE id = ?', $aliasId));
 

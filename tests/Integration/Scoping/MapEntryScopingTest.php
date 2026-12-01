@@ -112,7 +112,7 @@ final class MapEntryScopingTest extends IntegrationTestCase
 	public function testUserDeleteAllRemovesOnlyHerOwnEntries(): void {
 		$alice = self::client('alice');
 		$base = '/user/map/' . self::MAP;
-		$delall = self::formToken($alice->get($base)['body'], '/delall');
+		$delall = WebClient::formToken($alice->get($base)['body'], '/delall');
 
 		$alice->post("{$base}/delall", ['_token' => $delall]);
 		$this->assertSame(0, self::entries("id = {$this->ids['A']}"), 'A kept');
@@ -182,12 +182,7 @@ final class MapEntryScopingTest extends IntegrationTestCase
 	/** @return array{string, string} the toggle and delete tokens from the forms of entry $id in the list at $base */
 	private static function linkTokens(WebClient $client, string $base, int $id): array {
 		$list = $client->get($base)['body'];
-		return [self::formToken($list, "/toggle/{$id}"), self::formToken($list, "/del/{$id}")];
-	}
-
-	// the CSRF token of the POST form on $body whose action ends in $path
-	private static function formToken(string $body, string $path): string {
-		return WebClient::match('#action="[^"]*' . preg_quote($path, '#') . '"[^>]*><input type="hidden" name="_token" value="([^"]+)"#', $body);
+		return [WebClient::formToken($list, "/toggle/{$id}"), WebClient::formToken($list, "/del/{$id}")];
 	}
 
 	// posts $form, with the CSRF token of the edit form at $tokenPage, to $target

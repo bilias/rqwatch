@@ -1428,8 +1428,7 @@ table.attachments .filename {
  display: inline;
 }
 
-/* a POST form's button that looks like the links it replaced (map Enable,
-   Disable, Delete, Delete All Entries) */
+/* a POST form's button that looks like a link (the actions that were links) */
 .link-button {
  background: none;
  border: 0;

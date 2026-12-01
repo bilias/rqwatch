@@ -31,7 +31,7 @@ final class SystemController extends Controller
 			return new RedirectResponse($this->getSearchUrl());
 		}
 
-		if (!$this->csrfValid('config_reload')) {
+		if (!$this->csrfValidPost('config_reload')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on redisConfigReload from " . Helper::remote_addr()
 			);
@@ -77,7 +77,7 @@ final class SystemController extends Controller
 			return new RedirectResponse($this->getSearchUrl());
 		}
 
-		if (!$this->csrfValid('dns_flush')) {
+		if (!$this->csrfValidPost('dns_flush')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on dnsFlush from " . Helper::remote_addr()
 			);

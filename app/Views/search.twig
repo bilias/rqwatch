@@ -232,8 +232,8 @@
 				<p class='help-text2'>Redis config key not found</p>
 			{% endif %}
 
-			<p class='help-text2'><a href='{{ route('CONFIG_RELOAD', { _token: csrf_token('config_reload') }) }}'>Reload Config</a></p>
-			<p class='help-text2'><a href='{{ route('DNS_FLUSH', { _token: csrf_token('dns_flush') }) }}'>Flush DNS</a>{% if dns_cache_count is not null %} ({{ dns_cache_count }} cached){% endif %}</p>
+			<div class='help-text2'><form class="inline-form" method="post" action="{{ route('CONFIG_RELOAD') }}"><input type="hidden" name="_token" value="{{ csrf_token('config_reload') }}"><button type="submit" class="link-button">Reload Config</button></form></div>
+			<div class='help-text2'><form class="inline-form" method="post" action="{{ route('DNS_FLUSH') }}"><input type="hidden" name="_token" value="{{ csrf_token('dns_flush') }}"><button type="submit" class="link-button">Flush DNS</button></form>{% if dns_cache_count is not null %} ({{ dns_cache_count }} cached){% endif %}</div>
 		{% endif %}
 
 	</div>

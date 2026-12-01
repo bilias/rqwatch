@@ -649,23 +649,31 @@ final class UserControllerTest extends ControllerTestCase
 	}
 
 	public function testClearThrottleWithoutRedis(): void {
-		$request = self::request('/admin/throttles/clear', self::ADMIN);
-		$request->query->set('_token', self::csrf($request, 'throttle_clear'));
+		$request = self::request('/admin/throttles/clear', self::ADMIN, [], [], 'POST');
+		$request->request->set('_token', self::csrf($request, 'throttle_clear'));
 		$this->assertRedirect($this->url(RouteName::ADMIN_THROTTLES), $this->users($request)->clearThrottle('192.0.2.9'));
 		$this->assertSame(['error' => ['Failed to clear login throttle for 192.0.2.9']], self::flashes($request));
 	}
 
 	public function testClearThrottleNotAnAddress(): void {
-		$request = self::request('/admin/throttles/clear', self::ADMIN);
-		$request->query->set('_token', self::csrf($request, 'throttle_clear'));
+		$request = self::request('/admin/throttles/clear', self::ADMIN, [], [], 'POST');
+		$request->request->set('_token', self::csrf($request, 'throttle_clear'));
 		$this->users($request)->clearThrottle('nonsense');
 		$this->assertSame(["warning [clearLoginThrottle] invalid IP: 'nonsense'"], $this->log->lines);
 	}
 
 	public function testClearThrottleBadToken(): void {
-		$request = self::request('/admin/throttles/clear', self::ADMIN, ['_token' => 'forged']);
+		$request = self::request('/admin/throttles/clear', self::ADMIN, [], ['_token' => 'forged']);
 		$this->assertRedirect($this->url(RouteName::ADMIN_THROTTLES), $this->users($request)->clearThrottle('192.0.2.9'));
 		$this->assertSame(['error' => ['Invalid or expired request. Please try again.']], self::flashes($request));
+		$this->assertSame(['warning CSRF check failed on clearThrottle from 192.0.2.7'], $this->log->lines);
+	}
+
+	// a valid token in the query, where the GET link had it, is no token
+	public function testClearThrottleTokenInQuery(): void {
+		$request = self::request('/admin/throttles/clear', self::ADMIN, [], [], 'POST');
+		$request->query->set('_token', self::csrf($request, 'throttle_clear'));
+		$this->assertRedirect($this->url(RouteName::ADMIN_THROTTLES), $this->users($request)->clearThrottle('192.0.2.9'));
 		$this->assertSame(['warning CSRF check failed on clearThrottle from 192.0.2.7'], $this->log->lines);
 	}
 
@@ -716,8 +724,8 @@ final class UserControllerTest extends ControllerTestCase
 
 	public function testClearThrottle(): void {
 		$this->redis(['rqwatch_throttle:block:192.0.2.9' => 125]);
-		$request = self::request('/admin/throttles/clear', self::ADMIN);
-		$request->query->set('_token', self::csrf($request, 'throttle_clear'));
+		$request = self::request('/admin/throttles/clear', self::ADMIN, [], [], 'POST');
+		$request->request->set('_token', self::csrf($request, 'throttle_clear'));
 		$this->assertRedirect($this->url(RouteName::ADMIN_THROTTLES), $this->users($request)->clearThrottle('192.0.2.9'));
 		$this->assertSame(['success' => ['Login throttle cleared for 192.0.2.9']], self::flashes($request));
 		$this->assertSame(["info Login throttle cleared for IP:192.0.2.9 by 'root'"], $this->log->lines);

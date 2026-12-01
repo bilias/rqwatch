@@ -45,10 +45,10 @@ final class SystemControllerTest extends ControllerTestCase
 	 * @param array<string, mixed> $session
 	 * @return array{Response, \Symfony\Component\HttpFoundation\Request}
 	 */
-	private function call(string $action, array $session = self::ADMIN, ?string $token = null): array {
-		$request = self::request('/', $session);
+	private function call(string $action, array $session = self::ADMIN, ?string $token = null, bool $tokenInQuery = false): array {
+		$request = self::request('/', $session, [], [], 'POST');
 		$id = $action === 'dnsFlush' ? 'dns_flush' : 'config_reload';
-		$request->query->replace(['_token' => $token ?? self::csrf($request, $id)]);
+		($tokenInQuery ? $request->query : $request->request)->replace(['_token' => $token ?? self::csrf($request, $id)]);
 		$controller = $this->controller(new SystemController(), $request);
 		$response = $action === 'dnsFlush' ? $controller->dnsFlush() : $controller->redisConfigReload();
 		return [$response, $request];
@@ -139,6 +139,15 @@ final class SystemControllerTest extends ControllerTestCase
 		[$response, $request] = $this->call($action, self::ADMIN, 'forged');
 		$this->assertRedirect($this->search(), $response);
 		$this->assertSame(['error' => ['Invalid or expired request. Please try again.']], self::flashes($request));
+		$this->assertSame(["warning CSRF check failed on {$action} from 192.0.2.7"], $this->log->lines);
+		$this->assertSame([], $this->cache->prefixes);
+	}
+
+	// a valid token in the query, where the GET link had it, is no token
+	#[DataProvider('actions')]
+	public function testTokenInQueryRefused(string $action, string $what): void {
+		[$response, $request] = $this->call($action, tokenInQuery: true);
+		$this->assertRedirect($this->search(), $response);
 		$this->assertSame(["warning CSRF check failed on {$action} from 192.0.2.7"], $this->log->lines);
 		$this->assertSame([], $this->cache->prefixes);
 	}

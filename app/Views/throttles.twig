@@ -41,7 +41,7 @@
 											{{ (ttl // 60) }}m {{ (ttl % 60) }}s
 										{%- endif -%}
 									</td>
-									<td class='center'><a href="{{ route('ADMIN_THROTTLE_CLEAR', { ip: ip, _token: csrf_token('throttle_clear') }) }}" data-confirm="Are you sure you want to clear the login throttle for {{ ip|e('html_attr') }}?">Clear</a></td>
+									<td class='center'><form class="inline-form" method="post" action="{{ route('ADMIN_THROTTLE_CLEAR', { ip: ip }) }}" data-confirm="Are you sure you want to clear the login throttle for {{ ip|e('html_attr') }}?"><input type="hidden" name="_token" value="{{ csrf_token('throttle_clear') }}"><button type="submit" class="link-button">Clear</button></form></td>
 								</tr>
 							{% endfor %}
 						</tbody>
@@ -79,7 +79,7 @@
 											{{ (entry.ttl // 60) }}m {{ (entry.ttl % 60) }}s
 										{%- endif -%}
 									</td>
-									<td class='center'><a href="{{ route('ADMIN_THROTTLE_CLEAR', { ip: ip, _token: csrf_token('throttle_clear') }) }}" data-confirm="Are you sure you want to clear the failed login attempts for {{ ip|e('html_attr') }}?">Clear</a></td>
+									<td class='center'><form class="inline-form" method="post" action="{{ route('ADMIN_THROTTLE_CLEAR', { ip: ip }) }}" data-confirm="Are you sure you want to clear the failed login attempts for {{ ip|e('html_attr') }}?"><input type="hidden" name="_token" value="{{ csrf_token('throttle_clear') }}"><button type="submit" class="link-button">Clear</button></form></td>
 								</tr>
 							{% endfor %}
 						</tbody>

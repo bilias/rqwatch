@@ -322,9 +322,9 @@ final class MailAliasControllerTest extends ControllerTestCase
 	 * @param array<string, mixed> $session
 	 * @return array{Response, Request}
 	 */
-	private function del(array $session = self::ADMIN, ?string $token = null): array {
-		$request = self::request('/admin/aliases/del/3', $session);
-		$request->query->set('_token', $token ?? self::csrf($request, 'alias_del'));
+	private function del(array $session = self::ADMIN, ?string $token = null, bool $tokenInQuery = false): array {
+		$request = self::request('/admin/aliases/del/3', $session, [], [], 'POST');
+		($tokenInQuery ? $request->query : $request->request)->set('_token', $token ?? self::csrf($request, 'alias_del'));
 		return [$this->aliases($request)->del(3), $request];
 	}
 
@@ -363,6 +363,14 @@ final class MailAliasControllerTest extends ControllerTestCase
 		[$response, $request] = $this->del(self::ADMIN, 'forged');
 		$this->assertRedirect($this->url(RouteName::ADMIN_ALIASES), $response);
 		$this->assertSame(['error' => ['Invalid or expired request. Please try again.']], self::flashes($request));
+		$this->assertSame(['warning CSRF check failed on alias del from 192.0.2.7'], $this->log->lines);
+		$this->assertSame([], $this->db->selects);
+	}
+
+	// a valid token in the query, where the GET link had it, is no token
+	public function testDelTokenInQuery(): void {
+		[$response] = $this->del(tokenInQuery: true);
+		$this->assertRedirect($this->url(RouteName::ADMIN_ALIASES), $response);
 		$this->assertSame(['warning CSRF check failed on alias del from 192.0.2.7'], $this->log->lines);
 		$this->assertSame([], $this->db->selects);
 	}

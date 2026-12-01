@@ -58,6 +58,11 @@ final class WebClient
 		return html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5);
 	}
 
+	// the CSRF token of the one-button POST form on $page whose action ends in $path
+	public static function formToken(string $page, string $path): string {
+		return self::match('#action="[^"]*' . preg_quote($path, '#') . '"[^>]*><input type="hidden" name="_token" value="([^"]+)"#', $page);
+	}
+
 	/*
 	 A path on the app under test, often taken from one of its pages, with
 	 its query string. It must start with '/' so baseUrl keeps the scheme

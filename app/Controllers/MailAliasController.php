@@ -243,7 +243,7 @@ final class MailAliasController extends ViewController
 			return new RedirectResponse($this->getAdminAliasesUrl());
 		}
 
-		if (!$this->csrfValid('alias_del')) {
+		if (!$this->csrfValidPost('alias_del')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on alias del from " . Helper::remote_addr()
 			);
