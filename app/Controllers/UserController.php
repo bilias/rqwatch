@@ -622,7 +622,7 @@ final class UserController extends ViewController
 			return new RedirectResponse($this->getHomepageUrl());
 		}
 
-		if (!$this->csrfValid('user_loginas')) {
+		if (!$this->csrfValidPost('user_loginas')) {
 			$this->fileLogger->warning(
 				"CSRF check failed on loginAs from " . Helper::remote_addr()
 			);

@@ -4,9 +4,12 @@
 	{% if openidc_logout_url %}
 		<div class='flash_messages'>
 			<div class="flash-info">
-				<a href="{{ openidc_logout_url|e('html_attr') }}" rel="noopener">
-					Click here to log out from '{{ OPENIDC_LABEL }}'
-				</a>
+				<form method="post" action="{{ openidc_logout_url|e('html_attr') }}">
+					{% for name, value in openidc_logout_fields %}
+						<input type="hidden" name="{{ name|e('html_attr') }}" value="{{ value|e('html_attr') }}">
+					{% endfor %}
+					<button type="submit">Log out from '{{ OPENIDC_LABEL }}'</button>
+				</form>
 			</div>
 		</div>
 	{% endif %}

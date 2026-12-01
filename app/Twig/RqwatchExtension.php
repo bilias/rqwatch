@@ -58,7 +58,7 @@ final class RqwatchExtension extends AbstractExtension
 		return [
 			new TwigFunction('get_route', $this->getRoute(...)),
 			new TwigFunction('route', $this->route(...)),
-			// token for the logout link; checked by LoginController::logout()
+			// token for the logout form; checked by LoginController::logout()
 			new TwigFunction('logout_token', $this->logoutToken(...)),
 			new TwigFunction('get_action_details', Helper::get_action_details(...)),
 			new TwigFunction('get_fuzzy_hits', $this->getFuzzyHits(...)),

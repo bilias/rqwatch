@@ -87,7 +87,7 @@
 									{% endfor %}
 								</td>
 								<td class='center'>{{ row.learned_by }}</td>
-								<td class='center'><a href="{{ route('ADMIN_FUZZY_UNLEARN', { id: row.id, return: 'list', _token: csrf_token('fuzzy_unlearn') }) }}" data-confirm="Remove {{ row.qid|e('html_attr') }} from the fuzzy storage?">Unlearn</a></td>
+								<td class='center'><form class="inline-form" method="post" action="{{ route('ADMIN_FUZZY_UNLEARN', { id: row.id, return: 'list' }) }}" data-confirm="Remove {{ row.qid|e('html_attr') }} from the fuzzy storage?"><input type="hidden" name="_token" value="{{ csrf_token('fuzzy_unlearn') }}"><button type="submit">Unlearn</button></form></td>
 							</tr>
 						{% endfor %}
 					</tbody>

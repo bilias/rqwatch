@@ -10,11 +10,11 @@
 
 /*
  After logging out of rqwatch with the OpenID Connect session still open
- (/login?openidc_session_active=1), the login page offers a link to log
- out at the identity provider: its end_session_endpoint, read from the
- provider's discovery document, with this client's id and the login page
- to come back to, added with '&' when the endpoint has a query already.
- The link is shown once. A provider without the endpoint gets no link and
+ (/login?openidc_session_active=1), the login page offers a button to log
+ out at the identity provider: a POST form to its end_session_endpoint,
+ read from the provider's discovery document (a query it has is kept),
+ with this client's id and the login page to come back to as fields.
+ The button is shown once. A provider without the endpoint gets no link and
  a warning in rqwatch.log. The provider here is a discovery document this
  instance serves as a static file, removed afterwards.
 */
@@ -86,35 +86,45 @@ final class OidcLogoutLinkTest extends IntegrationTestCase
 		return $this->bodies ?? throw new \LogicException('the pages were not loaded');
 	}
 
-	// the identity provider logout link on a page, decoded; null without one
-	private static function logoutLink(string $body): ?string {
-		return preg_match('/<a href="([^"]*)" rel="noopener">\s*Click here to log out from/', $body, $link) === 1
-			? html_entity_decode($link[1], ENT_QUOTES | ENT_HTML5)
-			: null;
+	/**
+	 * The identity provider logout form on a page, decoded: its action and
+	 * hidden fields; null without one
+	 * @return array{string, array<string, string>}|null
+	 */
+	private static function logoutForm(string $body): ?array {
+		if (preg_match('~<form method="post" action="([^"]*)">(.*?)<button type="submit">Log out from~s', $body, $form) !== 1) {
+			return null;
+		}
+		preg_match_all('~<input type="hidden" name="([^"]*)" value="([^"]*)">~', $form[2], $inputs, PREG_SET_ORDER);
+		$fields = [];
+		foreach ($inputs as $input) {
+			$fields[html_entity_decode($input[1], ENT_QUOTES | ENT_HTML5)] = html_entity_decode($input[2], ENT_QUOTES | ENT_HTML5);
+		}
+		return [html_entity_decode($form[1], ENT_QUOTES | ENT_HTML5), $fields];
 	}
 
-	/** @return array<string, array{string, string}> end_session_endpoint, separator before rqwatch's parameters */
+	/** @return array<string, array{string}> end_session_endpoint */
 	public static function endpoints(): array {
 		return [
-			'plain' => ['https://idp.example.org/realms/r/protocol/openid-connect/logout', '?'],
-			'with a query' => ['https://idp.example.org/logout?ui=compact', '&'],
+			'plain' => ['https://idp.example.org/realms/r/protocol/openid-connect/logout'],
+			'with a query' => ['https://idp.example.org/logout?ui=compact'],
 		];
 	}
 
-	#[TestDox('The provider\'s end_session_endpoint, with the client id and the way back to login, shown once')]
+	#[TestDox('A form to the provider\'s end_session_endpoint, with the client id and the way back to login, shown once')]
 	#[DataProvider('endpoints')]
-	public function testLinkFromDiscovery(string $endpoint, string $separator): void {
+	public function testFormFromDiscovery(string $endpoint): void {
 		$this->serve(['issuer' => 'https://idp.example.org', 'end_session_endpoint' => $endpoint]);
 		[$first, $second] = $this->logoutPages();
 		$this->assertStringContainsString(self::STILL_ACTIVE, html_entity_decode($first, ENT_QUOTES | ENT_HTML5));
-		$this->assertSame($endpoint . $separator . http_build_query([
+		$this->assertSame([$endpoint, [
 			'client_id' => self::CLIENT_ID,
 			'post_logout_redirect_uri' => rtrim((string) getenv('INTEGRATION_BASE_URL'), '/') . '/login',
-		]), self::logoutLink($first));
-		$this->assertNull(self::logoutLink($second), 'shown once');
+		]], self::logoutForm($first));
+		$this->assertNull(self::logoutForm($second), 'shown once');
 	}
 
-	#[TestDox('A provider without end_session_endpoint: no link, a warning logged')]
+	#[TestDox('A provider without end_session_endpoint: no form, a warning logged')]
 	public function testNoEndpoint(): void {
 		$log = self::root() . '/logs/rqwatch.log';
 		clearstatcache();
@@ -122,7 +132,7 @@ final class OidcLogoutLinkTest extends IntegrationTestCase
 		$this->serve(['issuer' => 'https://idp.example.org']);
 		[$first] = $this->logoutPages();
 		$this->assertStringContainsString(self::STILL_ACTIVE, html_entity_decode($first, ENT_QUOTES | ENT_HTML5));
-		$this->assertNull(self::logoutLink($first));
+		$this->assertNull(self::logoutForm($first));
 		clearstatcache();
 		$this->assertStringContainsString(
 			'OPENIDC end_session_endpoint unavailable: The provider end_session_endpoint could not be fetched.',

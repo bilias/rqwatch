@@ -82,6 +82,16 @@ final class MiddlewareTest extends TestCase
 		$this->assertSame('/mail/42', $request->getSession()->get('login_redirect'));
 	}
 
+	// a POST (a form sent after the session ended) is not returned to: the
+	// redirect after login is a GET, which a POST-only route refuses
+	public function testAnonymousPostIsNotReturnedTo(): void {
+		$request = $this->request('/admin/fuzzy/unlearn/3');
+		$request->setMethod('POST');
+		$response = (new AuthMiddleware($this->urls, new NullLogger()))->handle($request, $this->next());
+		$this->assertRedirectsTo('login', $response);
+		$this->assertFalse($request->getSession()->has('login_redirect'));
+	}
+
 	/** @return array<string, array{string, string}> path, route */
 	public static function noReturnPaths(): array {
 		return [

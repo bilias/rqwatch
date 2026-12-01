@@ -142,6 +142,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\LoginController::logout',
 			  '_middleware' => $userMiddlewareClasses,
 			],
+			[], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::HOMEPAGE->value, new Route(
@@ -439,7 +444,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\UserController::loginAs',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
-			[ 'id' => '\d{1,8}' ] // requirements
+			[ 'id' => '\d{1,8}' ], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::ADMIN_USER->value, new Route(
@@ -599,7 +608,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\FuzzyController::learn',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
-			[ 'id' => '\d{1,8}', 'flag' => '\d{1,3}' ] // requirements
+			[ 'id' => '\d{1,8}', 'flag' => '\d{1,3}' ], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::ADMIN_FUZZY_UNLEARN->value, new Route(
@@ -607,7 +620,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\FuzzyController::unlearn',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
-			[ 'id' => '\d{1,8}' ] // requirements
+			[ 'id' => '\d{1,8}' ], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 
@@ -616,7 +633,11 @@ final class Routes
 			[ '_controller' => 'App\\Controllers\\FuzzyController::boost',
 			  '_middleware' => $adminMiddlewareClasses,
 			],
-			[ 'id' => '\d{1,8}' ] // requirements
+			[ 'id' => '\d{1,8}' ], // requirements
+			[], // options
+			'', // host
+			[], // schemes
+			['POST'] // methods
 		));
 
 		$routes->add(RouteName::ADMIN_MAPS->value, new Route(

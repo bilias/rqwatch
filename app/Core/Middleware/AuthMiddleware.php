@@ -62,8 +62,10 @@ final class AuthMiddleware
 		$loginUrl = $this->urlGenerator->generate(RouteName::LOGIN->value);
 		$homeUrl = $this->urlGenerator->generate(RouteName::HOMEPAGE->value);
 
-		// never return to logout after login
-		if ($requestPath !== $loginUrl && $requestPath !== $homeUrl &&
+		// never return to logout after login, nor to a POST: the redirect
+		// after login is a GET, which a POST-only route refuses (405)
+		if ($request->isMethod('GET') &&
+			$requestPath !== $loginUrl && $requestPath !== $homeUrl &&
 			$request->attributes->get('_route') !== RouteName::LOGOUT->value) {
 			$request->getSession()->set('login_redirect', $request->getRequestUri());
 		}

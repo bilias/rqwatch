@@ -20,7 +20,7 @@
 	{% set search = route('SEARCH') %}
 {% endif %}
 {% set profile = route('PROFILE') %}
-{% set logout = route('LOGOUT', { '_token': logout_token() }) %}
+{% set logout = route('LOGOUT') %}
 
 <div class="topmainmenu">
 	<button class="menu-toggle"
@@ -75,7 +75,8 @@
 		<li class="profilelink {{ current_route == profile ? 'active' : '' }}">
 			<a href="{{ profile }}">Profile</a>
 		</li>
-		<li class="logoutlink"><a href="{{ logout }}">Logout</a>
+		<li class="logoutlink">
+			<form method="post" action="{{ logout }}"><input type="hidden" name="_token" value="{{ logout_token() }}"><button type="submit">Logout</button></form>
 		</li>
 	</ul>
 </div>

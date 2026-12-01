@@ -73,7 +73,7 @@ final class LoginController extends ViewController
 	}
 
 	public function logout(): Response {
-		if (!$this->csrfValid('logout')) {
+		if (!$this->csrfValidPost('logout')) {
 			$this->fileLogger->warning(
 				"Logout without valid token for '{$this->username}' from " . Helper::remote_addr()
 			);
@@ -139,10 +139,18 @@ final class LoginController extends ViewController
 	}
 
 	public function login(): Response {
+		if (!empty($this->session->get('username'))) {
+			$this->fileLogger->warning("'" . (SessionManager::getString($this->session, 'username') ?? '') . "' Already logged in");
+			$this->flashbag->add('info', "Already logged in");
+			return new RedirectResponse($this->getHomepageUrl());
+		}
+
+		// after a logout with the provider's session still open; after the
+		// check above, so a link with it shows a logged in user nothing
 		if (Helper::env_bool('OPENIDC_AUTH_ENABLED') &&
 			 $this->request->query->get('openidc_session_active') === '1') {
 
-			$this->flashbag->add('warning', "You are logged out, but your '" . (Helper::env_string('OPENIDC_LABEL') ?? 'OpenID Connect') . "' session is still active. Close your browser to delete the session or click the link below.");
+			$this->flashbag->add('warning', "You are logged out, but your '" . (Helper::env_string('OPENIDC_LABEL') ?? 'OpenID Connect') . "' session is still active. Close your browser to delete the session or click the button below.");
 			$auth = new AuthManager($this->fileLogger);
 			$this->session->set(
 				'openidc_logout_url',
@@ -150,12 +158,6 @@ final class LoginController extends ViewController
 			);
 
 			return new RedirectResponse($this->getLoginUrl());
-		}
-
-		if (!empty($this->session->get('username'))) {
-			$this->fileLogger->warning("'" . (SessionManager::getString($this->session, 'username') ?? '') . "' Already logged in");
-			$this->flashbag->add('info', "Already logged in");
-			return new RedirectResponse($this->getHomepageUrl());
 		}
 
 		// enable form rendering support
@@ -250,19 +252,19 @@ final class LoginController extends ViewController
 			}
 		}
 
+		// the provider's logout, a POST form (RP-Initiated Logout: the
+		// provider takes GET and POST) with this client and the way back
 		/** @var mixed $openidcLogoutUrl */
 		$openidcLogoutUrl = $this->session->get('openidc_logout_url');
+		$openidcLogoutFields = [];
 		if (Helper::env_bool('OPENIDC_AUTH_ENABLED')) {
 			$clientId = Helper::env_string('OPENIDC_CLIENT_ID');
 
 			if (is_string($openidcLogoutUrl) && $openidcLogoutUrl !== '' && $clientId !== null && $clientId !== '') {
-				$separator = str_contains($openidcLogoutUrl, '?') ? '&' : '?';
-
-				$fullLoginUrl = $this->oidcBaseUrl() . $this->getLoginUrl();
-				$openidcLogoutUrl .= $separator . http_build_query([
+				$openidcLogoutFields = [
 					'client_id' => $clientId,
-					'post_logout_redirect_uri' => $fullLoginUrl,
-				]);
+					'post_logout_redirect_uri' => $this->oidcBaseUrl() . $this->getLoginUrl(),
+				];
 			}
 		}
 		$this->session->remove('openidc_logout_url');
@@ -271,6 +273,7 @@ final class LoginController extends ViewController
 			'loginform' => $loginform->createView(),
 			'openidc_enabled' => Helper::env_bool('OPENIDC_AUTH_ENABLED'),
 			'openidc_logout_url' => $openidcLogoutUrl,
+			'openidc_logout_fields' => $openidcLogoutFields,
 			'flashes' => $this->flashbag->all(),
 		]),
 		$statusCode);

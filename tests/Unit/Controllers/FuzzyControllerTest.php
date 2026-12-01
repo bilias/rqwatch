@@ -338,13 +338,18 @@ final class FuzzyControllerTest extends ControllerTestCase
 	}
 
 	/**
-	 * @param array<string, string> $query
+	 * A POST of the action's form: $fields and the token in the body
+	 * ($tokenInQuery: the token in the query instead, as the GET links had it)
+	 * @param array<string, string> $fields
 	 * @param array<string, mixed> $session
+	 * @param array<string, string> $query
 	 * @return array{Response, Request}
 	 */
-	private function act(string $action, array $query = [], array $session = self::ADMIN, ?string $token = null): array {
-		$request = self::request('/', $session, $query);
-		$request->query->set('_token', $token ?? self::csrf($request, "fuzzy_{$action}"));
+	private function act(string $action, array $fields = [], array $session = self::ADMIN, ?string $token = null, array $query = [], bool $tokenInQuery = false): array {
+		$request = self::request('/', $session, [], [], 'POST');
+		$request->query->replace($query);
+		$request->request->replace($fields);
+		($tokenInQuery ? $request->query : $request->request)->set('_token', $token ?? self::csrf($request, "fuzzy_{$action}"));
 		$controller = $this->fuzzyController($request);
 		$response = match ($action) {
 			'learn' => $controller->learn(7, 2),
@@ -531,7 +536,7 @@ final class FuzzyControllerTest extends ControllerTestCase
 	public function testUnlearnFromList(): void {
 		$this->fuzzyRow();
 		$this->replies[] = new MockResponse((string) json_encode(['success' => true]), ['http_code' => 200]);
-		[$response] = $this->act('unlearn', ['return' => 'list']);
+		[$response] = $this->act('unlearn', query: ['return' => 'list']);
 		$this->assertRedirect($this->url(RouteName::ADMIN_FUZZY), $response);
 	}
 
@@ -634,6 +639,15 @@ final class FuzzyControllerTest extends ControllerTestCase
 	#[DataProvider('actions')]
 	public function testActionBadToken(string $action): void {
 		[$response, $request] = $this->act($action, [], self::ADMIN, 'forged');
+		$this->assertRedirect($this->url(RouteName::ADMIN_DAY_LOGS), $response);
+		$this->assertSame(['error' => ['Invalid or expired request. Please try again.']], self::flashes($request));
+		$this->assertSame(["warning CSRF check failed on fuzzy_{$action} from 192.0.2.7"], $this->log->lines);
+	}
+
+	// a valid token in the query, where the GET links had it, is no token
+	#[DataProvider('actions')]
+	public function testActionTokenInQuery(string $action): void {
+		[$response, $request] = $this->act($action, ['weight' => '5'], tokenInQuery: true);
 		$this->assertRedirect($this->url(RouteName::ADMIN_DAY_LOGS), $response);
 		$this->assertSame(['error' => ['Invalid or expired request. Please try again.']], self::flashes($request));
 		$this->assertSame(["warning CSRF check failed on fuzzy_{$action} from 192.0.2.7"], $this->log->lines);

@@ -66,7 +66,7 @@ final class WebLearnTest extends EndToEndTestCase
 
 		// Add weight 20: rspamd adds it to the learned value, so the score rises
 		[$action, $token] = self::form($page, '/fuzzy/boost/\d+');
-		$page = self::follow($admin, $admin->get($action . '?' . http_build_query(['_token' => $token, 'weight' => '20'])), self::detail($id));
+		$page = self::follow($admin, $admin->post($action, ['_token' => $token, 'weight' => '20']), self::detail($id));
 		$this->assertStringContainsString("Mail {$qid}: weight +20 added to fuzzy 'Spam', now 27", $page);
 		$this->assertSame(27, self::valueInt('SELECT weight FROM mail_log_fuzzy WHERE mail_log_id = ?', [$id]));
 		self::waitUntil('the score rises', fn(): bool => (self::fuzzyScore($body) ?? 0.0) > $before);
@@ -89,7 +89,7 @@ final class WebLearnTest extends EndToEndTestCase
 	}
 
 	#[DataProvider('serverCases')]
-	#[TestDox('Fuzzy from the mail page: its learn form, Add weight form and Unlearn link work, each back on the detail page ($server)')]
+	#[TestDox('Fuzzy from the mail page: its learn form, Add weight and Unlearn forms work, each back on the detail page ($server)')]
 	public function testFromMailPage(string $server): void {
 		$body = self::fuzzyBody("mail-page-{$server}");
 		[$qid, , $row] = $this->import('spam', body: $body);
@@ -101,18 +101,18 @@ final class WebLearnTest extends EndToEndTestCase
 		$mail = "/admin/mail/{$id}";
 
 		[$action, $token] = self::form($admin->get($mail)['body'], '/fuzzy/learn/\d+/' . self::SPAM);
-		$page = self::follow($admin, $admin->get($action . '?' . http_build_query(['_token' => $token, 'weight' => '7'])), self::detail($id));
+		$page = self::follow($admin, $admin->post($action, ['_token' => $token, 'weight' => '7']), self::detail($id));
 		$this->assertStringContainsString("Mail {$qid} learned as fuzzy 'Spam' (weight 7)", $page);
 
 		$page = html_entity_decode($admin->get($mail)['body'], ENT_QUOTES | ENT_HTML5);
 		$this->assertStringContainsString('Learned as Spam (RQWATCH_FUZZY_DENIED), weight 7:', strip_tags($page));
 		[$action, $token] = self::form($page, '/fuzzy/boost/\d+');
-		$page = self::follow($admin, $admin->get($action . '?' . http_build_query(['_token' => $token, 'weight' => '20'])), self::detail($id));
+		$page = self::follow($admin, $admin->post($action, ['_token' => $token, 'weight' => '20']), self::detail($id));
 		$this->assertStringContainsString("Mail {$qid}: weight +20 added to fuzzy 'Spam', now 27", $page);
 
 		$page = html_entity_decode($admin->get($mail)['body'], ENT_QUOTES | ENT_HTML5);
 		[$action, $token] = self::form($page, '/fuzzy/unlearn/\d+');
-		$page = self::follow($admin, $admin->get($action . '?' . http_build_query(['_token' => $token])), self::detail($id));
+		$page = self::follow($admin, $admin->post($action, ['_token' => $token]), self::detail($id));
 		$this->assertStringContainsString("Mail {$qid} unlearned from fuzzy 'Spam'", $page);
 		$this->assertSame([], self::query('SELECT id FROM mail_log_fuzzy WHERE mail_log_id = ?', [$id]), 'record deleted');
 	}
@@ -222,13 +222,13 @@ final class WebLearnTest extends EndToEndTestCase
 	// learns mail $id into list $flag from its detail page; returns the page it redirects to
 	private static function learn(WebClient $admin, int $id, int $flag, int $weight): string {
 		[$action, $token] = self::form($admin->get(self::detail($id))['body'], "/fuzzy/learn/\\d+/{$flag}");
-		return self::follow($admin, $admin->get($action . '?' . http_build_query(['_token' => $token, 'weight' => (string) $weight])), self::detail($id));
+		return self::follow($admin, $admin->post($action, ['_token' => $token, 'weight' => (string) $weight]), self::detail($id));
 	}
 
 	// unlearns mail $id from its detail page; returns the page it redirects to
 	private static function unlearn(WebClient $admin, int $id): string {
 		[$action, $token] = self::form($admin->get(self::detail($id))['body'], '/fuzzy/unlearn/\d+');
-		return self::follow($admin, $admin->get($action . '?' . http_build_query(['_token' => $token])), self::detail($id));
+		return self::follow($admin, $admin->post($action, ['_token' => $token]), self::detail($id));
 	}
 
 	/** @return list<string> the learned digests of mail $id, sorted */

@@ -79,6 +79,12 @@ final class RouteTableTest extends TestCase
 			RouteName::TOKEN_REDEEM->value => ['POST'],
 			RouteName::TOKEN_VIEW->value => ['POST'],
 			RouteName::TOKEN_RELEASE->value => ['POST'],
+			// state changes, the CSRF token in the body (Controller::csrfValidPost())
+			RouteName::LOGOUT->value => ['POST'],
+			RouteName::ADMIN_USERLOGINAS->value => ['POST'],
+			RouteName::ADMIN_FUZZY_LEARN->value => ['POST'],
+			RouteName::ADMIN_FUZZY_UNLEARN->value => ['POST'],
+			RouteName::ADMIN_FUZZY_BOOST->value => ['POST'],
 			RouteName::ADMIN_USERSEARCH->value => ['GET', 'POST'],
 			RouteName::ADMIN_ALIASES_SEARCH->value => ['GET', 'POST'],
 			RouteName::ADMIN_FUZZY_SEARCH->value => ['GET', 'POST'],

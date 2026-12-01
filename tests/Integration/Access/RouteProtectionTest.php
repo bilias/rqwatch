@@ -11,8 +11,9 @@
 /*
  Every protected route refused over HTTP: anonymous requests go to the login
  page, a plain user is refused every admin route. Positive controls first, so
- a broken login cannot make a refusal pass. An unknown URL sends the admin
- to /admin, a user to / and anonymous requests to the login page.
+ a broken login cannot make a refusal pass. A POST-only route answers GET
+ with 405. An unknown URL sends the admin to /admin, a user to / and
+ anonymous requests to the login page.
 */
 
 namespace Tests\Integration\Access;
@@ -63,6 +64,25 @@ final class RouteProtectionTest extends IntegrationTestCase
 			$checked++;
 		}
 		$this->assertGreaterThan(0, $checked);
+	}
+
+	// state changes (logout, login as, fuzzy learn/unlearn/add weight) and
+	// the quarantine token pages: a link or a prefetch cannot reach them
+	#[TestDox('A POST-only route refuses GET with 405, for the admin and anonymous alike')]
+	public function testPostOnlyRefusesGet(): void {
+		$admin = self::client('admin');
+		$anonymous = self::anonymous();
+		$checked = 0;
+		foreach (self::routes() as $name => $route) {
+			if ($route->getMethods() !== ['POST']) {
+				continue;
+			}
+			$path = self::path($name, $route);
+			$this->assertSame(405, $admin->get($path)['status'], "admin GET {$name}");
+			$this->assertSame(405, $anonymous->get($path)['status'], "anonymous GET {$name}");
+			$checked++;
+		}
+		$this->assertGreaterThanOrEqual(8, $checked);
 	}
 
 	#[TestDox('Unknown URL: the admin goes to /admin, the user to /, both told "Unknown URL"; anonymous to the login page')]

@@ -9,7 +9,7 @@
 				{#   <button onclick="window.location.href='{{ route('ADMIN_USEREDIT', { id: user.id })|e('js') }}'">Edit User</button> #}
 			</div>
 			<form class="inline-form" method="get" action="{{ route('ADMIN_USEREDIT', { id: user.id }) }}"><button type="submit">Edit User</button></form>
-			<form class="inline-form" method="get" action="{{ route('ADMIN_USERLOGINAS', { id: user.id }) }}"><input type="hidden" name="_token" value="{{ csrf_token('user_loginas') }}"><button type="submit">Login As</button></form>
+			<form class="inline-form" method="post" action="{{ route('ADMIN_USERLOGINAS', { id: user.id }) }}"><input type="hidden" name="_token" value="{{ csrf_token('user_loginas') }}"><button type="submit">Login As</button></form>
 		{% endif %}
 
 		<div class='form'>

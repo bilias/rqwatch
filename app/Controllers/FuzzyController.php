@@ -182,7 +182,7 @@ final class FuzzyController extends ViewController
 
 		// optional: the list's weight from config when not given
 		$weight = null;
-		$weight_param = $this->request->query->getString('weight');
+		$weight_param = $this->request->request->getString('weight');
 		if ($weight_param !== '') {
 			if (!ctype_digit($weight_param) || (int) $weight_param < 1 || (int) $weight_param > 65535) {
 				$this->flashbag->add('error', "Invalid weight, must be 1-65535");
@@ -278,7 +278,7 @@ final class FuzzyController extends ViewController
 			return new RedirectResponse($this->getHomepageUrl());
 		}
 
-		$weight = $this->request->query->getString('weight');
+		$weight = $this->request->request->getString('weight');
 		if (!ctype_digit($weight) || (int) $weight < 1 || (int) $weight > 65535) {
 			$this->flashbag->add('error', "Invalid weight, must be 1-65535");
 			return $this->detailResponse($row->mail_log_id);
@@ -348,7 +348,7 @@ final class FuzzyController extends ViewController
 			return new RedirectResponse($this->getHomepageUrl());
 		}
 
-		if (!$this->csrfValid($csrfId)) {
+		if (!$this->csrfValidPost($csrfId)) {
 			$this->fileLogger->warning(
 				"CSRF check failed on {$csrfId} from " . Helper::remote_addr()
 			);

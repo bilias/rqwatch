@@ -477,7 +477,16 @@ final class LoginControllerTest extends ControllerTestCase
 	}
 
 	public function testLogoutBadToken(): void {
-		$request = self::request('/logout', self::USER, ['_token' => 'forged']);
+		$request = self::request('/logout', self::USER, [], ['_token' => 'forged']);
+		$this->assertRedirect($this->url(RouteName::DAY_LOGS), $this->login($request)->logout());
+		$this->assertSame(["warning Logout without valid token for 'alice' from 192.0.2.7"], $this->log->lines);
+		$this->assertSame('alice', $request->getSession()->get('username'));
+	}
+
+	// a valid token in the query, where the GET link had it, is no token
+	public function testLogoutTokenInQuery(): void {
+		$request = self::request('/logout', self::USER, [], [], 'POST');
+		$request->query->set('_token', self::csrf($request, 'logout'));
 		$this->assertRedirect($this->url(RouteName::DAY_LOGS), $this->login($request)->logout());
 		$this->assertSame(["warning Logout without valid token for 'alice' from 192.0.2.7"], $this->log->lines);
 		$this->assertSame('alice', $request->getSession()->get('username'));
@@ -488,8 +497,8 @@ final class LoginControllerTest extends ControllerTestCase
 	 * @return array{Response, Request}
 	 */
 	private function logout(array $session): array {
-		$request = self::request('https://rq.example.org/logout', $session);
-		$request->query->set('_token', self::csrf($request, 'logout'));
+		$request = self::request('https://rq.example.org/logout', $session, [], [], 'POST');
+		$request->request->set('_token', self::csrf($request, 'logout'));
 		// the native session the controller destroys is not started here (MockArraySessionStorage)
 		set_error_handler(fn (int $no, string $message): bool => str_starts_with($message, 'session_destroy(): Trying to destroy uninitialized session'), E_WARNING);
 		try {
@@ -585,15 +594,29 @@ final class LoginControllerTest extends ControllerTestCase
 		$this->setEnv('OPENIDC_LABEL', $label);
 		$request = self::request('/login', [], ['openidc_session_active' => '1']);
 		$this->assertRedirect($this->url(RouteName::LOGIN), $this->login($request)->login());
-		$this->assertSame(['warning' => ["You are logged out, but your '{$shown}' session is still active. Close your browser to delete the session or click the link below."]], self::flashes($request));
+		$this->assertSame(['warning' => ["You are logged out, but your '{$shown}' session is still active. Close your browser to delete the session or click the button below."]], self::flashes($request));
 		$this->assertTrue($request->getSession()->has('openidc_logout_url'));
+	}
+
+	// a link to it does not tell a logged in user they are logged out
+	public function testOpenIdConnectSessionStillActiveLoggedIn(): void {
+		$this->setEnv('OPENIDC_AUTH_ENABLED', 'true');
+		$request = self::request('/login', self::USER, ['openidc_session_active' => '1']);
+		$this->assertRedirect($this->url(RouteName::DAY_LOGS), $this->login($request)->login());
+		$this->assertSame(['info' => ['Already logged in']], self::flashes($request));
+		$this->assertFalse($request->getSession()->has('openidc_logout_url'));
 	}
 
 	public function testProviderLogoutLink(): void {
 		$this->setEnv('OPENIDC_AUTH_ENABLED', 'true');
 		$request = self::request('https://rq.example.org/login', ['openidc_logout_url' => 'https://idp.example.org/logout']);
 		$html = (string) $this->login($request)->login()->getContent();
-		$this->assertStringContainsString('href="https://idp.example.org/logout?client_id=rqwatch&post_logout_redirect_uri=https%3A%2F%2Frq.example.org%2Flogin"', html_entity_decode($html));
+		$this->assertContainsLines(<<<'HTML'
+			<form method="post" action="https://idp.example.org/logout">
+			<input type="hidden" name="client_id" value="rqwatch">
+			<input type="hidden" name="post_logout_redirect_uri" value="https://rq.example.org/login">
+			<button type="submit">Log out from 'OpenID Connect'</button>
+			HTML, html_entity_decode($html));
 		$this->assertFalse($request->getSession()->has('openidc_logout_url'));
 	}
 

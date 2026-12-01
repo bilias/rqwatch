@@ -472,13 +472,13 @@ final class UserControllerTest extends ControllerTestCase
 	private RecordingSessionStorage $storage;
 
 	/** @return array{Response, Request} */
-	private function loginAs(?string $token = null, int $id = 9): array {
-		$request = self::request('/admin/loginas/9');
+	private function loginAs(?string $token = null, int $id = 9, bool $tokenInQuery = false): array {
+		$request = self::request('/admin/user/login/9', [], [], [], 'POST');
 		$this->storage = new RecordingSessionStorage();
 		$session = new Session($this->storage);
 		$session->replace(['filters' => ['x'], 'user_aliases' => ['root2@example.org']] + self::ADMIN);
 		$request->setSession($session);
-		$request->query->set('_token', $token ?? self::csrf($request, 'user_loginas'));
+		($tokenInQuery ? $request->query : $request->request)->set('_token', $token ?? self::csrf($request, 'user_loginas'));
 		return [$this->users($request)->loginAs($id), $request];
 	}
 
@@ -524,6 +524,14 @@ final class UserControllerTest extends ControllerTestCase
 		[$response, $request] = $this->loginAs('forged');
 		$this->assertRedirect($this->url(RouteName::ADMIN_DAY_LOGS), $response);
 		$this->assertSame(['error' => ['Invalid or expired request. Please try again.']], self::flashes($request));
+		$this->assertSame(['warning CSRF check failed on loginAs from 192.0.2.7'], $this->log->lines);
+		$this->assertSame('root', $request->getSession()->get('username'));
+	}
+
+	// a valid token in the query, where the GET link had it, is no token
+	public function testLoginAsTokenInQuery(): void {
+		[$response, $request] = $this->loginAs(tokenInQuery: true);
+		$this->assertRedirect($this->url(RouteName::ADMIN_DAY_LOGS), $response);
 		$this->assertSame(['warning CSRF check failed on loginAs from 192.0.2.7'], $this->log->lines);
 		$this->assertSame('root', $request->getSession()->get('username'));
 	}
