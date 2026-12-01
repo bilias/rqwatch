@@ -97,7 +97,8 @@
         "illuminate/events": "^12.19",
         "nesbot/carbon": "^3.8",
         "shipmonk/composer-dependency-analyser": "^1.8",
-        "shipmonk/dead-code-detector": "^1.4"
+        "shipmonk/dead-code-detector": "^1.4",
+        "shipmonk/coverage-guard": "^1.2"
     },
    "scripts": {
       "phpstan": "sh qa/phpstan.sh",
@@ -121,6 +122,10 @@
       "coverage": [
          "Composer\\Config::disableProcessTimeout",
          "bash qa/unit-coverage.sh"
+      ],
+      "coverage-guard": [
+         "Composer\\Config::disableProcessTimeout",
+         "bash qa/coverage-guard.sh"
       ],
       "analyse": [
 			"@phpstan",
@@ -150,7 +155,8 @@
          "@taint-selftest",
          "@shellcheck",
          "@deadcode",
-         "@typos"
+         "@typos",
+			"@coverage-guard"
       ],
       "opengrep": "sh qa/opengrep.sh",
       "taint-stubs": "sh qa/taint-stubs.sh",
@@ -187,6 +193,7 @@
       "betterleaks": "Betterleaks over the GitHub remote's history (as last fetched)",
       "infection": "Mutation testing of the unit suite (Infection, needs pcov or Xdebug); reports in infection-report/, not part of test (qa/infection.sh)",
       "coverage": "Code coverage of the unit suite (needs pcov or Xdebug): clover.xml, coverage.txt and html/ in coverage-report/, not part of test (qa/unit-coverage.sh)",
+      "coverage-guard": "Every app/ method the changes since BASE touch (default @{upstream}: unpushed and uncommitted) is run by the unit suite (qa/coverage-guard.php); runs coverage first; local, not CI (qa/coverage-guard.sh)",
       "fuzz": "Fuzzing of the parsers of sender-controlled data, every target, 5 at a time (FUZZ_JOBS), 10 minutes each or the minutes given (composer fuzz 20); composer fuzz TARGET [MINUTES] for one; not part of test (qa/fuzz.sh)",
       "taint-stubs": "Regenerate qa/taint-stubs.phpstub from vendor"
    }
