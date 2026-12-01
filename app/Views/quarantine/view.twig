@@ -106,8 +106,9 @@
 		{% if release_disabled %}
 			<p>This message cannot be released at the moment. Please contact your administrator.</p>
 		{% else %}
-			<form method='post' action='{{ route('TOKEN_RELEASE', { handle: handle, _token: csrf_token('token_release') }) }}'
+			<form method='post' action='{{ route('TOKEN_RELEASE', { handle: handle }) }}'
 				data-confirm="Release this message to your mailbox?">
+				<input type='hidden' name='_token' value='{{ csrf_token('token_release') }}'>
 				<button type='submit'>Release to my mailbox</button>
 			</form>
 		{% endif %}

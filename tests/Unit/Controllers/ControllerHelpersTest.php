@@ -94,10 +94,13 @@ final class ControllerHelpersTest extends UnitTestCase
 		$this->assertSame(['qid' => 'Q1'], self::loggedContext());
 	}
 
-	/** @param array<string, mixed> $query */
-	private function controller(?Session $session = null, array $query = []): Controller {
+	/**
+	 * @param array<string, mixed> $post
+	 * @param array<string, mixed> $query
+	 */
+	private function controller(?Session $session = null, array $post = [], array $query = []): Controller {
 		$controller = new Controller();
-		$request = new Request($query);
+		$request = new Request($query, $post);
 		$request->setSession($session ?? self::session());
 		$controller->setRequest($request);
 		$urls = $this->createStub(UrlGeneratorInterface::class);
@@ -161,7 +164,16 @@ final class ControllerHelpersTest extends UnitTestCase
 		$manager = self::call($issuer, 'csrfManager');
 		$this->assertSame($manager, self::call($issuer, 'csrfManager'), 'one manager per controller');
 		$token = $sent ?? $manager->getToken('logout')->getValue();
-		$this->assertSame($valid, self::call($this->controller($session, ['_token' => $token]), 'csrfValid', $id));
+		$this->assertSame($valid, self::call($this->controller($session, ['_token' => $token]), 'csrfValidPost', $id));
+	}
+
+	// a valid token in the query, where links had it, is no token
+	public function testCsrfInQuery(): void {
+		$session = self::session();
+		/** @var CsrfTokenManager $manager */
+		$manager = self::call($this->controller($session), 'csrfManager');
+		$token = $manager->getToken('logout')->getValue();
+		$this->assertFalse(self::call($this->controller($session, [], ['_token' => $token]), 'csrfValidPost', 'logout'));
 	}
 
 	// even when one was issued for the id
@@ -171,7 +183,7 @@ final class ControllerHelpersTest extends UnitTestCase
 		$manager = self::call($controller, 'csrfManager');
 		$this->assertInstanceOf(CsrfTokenManager::class, $manager);
 		$manager->getToken('logout');
-		$this->assertFalse(self::call($controller, 'csrfValid', 'logout'));
+		$this->assertFalse(self::call($controller, 'csrfValidPost', 'logout'));
 	}
 
 	public function testLoggedOut(): void {

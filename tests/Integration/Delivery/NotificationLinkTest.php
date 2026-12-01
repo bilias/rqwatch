@@ -143,7 +143,7 @@ final class NotificationLinkTest extends IntegrationTestCase
 		});
 	}
 
-	#[TestDox('Refused, nothing sent: unknown or malformed token, no CSRF token, view without CSRF, mail no longer stored')]
+	#[TestDox('Refused, nothing sent: unknown or malformed token, no CSRF token or one in the query, view without CSRF, mail no longer stored')]
 	public function testRefusals(): void {
 		self::linksOn(function (): void {
 			$qid = $this->quarantined(9206, 'mx1');
@@ -154,6 +154,9 @@ final class NotificationLinkTest extends IntegrationTestCase
 			$this->assertInvalid(self::redeemResponse(self::anonymous(), bin2hex(random_bytes(32))), 'unknown token');
 			$this->assertInvalid(self::redeemResponse(self::anonymous(), 'not-a-token'), 'malformed token');
 			$this->assertInvalid(self::anonymous()->post('/notify/redeem', ['token' => $token]), 'redeem without CSRF token');
+			$early = self::anonymous();
+			$csrf = self::csrfField($early->get('/notify')['body']);
+			$this->assertInvalid($early->post('/notify/redeem?' . http_build_query(['_token' => $csrf]), ['token' => $token]), 'redeem, CSRF token in the query');
 
 			$browser = self::anonymous();
 			$handle = $this->redeem($browser, $token);
@@ -211,7 +214,12 @@ final class NotificationLinkTest extends IntegrationTestCase
 	 */
 	private static function redeemResponse(WebClient $browser, string $token): array {
 		$landing = $browser->get('/notify');
-		return $browser->post(WebClient::match("/<form id='redeem' method='post' action='([^']+)'/", $landing['body']), ['token' => $token]);
+		return $browser->post(WebClient::match("/<form id='redeem' method='post' action='([^']+)'/", $landing['body']), ['_token' => self::csrfField($landing['body']), 'token' => $token]);
+	}
+
+	// the CSRF token of the page's form, a hidden field (the action has none)
+	private static function csrfField(string $page): string {
+		return WebClient::match("/<input type='hidden' name='_token' value='([^']+)'>/", $page);
 	}
 
 	/** Redeems $token in $browser's session and returns the handle it gets. */
@@ -228,7 +236,7 @@ final class NotificationLinkTest extends IntegrationTestCase
 	 */
 	private function view(WebClient $browser, string $handle): array {
 		$confirm = $browser->get("/notify/confirm/{$handle}");
-		return $browser->post(WebClient::match("/<form method='post' action='([^']+)'/", $confirm['body']), []);
+		return $browser->post(WebClient::match("/<form method='post' action='([^']+)'/", $confirm['body']), ['_token' => self::csrfField($confirm['body'])]);
 	}
 
 	/**
@@ -238,8 +246,8 @@ final class NotificationLinkTest extends IntegrationTestCase
 	 * @return array{status: int, location: string, body: string, headers: array<string, string>}
 	 */
 	private function release(WebClient $browser, string $handle, array $view, array $extra = []): array {
-		$action = WebClient::match("/<form method='post' action='([^']*\\/notify\\/release\\/{$handle}[^']*)'/", $view['body']);
-		return $browser->post($action, $extra);
+		$action = WebClient::match("/<form method='post' action='([^']*\\/notify\\/release\\/{$handle})'/", $view['body']);
+		return $browser->post($action, $extra + ['_token' => self::csrfField($view['body'])]);
 	}
 
 	/** @param array{status: int, location: string, body: string, headers: array<string, string>} $page */

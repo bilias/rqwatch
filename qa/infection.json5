@@ -375,8 +375,8 @@
 				// authenticate() returns true or answers and exits: either way the
 				// condition is false, || or &&
 				"App\\Api\\RqwatchApi::checkAuth::121",
-				// a query value is text or missing; missing and empty are both an invalid empty token
-				"App\\Controllers\\Controller::csrfValid::105"
+				// a body value is text or missing; missing and empty are both an invalid empty token
+				"App\\Controllers\\Controller::csrfValidPost::107"
 			]
 		},
 		"LogicalOrAllSubExprNegation": {
@@ -522,7 +522,7 @@
 				"App\\Utils\\Helper::my_gethostbyaddr::1497",
 				"App\\Utils\\Helper::my_gethostbyname::1567",
 				// a missing or empty _token is the empty token CsrfToken makes of null: never valid
-				"App\\Controllers\\Controller::csrfValid::106"
+				"App\\Controllers\\Controller::csrfValidPost::108"
 			]
 		},
 		"SpreadOneItem": {

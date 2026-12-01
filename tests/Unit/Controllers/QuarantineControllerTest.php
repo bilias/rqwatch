@@ -196,7 +196,8 @@ final class QuarantineControllerTest extends ControllerTestCase
 	public function testLanding(): void {
 		$request = self::session();
 		$html = $this->assertTokenPage($this->quarantine($request)->landing());
-		$this->assertCsrfAfter("action='/notify/redeem?_token=", $html, $request, 'token_redeem');
+		$this->assertStringContainsString("<form id='redeem' method='post' action='/notify/redeem'>", $html);
+		$this->assertCsrfAfter("<input type='hidden' name='_token' value='", $html, $request, 'token_redeem');
 		$this->assertStringContainsString("<input type='hidden' name='token' id='redeem-token' value=''>", $html);
 	}
 
@@ -204,11 +205,11 @@ final class QuarantineControllerTest extends ControllerTestCase
 	 * @param array<string, mixed> $post
 	 * @return array{Response, Request}
 	 */
-	private function link(array $post = ['token' => self::TOKEN], ?string $csrf = null, ?Request $request = null): array {
+	private function link(array $post = ['token' => self::TOKEN], ?string $csrf = null, ?Request $request = null, bool $csrfInQuery = false): array {
 		$request ??= self::session();
 		$request->setMethod('POST');
 		$request->request->replace($post);
-		$request->query->set('_token', $csrf ?? self::csrf($request, 'token_redeem'));
+		($csrfInQuery ? $request->query : $request->request)->set('_token', $csrf ?? self::csrf($request, 'token_redeem'));
 		return [$this->quarantine($request)->link(), $request];
 	}
 
@@ -291,7 +292,7 @@ final class QuarantineControllerTest extends ControllerTestCase
 	public function testMessageBuildsItsView(): void {
 		define('CLI_MODE', true);
 		$request = self::session();
-		$request->query->set('_token', 'forged');
+		$request->request->set('_token', 'forged');
 		$controller = new QuarantineController();
 		$controller->setRequest($request);
 		$controller->setUrlGenerator($this->urls);
@@ -305,10 +306,19 @@ final class QuarantineControllerTest extends ControllerTestCase
 		$this->assertSame([], $this->db->selects);
 	}
 
+	// a valid token in the query, where the form's action had it, is no token
+	public function testLinkCsrfInQuery(): void {
+		[$response] = $this->link(csrfInQuery: true);
+		$this->assertTokenPage($response, self::ERROR);
+		$this->assertSame(['warning [QuarantineController] CSRF check failed on token_redeem from 192.0.2.7'], $this->log->lines);
+		$this->assertSame([], $this->db->selects);
+	}
+
 	public function testConfirm(): void {
 		[$handle, $request] = $this->linked();
 		$html = $this->assertTokenPage($this->quarantine($request)->confirm($handle));
-		$this->assertCsrfAfter("action='/notify/view/{$handle}?_token=", $html, $request, 'token_view');
+		$this->assertStringContainsString("<form method='post' action='/notify/view/{$handle}'>", $html);
+		$this->assertCsrfAfter("<input type='hidden' name='_token' value='", $html, $request, 'token_view');
 		$this->assertStringNotContainsString('Invoice', $html);
 	}
 
@@ -319,10 +329,10 @@ final class QuarantineControllerTest extends ControllerTestCase
 	}
 
 	/** @return array{Response, Request} */
-	private function post(string $action, bool $redeemed = false, ?string $csrf = null): array {
+	private function post(string $action, bool $redeemed = false, ?string $csrf = null, bool $csrfInQuery = false): array {
 		[$handle, $request] = $this->linked($redeemed);
 		$request->setMethod('POST');
-		$request->query->set('_token', $csrf ?? self::csrf($request, $action === 'view' ? 'token_view' : 'token_release'));
+		($csrfInQuery ? $request->query : $request->request)->set('_token', $csrf ?? self::csrf($request, $action === 'view' ? 'token_view' : 'token_release'));
 		$controller = $this->quarantine($request);
 		return [$action === 'view' ? $controller->view($handle) : $controller->release($handle), $request];
 	}
@@ -343,7 +353,8 @@ final class QuarantineControllerTest extends ControllerTestCase
 		$this->assertNotNull($recipients);
 		$this->assertContains('alice@example.org', $recipients[1]);
 		$this->assertStringContainsString("style-src 'self' 'unsafe-inline'", (string) $response->headers->get('Content-Security-Policy'));
-		$this->assertCsrfAfter("action='/notify/release/abababababababababababababababab?_token=", $html, $request, 'token_release');
+		$this->assertStringContainsString("<form method='post' action='/notify/release/abababababababababababababababab'", $html);
+		$this->assertCsrfAfter("<input type='hidden' name='_token' value='", $html, $request, 'token_release');
 		// the first use rotates the emailed link's hash
 		$update = $this->db->changes[0] ?? null;
 		$this->assertNotNull($update);
@@ -388,7 +399,7 @@ final class QuarantineControllerTest extends ControllerTestCase
 		$handle = str_repeat('ab', 16);
 		$request = self::session([$handle => ['hash' => hash('sha256', self::TOKEN), 'seen' => time()]]);
 		$request->setMethod('POST');
-		$request->query->set('_token', self::csrf($request, 'token_view'));
+		$request->request->set('_token', self::csrf($request, 'token_view'));
 		$this->quarantine($request)->view($handle);
 		$this->assertCount(1, $this->db->changes);
 	}
@@ -427,6 +438,15 @@ final class QuarantineControllerTest extends ControllerTestCase
 		$this->assertSame(["warning [QuarantineController] CSRF check failed on {$id} from 192.0.2.7"], $this->log->lines);
 	}
 
+	// a valid token in the query, where the form's action had it, is no token
+	#[DataProvider('posts')]
+	public function testPostCsrfInQuery(string $action): void {
+		[$response] = $this->post($action, false, null, true);
+		$this->assertTokenPage($response, self::ERROR);
+		$id = $action === 'view' ? 'token_view' : 'token_release';
+		$this->assertSame(["warning [QuarantineController] CSRF check failed on {$id} from 192.0.2.7"], $this->log->lines);
+	}
+
 	/** @return array<string, array{string}> */
 	public static function posts(): array {
 		return ['view' => ['view'], 'release' => ['release']];
@@ -436,7 +456,7 @@ final class QuarantineControllerTest extends ControllerTestCase
 	public function testPostUnknownHandle(string $action): void {
 		$request = self::session();
 		$request->setMethod('POST');
-		$request->query->set('_token', self::csrf($request, $action === 'view' ? 'token_view' : 'token_release'));
+		$request->request->set('_token', self::csrf($request, $action === 'view' ? 'token_view' : 'token_release'));
 		$controller = $this->quarantine($request);
 		$this->assertTokenPage($action === 'view' ? $controller->view('cd') : $controller->release('cd'), self::ERROR);
 	}

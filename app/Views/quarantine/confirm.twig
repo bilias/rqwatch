@@ -3,7 +3,8 @@
 {% block content %}
 	<p>A message addressed to you is being held in quarantine.</p>
 
-	<form method='post' action='{{ route('TOKEN_VIEW', { handle: handle, _token: csrf_token('token_view') }) }}'>
+	<form method='post' action='{{ route('TOKEN_VIEW', { handle: handle }) }}'>
+		<input type='hidden' name='_token' value='{{ csrf_token('token_view') }}'>
 		<button type='submit'>View message details</button>
 	</form>
 {% endblock %}

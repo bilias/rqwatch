@@ -9,6 +9,8 @@
 - Security: map entry Enable/Disable, Delete and Delete All Entries, and custom map Delete,
   are POST forms with CSRF
 - Security: alias Delete, login throttle Clear, Reload Config and Flush DNS are POST forms with CSRF
+- Security: the quarantine link pages (redeem, view, release) carry their CSRF token in the form body,
+  not the URL; no CSRF token is read from a URL any more
 
 ## Version v2.2.1 - Released: 2026-11-30
 

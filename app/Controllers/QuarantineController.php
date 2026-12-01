@@ -74,7 +74,7 @@ final class QuarantineController extends ViewController
 			return $this->tokenDisabled();
 		}
 
-		if (!$this->csrfValid('token_redeem')) {
+		if (!$this->csrfValidPost('token_redeem')) {
 			$this->fileLogger->warning(
 				"[QuarantineController] CSRF check failed on token_redeem from "
 				. Helper::remote_addr()
@@ -272,7 +272,7 @@ final class QuarantineController extends ViewController
 			return [null, $this->tokenDisabled()];
 		}
 
-		if (!$this->csrfValid($csrfId)) {
+		if (!$this->csrfValidPost($csrfId)) {
 			$this->fileLogger->warning(
 				"[QuarantineController] CSRF check failed on {$csrfId} from "
 				. Helper::remote_addr()

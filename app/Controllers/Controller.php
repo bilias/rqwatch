@@ -99,18 +99,11 @@ class Controller
 		return $this->csrfManager;
 	}
 
-	// the token in the query: links, GET forms
-	protected function csrfValid(string $id): bool {
-		return $this->tokenValid($id, $this->request->query->get('_token'));
-	}
-
-	// the token in a POST form's body, never in the query: for the actions
-	// whose routes are POST only
+	// the token in a POST form's body, never in the query (it would be in
+	// the logs and the Referer): every action that checks one is POST only
 	protected function csrfValidPost(string $id): bool {
-		return $this->tokenValid($id, $this->request->request->get('_token'));
-	}
+		$token = $this->request->request->get('_token');
 
-	private function tokenValid(string $id, mixed $token): bool {
 		if (!is_string($token) || $token === '') {
 			return false;
 		}
