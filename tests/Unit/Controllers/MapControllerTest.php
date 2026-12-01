@@ -201,6 +201,7 @@ final class MapControllerTest extends ControllerTestCase
 		foreach (['<th>Mail From</th>', '">Mail From/RCPT_TO Whitelist</a></td>', "<td class='center'>alice</td>"] as $shown) {
 			$this->assertStringContainsString($shown, $html);
 		}
+		self::assertDivsClosed($html);
 	}
 
 	// a user's pages link to the user's list
@@ -239,6 +240,14 @@ final class MapControllerTest extends ControllerTestCase
 		$this->assertStringContainsString('evil.example', $html);
 		$this->assertStringContainsString('">Phishing URLs</a></td>', $html);
 		$this->assertStringContainsString("<td class='center'>URL</td>", $html);
+		self::assertDivsClosed($html);
+	}
+
+	// every <div> the page opens it closes, and none more: a stray </div>
+	// closes an element the template did not mean to (browsers drop one
+	// with no <div> open to close)
+	private static function assertDivsClosed(string $html): void {
+		self::assertSame(preg_match_all('~<div\b~', $html), preg_match_all('~</div>~', $html));
 	}
 
 	/** @return array<string, array{string|null}> */
