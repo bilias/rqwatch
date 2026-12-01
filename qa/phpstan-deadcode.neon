@@ -1,0 +1,68 @@
+# Dead code report (qa/deadcode.sh, composer deadcode): qa/phpstan.neon plus
+# shipmonk/dead-code-detector. It reports unused classes, methods and
+# constants, and code only the tests use (the tests excluder; the dev paths
+# are composer.json's autoload-dev). Local only: not part of composer analyse
+# or CI, so new findings are a report, not a failed build. Paths are relative
+# to this file (qa/).
+
+includes:
+	- phpstan.neon
+	- ../vendor/shipmonk/dead-code-detector/rules.neon
+
+services:
+	# the routed controller actions, which the detector cannot see
+	-
+		class: Qa\PHPStan\RouteUsages
+		tags:
+			- shipmonk.deadCode.memberUsageProvider
+
+parameters:
+	shipmonkDeadCode:
+		usageExcluders:
+			tests:
+				enabled: true
+	# Members kept on purpose, added to qa/phpstan.neon's ignores. An ignore
+	# that stops matching is reported (the member got a use, or is gone):
+	# remove it then.
+	ignoreErrors:
+		# app/Charts/Chart.php is symfony/ux-chartjs' Chart model, kept as upstream
+		-
+			identifier: shipmonk.deadConstant
+			path: ../app/Charts/Chart.php
+		# the contract of the API classes: the scripts in app/Api/ call handle()
+		# on the concrete class, and the test probes implement it
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused App\Api\RqwatchApi::handle'
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused Tests\Unit\Api\RqwatchApiProbe::handle'
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused Tests\Unit\Api\SingleValuesProbe::handle'
+		# seams for the tests: setting a config value, resetting the container,
+		# reading what a controller or the auth manager holds
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused App\Configuration\Config::set (all usages excluded by tests excluder)'
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused App\Core\App::reset (all usages excluded by tests excluder)'
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused App\Controllers\Controller::getFileLogger (all usages excluded by tests excluder)'
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused App\Controllers\Controller::getSyslogLogger (all usages excluded by tests excluder)'
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused App\Core\Auth\AuthManager::getAuthProviders (all usages excluded by tests excluder)'
+		# for console commands what MailLogService::getSqlFromQuery() is for the services
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused App\Console\RqwatchCliCommand::getSqlFromQuery (all usages excluded by tests excluder)'
+		# the forward lookup and its cache, unused since a mail's Received lines
+		# are not looked up (f6bb99f0); kept for a later use
+		-
+			identifier: shipmonk.deadMethod
+			rawMessage: 'Unused App\Utils\Helper::my_gethostbyname (all usages excluded by tests excluder)'
