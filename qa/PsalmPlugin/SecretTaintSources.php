@@ -14,11 +14,11 @@
 
  Psalm has two taint kinds for them, neither part of "input":
  - system_secret: a setting of .env read under a name that says secret
-   (Helper::env_string('DB_PASS')), and a config value read under one
+	(Helper::env_string('DB_PASS')), and a config value read under one
  - user_secret: what code reads under a name that says credential: a
-   variable ($password), a property ($user->password), an array key
-   ($data['password']), a getter's key ($request->headers->get('Authorization'),
-   Helper::server_string('PHP_AUTH_PW'))
+	variable ($password), a property ($user->password), an array key
+	($data['password']), a getter's key ($request->headers->get('Authorization'),
+	Helper::server_string('PHP_AUTH_PW'))
 
  The names are those of the Opengrep rule rqwatch-log-secret
  (qa/opengrep.yml). That rule finds a name in the log call itself; here the
@@ -30,14 +30,14 @@
 
  Two more things are done here, on the way:
  - a session read gives no secret. Psalm keeps the session as one store
-   with a place per key, but a read whose key it does not know
-   (SessionManager::getString($session, $key)) gets every place: one secret
-   put into the session (a token's hash) would make every value read from
-   it a secret (the user's name). A secret read back is one by its key,
-   as any getter's.
+	with a place per key, but a read whose key it does not know
+	(SessionManager::getString($session, $key)) gets every place: one secret
+	put into the session (a token's hash) would make every value read from
+	it a secret (the user's name). A secret read back is one by its key,
+	as any getter's.
  - a logger's method named at run time ($logger->$level($message), as
-   RqwatchApi::dropLogResponse() calls it) is a sink too: Psalm cannot
-   find the stub's sinks for it.
+	RqwatchApi::dropLogResponse() calls it) is a sink too: Psalm cannot
+	find the stub's sinks for it.
 */
 
 namespace Qa\PsalmPlugin;

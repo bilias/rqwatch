@@ -24,10 +24,10 @@
  A mail model's data also leaves it as plain values, which no property
  node feeds, so these calls are sources too (afterMethodCallAnalysis()):
  - a column read naming a listed attribute, or one named only at run
-   time: pluck(), value(), getAttribute(), getOriginal(), getRawOriginal()
+	time: pluck(), value(), getAttribute(), getOriginal(), getRawOriginal()
  - a whole model as an array or JSON: toArray(), attributesToArray(),
-   getAttributes(), getOriginal(), getRawOriginal(), jsonSerialize(),
-   toJson()
+	getAttributes(), getOriginal(), getRawOriginal(), jsonSerialize(),
+	toJson()
  on a mail model, or on a builder, relation, collection or paginator of
  them. And since vendor code is not analysed for taint, what a method of
  a collection or paginator returns carries the taint of the collection

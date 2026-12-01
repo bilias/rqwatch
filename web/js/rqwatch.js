@@ -3,13 +3,13 @@
  handlers (a Content-Security-Policy without 'unsafe-inline' in script-src
  refuses them):
 
-   data-confirm="text"  on a link or button: the click goes ahead only if
-                        the user confirms; on a form: the submit does
-   data-toggle="id"     on a button: shows or hides the element #id; with
-                        data-toggle-label as well, the button reads
-                        Show/Hide to match
-   data-chart="id"      on a canvas: draws a Chart.js chart from the JSON
-                        config in <script type="application/json" id="id">
+	data-confirm="text"  on a link or button: the click goes ahead only if
+	                     the user confirms; on a form: the submit does
+	data-toggle="id"     on a button: shows or hides the element #id; with
+	                     data-toggle-label as well, the button reads
+	                     Show/Hide to match
+	data-chart="id"      on a canvas: draws a Chart.js chart from the JSON
+	                     config in <script type="application/json" id="id">
 
  and the page-specific behaviour further down, each run only where its
  elements are present. The script is loaded with defer: the page is parsed.

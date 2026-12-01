@@ -17,12 +17,12 @@ namespace App\Core\Logging;
 
  Replaced with [redacted]:
  - the secrets of .env, by value: the value of every key with PASS or SECRET
-   in its name, and the password inside every key with DSN in its name. Each
-   also as it reads in a URL and in JSON, which is how a request URL, an
-   exception message or a line's context carries it.
+	in its name, and the password inside every key with DSN in its name. Each
+	also as it reads in a URL and in JSON, which is how a request URL, an
+	exception message or a line's context carries it.
  - by shape, whatever the value: the password of a URL
-   (scheme://user:password@host) and the credentials of an Authorization
-   header (Basic or Bearer).
+	(scheme://user:password@host) and the credentials of an Authorization
+	header (Basic or Bearer).
 
  A value shorter than MIN_LENGTH is left alone: replacing "root" or "1234"
  wherever it occurs would cut up the log and tell its reader what the value

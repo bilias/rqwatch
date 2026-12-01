@@ -13,15 +13,15 @@
  posted as metadata_exporter would. The metadata is kept wherever it can
  be, and every loss is logged:
  - a fuzzy value that is not a list of hashes is stored as none, a text
-   field holding true is treated as absent, and a recipient that is not
-   text, or is '0', is dropped and the others kept;
+	field holding true is treated as absent, and a recipient that is not
+	text, or is '0', is dropped and the others kept;
  - without a usable message part the metadata is still imported;
  - unusable metadata is refused;
  - a mail the database rejects is saved without its free text, and one it
-   rejects even so is answered 500 with its raw file removed, so none is
-   left that no row points to;
+	rejects even so is answered 500 with its raw file removed, so none is
+	left that no row points to;
  - a mistyped store_settings, mail_fallback_charset or log_to_files falls
-   back (config.php's defaults, Windows-1252, no dump) and is logged.
+	back (config.php's defaults, Windows-1252, no dump) and is logged.
  The log names the mail by qid, and a database error in full (SQLSTATE,
  code and the failed SQL): never the metadata itself. A trigger stands in
  for the database rejecting a mail.

@@ -12,17 +12,17 @@
  Calls Eloquent forwards by magic, which Psalm cannot follow:
 
  - Model::__callStatic() and Model::__call() hand any method the model
-   does not declare to a new Eloquent\Builder<static> and return what it
-   returns: MailLog::where() is Builder<MailLog>::where(), a
-   Builder<MailLog>. Such methods are claimed for every model, with the
-   parameters they have on Builder<ThatModel> (models are final, so no
-   static). A @mixin would not do: Psalm types a mixin method returning
-   $this as returning the host, the model.
+	does not declare to a new Eloquent\Builder<static> and return what it
+	returns: MailLog::where() is Builder<MailLog>::where(), a
+	Builder<MailLog>. Such methods are claimed for every model, with the
+	parameters they have on Builder<ThatModel> (models are final, so no
+	static). A @mixin would not do: Psalm types a mixin method returning
+	$this as returning the host, the model.
  - Eloquent\Builder hands what it does not declare to its Query\Builder
-   (its @mixin). Relation's @mixin is the generic Builder<TRelatedModel>,
-   and Psalm follows no mixin of a generic mixin, so HasMany::orderBy()
-   is unknown. Those Query\Builder methods are claimed for relations; a
-   relation returns itself when its builder does, as the mixin assumes.
+	(its @mixin). Relation's @mixin is the generic Builder<TRelatedModel>,
+	and Psalm follows no mixin of a generic mixin, so HasMany::orderBy()
+	is unknown. Those Query\Builder methods are claimed for relations; a
+	relation returns itself when its builder does, as the mixin assumes.
 
  Each call is typed by analysing the same call on the Builder<Model>
  Eloquent makes it on, so the types come from illuminate/database's own

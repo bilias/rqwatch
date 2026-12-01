@@ -14,12 +14,12 @@
  PHPStan, from the same sources:
 
  - a relation method, by its exact name: what its getResults() returns
-   (Relation's TResult, e.g. Collection<int, MailLogRecipient> for a
-   HasMany, ?User for a BelongsTo); read-only
+	(Relation's TResult, e.g. Collection<int, MailLogRecipient> for a
+	HasMany, ?User for a BelongsTo); read-only
  - a get<Studly>Attribute() accessor: its return type
  - a column of the model's table in contrib/*.sql, parsed by Larastan's
-   own SQL parser and type converter; then the model's $casts and dates
-   (Larastan's cast types), and NULL for a nullable column
+	own SQL parser and type converter; then the model's $casts and dates
+	(Larastan's cast types), and NULL for a nullable column
  - the primary key, when the schema does not list it: $keyType
 
  Real properties and @property / @property-read tags are left to Psalm,
