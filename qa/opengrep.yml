@@ -173,3 +173,21 @@ rules:
       - metavariable-regex:
           metavariable: $FUNC
           regex: ^\\?(error_log|syslog|openlog|trigger_error|user_error)$
+
+  - id: rqwatch-unscoped-mail-lookup
+    languages: [php]
+    severity: WARNING
+    message: >-
+      findMailLog() returns any mail by its id: it does not apply the user's
+      scope. It is for callers without a user (the node-to-node APIs) and for
+      admins. For a user's request use a lookup that goes through
+      applyUserScope(), such as getQuarantinedMailLog(). If this caller is one
+      of the two, mark the line with nosemgrep and the reason.
+    metadata:
+      category: security
+      cwe: ["CWE-639: Authorization Bypass Through User-Controlled Key"]
+    paths:
+      # the mail APIs: the caller is another rqwatch node (IP ACL and API
+      # credentials, checked in RqwatchApi's constructor), not a user
+      exclude: ["app/Api/"]
+    pattern: $SERVICE->findMailLog(...)

@@ -193,6 +193,7 @@ final class FuzzyController extends ViewController
 
 		try {
 			// findMailLog throws InvalidArgumentException when no mail found
+			// nosemgrep: rqwatch-unscoped-mail-lookup -- admins only: checkRequest() above
 			$maillog = (new MailLogService($this->getUserContext()))->findMailLog($id);
 		} catch (InvalidArgumentException $e) {
 			$this->flashbag->add('error', $e->getMessage());
