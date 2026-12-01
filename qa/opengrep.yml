@@ -119,7 +119,7 @@ rules:
               # not an object whose property or method is what gets logged
               - pattern-not-inside: $NAME->$MEMBER
               - pattern-not-inside: $NAME->$METHOD(...)
-              - metavariable-regex: &credential
+              - metavariable-regex:
                   metavariable: $NAME
                   regex: ^\$?(\w*(?i:passw(or)?d(_hash)?|secrets?|token(_hash)?|dsn|api_?key|credentials?|authorization|session_?id)|(\w*_)?(?i:pass|pw)|\w*[a-z0-9]Pass)$
           - patterns:
@@ -135,7 +135,9 @@ rules:
                   - pattern: Helper::$READ("$NAME", ...)
                   - pattern: Config::$READ("$NAME", ...)
                   - pattern: getenv("$NAME")
-              - metavariable-regex: *credential
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^\$?(\w*(?i:passw(or)?d(_hash)?|secrets?|token(_hash)?|dsn|api_?key|credentials?|authorization|session_?id)|(\w*_)?(?i:pass|pw)|\w*[a-z0-9]Pass)$
           # the same names inside a string, by its text. Opengrep has two PHP
           # parsers, and with the second one the variables in a double-quoted
           # string are not there for the patterns above. It reads a file with
@@ -183,7 +185,9 @@ rules:
               - pattern: Helper::$READ("$NAME", ...)
               - pattern: Config::$READ("$NAME", ...)
               - pattern: getenv("$NAME")
-          - metavariable-regex: *credential
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: ^\$?(\w*(?i:passw(or)?d(_hash)?|secrets?|token(_hash)?|dsn|api_?key|credentials?|authorization|session_?id)|(\w*_)?(?i:pass|pw)|\w*[a-z0-9]Pass)$
           # written in the log call itself it is rqwatch-log-secret's finding
           - pattern-not-inside:
               patterns:
@@ -205,8 +209,8 @@ rules:
               regex: ^\\?(trim|ltrim|rtrim|sprintf|vsprintf|strtolower|strtoupper|substr|mb_substr|mb_strimwidth|str_replace|preg_replace|implode|json_encode|print_r|var_export|serialize|http_build_query|base64_encode|bin2hex|urlencode|rawurlencode|strval|array_merge)$
         from: $FROM
         to: $TO
-    # the log sinks, as in rqwatch-log-secret
-    pattern-sinks: &log_sinks
+    # the log sinks, as in rqwatch-log-secret; rqwatch-log-dump has a copy
+    pattern-sinks:
       - patterns:
           - pattern: $LOGGER->$LEVEL(...)
           - metavariable-regex:
@@ -249,7 +253,7 @@ rules:
           - metavariable-regex:
               metavariable: $BAG
               regex: ^(request|query|headers|cookies|server)$
-          - metavariable-regex: &request
+          - metavariable-regex:
               metavariable: $REQUEST
               regex: (?i).*request$
       # ... its body, or all of it as text
@@ -257,7 +261,9 @@ rules:
           - pattern-either:
               - pattern: $REQUEST->getContent(...)
               - pattern: (string) $REQUEST
-          - metavariable-regex: *request
+          - metavariable-regex:
+              metavariable: $REQUEST
+              regex: (?i).*request$
       - patterns:
           - pattern: $SESSION->all()
           - metavariable-regex:
@@ -282,8 +288,19 @@ rules:
       - pattern: array_key_exists(...)
       - pattern: empty(...)
       - pattern: isset(...)
-    # the log sinks, the list of rqwatch-log-secret-flow
-    pattern-sinks: *log_sinks
+    # the log sinks: a copy of rqwatch-log-secret-flow's, keep the two the same
+    pattern-sinks:
+      - patterns:
+          - pattern: $LOGGER->$LEVEL(...)
+          - metavariable-regex:
+              metavariable: $LEVEL
+              regex: ^(debug|info|notice|warning|error|critical|alert|emergency|log)$
+          - metavariable-regex:
+              metavariable: $LOGGER
+              regex: (?i).*logger
+      - pattern: $API->dropLogResponse(...)
+      - pattern: $HELPER::debug_exception_err(...)
+      - pattern: $HELPER::debug_exception_warn(...)
 
   - id: rqwatch-skipped-element
     languages: [php]
