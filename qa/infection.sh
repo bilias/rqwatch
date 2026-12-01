@@ -20,11 +20,13 @@
 # --git-diff-lines --git-diff-base=github/master for the lines changed since.
 # Infection runs with INFECTION_MEMORY_LIMIT (default 4G: at 2G a full run,
 # 12,900 mutants, ran out of memory writing infection.json).
-# Needs a coverage driver: pcov (dnf install php-pecl-pcov) or Xdebug. Run
+# Needs a coverage driver, pcov or Xdebug, in the PHP it runs on (qa/lib.sh:
+# 8.4's by default; Fedora's php-pecl-pcov, Remi's php84-php-pecl-pcov). Run
 # from the project root.
 set -euo pipefail
 . qa/lib.sh
 
+version=$("${PHP}" -r 'echo PHP_VERSION;')
 # a variable, not a pipe: grep -q would close it early and pipefail fail it
 modules=$("${PHP}" -m)
 opts=()
@@ -33,11 +35,10 @@ if grep -qix pcov <<< "${modules}"; then
 elif grep -qix xdebug <<< "${modules}"; then
 	export XDEBUG_MODE=coverage
 else
-	echo "no coverage driver: install pcov (dnf install php-pecl-pcov) or Xdebug" >&2
+	echo "no coverage driver in ${PHP} (PHP ${version}): install pcov or Xdebug for it" >&2
 	exit 1
 fi
 
-version=$("${PHP}" -r 'echo PHP_VERSION;')
 echo "=== Infection, PHP ${version}"
 
 OUT=$(realpath -m "${INFECTION_OUT:-infection-report}")
