@@ -7,13 +7,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Psalm with qa/psalm.xml, from the project root, run by $PHP (default php).
-# The target PHP version comes from qa/psalm-target.sh (QA_TARGET=X.Y, or
-# phpVersion in qa/psalm.xml). Extra arguments go to psalm.
+# Psalm with qa/psalm.xml, from the project root. The target PHP version
+# comes from qa/psalm-target.sh (QA_TARGET=X.Y, or phpVersion in
+# qa/psalm.xml). It runs on $PHP if set, else on the target's PHP when
+# installed, else on php (qa/find-php.sh). Extra arguments go to psalm.
 set -eu
 
-PHP="${PHP:-php}"
 . qa/psalm-target.sh
+. qa/find-php.sh
+php_for_target "${target}"
 
 version=$("${PHP}" -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("vimeo/psalm");')
 php_version=$("${PHP}" -r 'echo PHP_VERSION;')

@@ -86,7 +86,8 @@ jobs:
 
   static:
     # each supported PHP version, run on that version and analysed for it;
-    # locally composer analyse targets config.platform.php (the oldest).
+    # locally composer analyse targets phpVersion of qa/phpstan.neon and
+    # qa/psalm.xml, on that version's PHP when installed (qa/find-php.sh).
     # Taint, its self-test and the SARIF upload run for each version too, each
     # version's findings under its own category
     name: PHPStan + Psalm (PHP ${{ matrix.php }})

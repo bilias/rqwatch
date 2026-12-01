@@ -22,9 +22,13 @@
 # project root (resolveFromConfigFile="false"), so the copy works from a temp
 # directory. qa/taint-selftest.sh has its own config. The target PHP version
 # comes from qa/psalm-target.sh (QA_TARGET=X.Y, or phpVersion in qa/psalm.xml).
+# It runs on $PHP if set, else on the target's PHP when installed, else on php
+# (qa/find-php.sh).
 set -eu
 
 . qa/psalm-target.sh
+. qa/find-php.sh
+php_for_target "${target}"
 
 if [ -n "${CI:-}" ]; then
 	sh qa/taint-stubs.sh --check
@@ -46,12 +50,12 @@ if grep -q 'name="tests"' "${config}" || ! grep -q 'findUnusedIssueHandlerSuppre
 	exit 1
 fi
 
-version=$(php -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("vimeo/psalm");')
-php_version=$(php -r 'echo PHP_VERSION;')
+version=$("${PHP}" -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("vimeo/psalm");')
+php_version=$("${PHP}" -r 'echo PHP_VERSION;')
 dirs=$(sed -n 's/^\t\t<directory name="\([^"]*\)" \/>$/\1/p' "${config}" | paste -s -d ' ' -)
 echo "=== Psalm taint analysis, Psalm ${version}, PHP ${php_version}, target ${target}: ${dirs}"
 status=0
-vendor/bin/psalm -c "${config}" --taint-analysis --no-cache --ignore-baseline --no-progress \
+"${PHP}" vendor/bin/psalm -c "${config}" --taint-analysis --no-cache --ignore-baseline --no-progress \
 	--php-version="${target}" "$@" || status=$?
 if [ "${status}" -ne 0 ]; then
 	echo "=== Psalm taint analysis: failed (exit ${status})" >&2
