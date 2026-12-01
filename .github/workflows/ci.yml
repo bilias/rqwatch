@@ -118,6 +118,12 @@ jobs:
       - name: Taint stub matches vendor
         run: sh qa/taint-stubs.sh --check
 
+      # composer.json lists every package and PHP extension the code uses, and
+      # none it does not (qa/composer-dependency-analyser.php)
+      - name: Composer dependencies
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: composer deps
+
       # each check runs even if an earlier one failed, so one run reports all
       # qa/phpstan.neon with phpVersion set to this version (PHPStan has no
       # option for it); its relative paths still resolve from qa/

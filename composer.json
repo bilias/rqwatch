@@ -95,7 +95,8 @@
         "infection/infection": "^0.35",
         "illuminate/support": "^12.19",
         "illuminate/events": "^12.19",
-        "nesbot/carbon": "^3.8"
+        "nesbot/carbon": "^3.8",
+        "shipmonk/composer-dependency-analyser": "^1.8"
     },
    "scripts": {
       "phpstan": "sh qa/phpstan.sh",
@@ -104,6 +105,7 @@
       "taint-selftest": "sh qa/taint-selftest.sh",
       "test-unit": "sh qa/each-php.sh bash qa/unit-tests.sh",
       "shellcheck": "sh qa/shellcheck.sh",
+      "deps": "sh qa/deps.sh",
       "betterleaks": "sh qa/betterleaks.sh",
       "infection": [
          "Composer\\Config::disableProcessTimeout",
@@ -138,6 +140,7 @@
       "static": [
          "@composer validate --no-check-publish",
          "@composer audit --locked --abandoned=report",
+         "@deps",
          "@test-unit",
          "@analyse",
          "@psalm-taint",
@@ -166,13 +169,14 @@
       "analyze": "Alias of analyse",
 		"analyse-all": "PHPStan and Psalm version CI checks (QA_ANALYSE_PHP)",
 		"analyze-all": "Alias of analyse-all",
-		"static": "Validate, audit, test-unit, analyse, psalm-taint, taint-selftest, shellcheck: no Podman, no opengrep",
+		"static": "Validate, audit, deps, test-unit, analyse, psalm-taint, taint-selftest, shellcheck: no Podman, no opengrep",
       "test-integration": "Integration tests against a throwaway MariaDB and Mailpit via Podman, without and with Redis: route protection, API access, a smoke pass over every route, retention crons, data scoping, release (web and API), notifications and password-less links (QA_PHP)",
       "test-e2e": "End-to-end tests with rspamd, Redis and MariaDB via Podman, with and without the app's Redis: import, maps, encoding, spool, fuzzy learning (QA_PHP)",
       "test": "Everything CI runs, cheapest first: static, opengrep, betterleaks, infection, test-integration, test-e2e; stops at the first failure",
       "check": "Alias of test",
       "opengrep": "Opengrep with the rqwatch and pinned community rules",
       "shellcheck": "ShellCheck on every tracked shell script (qa/shellcheck.sh)",
+      "deps": "composer.json lists every package and PHP extension the code uses, and none it does not (qa/deps.sh)",
       "betterleaks": "Betterleaks over the GitHub remote's history (as last fetched)",
       "infection": "Mutation testing of the unit suite (Infection, needs pcov or Xdebug); reports in infection-report/, not part of test (qa/infection.sh)",
       "coverage": "Code coverage of the unit suite (needs pcov or Xdebug): clover.xml, coverage.txt and html/ in coverage-report/, not part of test (qa/unit-coverage.sh)",
