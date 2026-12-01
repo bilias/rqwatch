@@ -81,7 +81,6 @@ final class AuthProvidersTest extends UnitTestCase
 			'DbAuth::getAuthenticatedUser' => [static fn (): mixed => $db()->getAuthenticatedUser(), 'DbAuth::getAuthenticatedUser'],
 			'DbAuth::getIsAdmin' => [static fn (): mixed => $db()->getIsAdmin(), 'DbAuth::getIsAdmin'],
 			'DbAuth::getEmail' => [static fn (): mixed => $db()->getEmail(), 'DbAuth::getEmail'],
-			'DbAuth::getId' => [static fn (): mixed => $db()->getId(), 'DbAuth::getId'],
 			'LdapAuth::getAuthenticatedUser' => [static fn (): mixed => $ldap()->getAuthenticatedUser(), 'LdapAuth::getAuthenticatedUser'],
 			'LdapAuth::getIsAdmin' => [static fn (): mixed => $ldap()->getIsAdmin(), 'LdapAuth::getIsAdmin'],
 			'LdapAuth::getEmail' => [static fn (): mixed => $ldap()->getEmail(), 'LdapAuth::getEmail'],
@@ -107,8 +106,8 @@ final class AuthProvidersTest extends UnitTestCase
 
 	public function testDbAfterLogin(): void {
 		$db = new DbAuth('alice', 'secret');
-		self::set($db, ['authenticatedUser' => 'alice', 'is_admin' => true, 'email' => 'alice@example.org', 'user_id' => 7]);
-		$this->assertSame(['alice', true, 'alice@example.org', 7], [$db->getAuthenticatedUser(), $db->getIsAdmin(), $db->getEmail(), $db->getId()]);
+		self::set($db, ['authenticatedUser' => 'alice', 'is_admin' => true, 'email' => 'alice@example.org']);
+		$this->assertSame(['alice', true, 'alice@example.org'], [$db->getAuthenticatedUser(), $db->getIsAdmin(), $db->getEmail()]);
 		$auth = new AuthManager($this->log);
 		(new ReflectionProperty($auth, 'provider'))->setValue($auth, $db);
 		$this->assertSame('alice', $auth->getAuthenticatedUser());
@@ -116,7 +115,7 @@ final class AuthProvidersTest extends UnitTestCase
 
 	public function testDumpsHideThePassword(): void {
 		$this->assertSame(
-			['username' => 'alice', 'password' => '***REDACTED***', 'is_admin' => false, 'email' => null, 'authenticatedUser' => null, 'user_id' => null],
+			['username' => 'alice', 'password' => '***REDACTED***', 'is_admin' => false, 'email' => null, 'authenticatedUser' => null],
 			(new DbAuth('alice', 'secret'))->__debugInfo()
 		);
 		$this->assertSame(

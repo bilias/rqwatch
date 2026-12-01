@@ -61,7 +61,7 @@ final class DbAuthTest extends UnitTestCase
 		$this->users = [self::user(password_hash('secret', PASSWORD_BCRYPT, ['cost' => 4]))];
 		$auth = new DbAuth('Alice', 'secret');
 		$this->assertTrue($auth->authenticate());
-		$this->assertSame(['Alice', 'alice@example.org', true, 7], [$auth->getAuthenticatedUser(), $auth->getEmail(), $auth->getIsAdmin(), $auth->getId()]);
+		$this->assertSame(['Alice', 'alice@example.org', true], [$auth->getAuthenticatedUser(), $auth->getEmail(), $auth->getIsAdmin()]);
 		$this->assertSame([['select `id`, `username`, `password`, `email`, `is_admin` from `users` where `username` = ? limit 1', ['Alice']]], $this->db->selects);
 	}
 

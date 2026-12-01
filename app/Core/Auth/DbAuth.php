@@ -24,7 +24,6 @@ final class DbAuth implements AuthInterface {
 	private bool $is_admin = false;
 	private ?string $email = null;
 	private ?string $authenticatedUser = null;
-	private ?int $user_id = null;
 
 	public function __construct(
 		string $username,
@@ -41,7 +40,6 @@ final class DbAuth implements AuthInterface {
 			'is_admin' => $this->is_admin,
 			'email' => $this->email,
 			'authenticatedUser' => $this->authenticatedUser,
-			'user_id' => $this->user_id,
 		];
 	}
 
@@ -78,7 +76,6 @@ final class DbAuth implements AuthInterface {
 		// trimmed and lower case, as saving it now gives it: a user saved before may have capitals
 		$this->email = $user->email === null ? null : strtolower(trim($user->email));
 		$this->is_admin = $user->is_admin;
-		$this->user_id = $user->id;
 		return true; // AUTH OK
 	}
 
@@ -105,14 +102,6 @@ final class DbAuth implements AuthInterface {
 			throw new RuntimeException("No user authenticated. We should not call this! (" . __METHOD__ . ")");
 		}
 		return $this->email;
-	}
-
-	public function getId(): ?int {
-		/** @psalm-suppress RiskyTruthyFalsyComparison '' and '0' are no user too: fail closed */
-		if (!$this->authenticatedUser) {
-			throw new RuntimeException("No user authenticated. We should not call this! (" . __METHOD__ . ")");
-		}
-		return $this->user_id;
 	}
 
 }

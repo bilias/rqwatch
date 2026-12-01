@@ -83,9 +83,8 @@ final class AuthManagerTest extends UnitTestCase
 
 	public function testDb(): void {
 		$db = new DbAuth('alice', 'unused');
-		self::set($db, ['authenticatedUser' => 'alice', 'is_admin' => true, 'email' => 'alice@example.org', 'user_id' => 7]);
+		self::set($db, ['authenticatedUser' => 'alice', 'is_admin' => true, 'email' => 'alice@example.org']);
 		$auth = $this->manager($db);
-		$this->assertSame(7, $auth->getUserId());
 		$this->assertSame('alice@example.org', $auth->getUserEmail());
 		$this->assertTrue($auth->getIsAdmin());
 		// DB has none of these
@@ -105,7 +104,6 @@ final class AuthManagerTest extends UnitTestCase
 		$this->assertSame('Alice', $auth->getUserFirstName());
 		$this->assertSame('Liddell', $auth->getUserLastName());
 		$this->assertTrue($auth->getIsAdmin());
-		$this->assertNull($auth->getUserId());
 		$this->assertNull($auth->getIdToken());
 	}
 
@@ -120,12 +118,10 @@ final class AuthManagerTest extends UnitTestCase
 		$this->assertSame('Alice', $auth->getUserFirstName());
 		$this->assertSame('Liddell', $auth->getUserLastName());
 		$this->assertTrue($auth->getIsAdmin());
-		$this->assertNull($auth->getUserId());
 	}
 
 	public function testNoProvider(): void {
 		$auth = new AuthManager($this->log);
-		$this->assertNull($auth->getUserId());
 		$this->assertNull($auth->getUserEmail());
 		$this->assertNull($auth->getIdToken());
 		$this->assertSame([], $auth->getUserEmailAliases());

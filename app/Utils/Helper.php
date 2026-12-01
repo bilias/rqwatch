@@ -34,7 +34,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 
-use DateTime;
 use DateTimeInterface;
 
 use Exception;
@@ -639,24 +638,6 @@ final class Helper {
 		}
 
 		return $isList ? array_values($clean) : $clean;
-	}
-
-	// checks date for correct format YYYY-MM-DD
-	public static function check_date(?string $day): bool {
-		if ($day === null) {
-			return false;
-		}
-		
-		if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $day)) {
-			return false;
-		}
-
-		$dt = DateTime::createFromFormat('Y-m-d', $day);
-
-		if ($dt && $dt->format('Y-m-d') === $day) {
-			return true;
-		}
-		return false;
 	}
 
 	public static function sanitize_string(string $mail): ?string {
@@ -1372,23 +1353,6 @@ Mail details:
 			return sprintf('%dm %ds', $minutes, $seconds);
 		}
 		return sprintf('%ds', $seconds);
-	}
-
-	/*
-	 The first mail address in a MIME From header, or ''. mailparse also
-	 returns groups ("undisclosed-recipients:;" as the address ":;") and text
-	 that is no address as an "address": neither is one.
-	*/
-	public function getMailFromMime(string $mime_from): string {
-		/** @var mixed $entry */
-		foreach (mailparse_rfc822_parse_addresses($mime_from) as $entry) {
-			/** @var mixed $address */
-			$address = is_array($entry) && ($entry['is_group'] ?? false) !== true ? ($entry['address'] ?? null) : null;
-			if (is_string($address) && filter_var($address, FILTER_VALIDATE_EMAIL) !== false) {
-				return $address;
-			}
-		}
-		return '';
 	}
 
 	/**

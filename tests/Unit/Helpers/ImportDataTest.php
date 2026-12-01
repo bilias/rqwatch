@@ -91,21 +91,6 @@ final class ImportDataTest extends UnitTestCase
 		$this->assertSame(['A' => ['name' => 'B', 'score' => 1]], Helper::sanitizeSymbols(['A' => ['name' => 'B', 'score' => 1]], 'Q6'));
 	}
 
-	/** @return array<string, array{string|null, bool}> */
-	public static function dates(): array {
-		return [
-			'a date' => ['2026-02-28', true],
-			'no such day' => ['2026-02-30', false],
-			'not padded' => ['2026-2-28', false],
-			'null' => [null, false],
-		];
-	}
-
-	#[DataProvider('dates')]
-	public function testCheckDate(?string $day, bool $valid): void {
-		$this->assertSame($valid, Helper::check_date($day));
-	}
-
 	public function testScoreNotANumber(): void {
 		$out = Helper::sanitizeSymbols([['name' => 'A', 'score' => '5'], ['name' => 'B', 'score' => [1]]], 'Q7');
 		$this->assertSame([['name' => 'A', 'score' => 0], ['name' => 'B', 'score' => 0]], $out);

@@ -168,22 +168,6 @@ final class MailerServiceTest extends UnitTestCase
 		new MailerService($this->log, new Environment(new ArrayLoader([])));
 	}
 
-	public function testSend(): void {
-		$this->assertTrue($this->mailer()->sendEmail('rqwatch@example.org', ['alice@example.org', 'bob@example.org'], 'Your mail', 'Released.'));
-		$email = $this->email();
-		$this->assertSame(
-			[['rqwatch@example.org'], ['alice@example.org', 'bob@example.org'], 'Your mail', 'Released.', null, []],
-			[self::addresses($email->getFrom()), self::addresses($email->getTo()), $email->getSubject(), $email->getTextBody(), $email->getHtmlBody(), $email->getAttachments()]
-		);
-		$this->assertSame([], $this->log->lines);
-	}
-
-	public function testSendWithTheQuarantinedMail(): void {
-		$this->assertTrue($this->mailer()->sendEmail('rqwatch@example.org', ['alice@example.org'], 'Your mail', 'Attached.', "{$this->dir}/q/2026/Q1", 'held.eml'));
-		$this->assertAttached($this->email());
-		$this->assertSame([], $this->log->lines);
-	}
-
 	public function testSendTemplated(): void {
 		$this->assertTrue($this->mailer()->sendTemplatedEmail('rqwatch@example.org', ['alice@example.org', 'bob@example.org'], 'Report', 'notify.html.twig', 'Plain report', ['name' => 'Alice']));
 		$email = $this->email();
@@ -203,36 +187,27 @@ final class MailerServiceTest extends UnitTestCase
 	public function testSendTemplatedWithTheQuarantinedMail(): void {
 		$this->assertTrue($this->mailer()->sendTemplatedEmail('rqwatch@example.org', ['alice@example.org'], 'Report', 'notify.html.twig', 'Plain', ['name' => 'Alice'], "{$this->dir}/q/2026/Q1", 'held.eml'));
 		$this->assertAttached($this->email());
+		$this->assertSame([], $this->log->lines);
 	}
 
-	/** @return array<string, array{bool}> */
-	public static function kinds(): array {
-		return ['text' => [false], 'templated' => [true]];
-	}
-
-	private function send(MailerService $mailer, bool $templated, string $from = 'rqwatch@example.org', ?string $attachment = null): bool {
-		return $templated
-			? $mailer->sendTemplatedEmail($from, ['alice@example.org'], 'Report', 'notify.html.twig', 'Plain', ['name' => 'Alice'], $attachment, 'held.eml')
-			: $mailer->sendEmail($from, ['alice@example.org'], 'Report', 'Plain', $attachment, 'held.eml');
+	private function send(MailerService $mailer, string $from = 'rqwatch@example.org', ?string $attachment = null): bool {
+		return $mailer->sendTemplatedEmail($from, ['alice@example.org'], 'Report', 'notify.html.twig', 'Plain', ['name' => 'Alice'], $attachment, 'held.eml');
 	}
 
 	// a file outside QUARANTINE_DIR is not attached, and nothing is sent
-	#[DataProvider('kinds')]
-	public function testAttachmentOutsideTheQuarantine(bool $templated): void {
-		$this->assertFalse($this->send($this->mailer(), $templated, attachment: "{$this->dir}/outside"));
+	public function testAttachmentOutsideTheQuarantine(): void {
+		$this->assertFalse($this->send($this->mailer(), attachment: "{$this->dir}/outside"));
 		$this->assertSame([[], ["warning Not a file under QUARANTINE_DIR: {$this->dir}/outside"]], [$this->sent, $this->log->lines]);
 	}
 
-	#[DataProvider('kinds')]
-	public function testSendFails(bool $templated): void {
+	public function testSendFails(): void {
 		$this->failure = new RuntimeException('Connection refused');
-		$this->assertFalse($this->send($this->mailer(), $templated));
+		$this->assertFalse($this->send($this->mailer()));
 		$this->assertSame(['error [MailerService] Email failed: Connection refused'], $this->log->lines);
 	}
 
-	#[DataProvider('kinds')]
-	public function testUnusableSender(bool $templated): void {
-		$this->assertFalse($this->send($this->mailer(), $templated, 'not an address'));
+	public function testUnusableSender(): void {
+		$this->assertFalse($this->send($this->mailer(), 'not an address'));
 		$this->assertSame([[], ['error [MailerService] Email failed: Email "not an address" does not comply with addr-spec of RFC 2822.']], [$this->sent, $this->log->lines]);
 	}
 

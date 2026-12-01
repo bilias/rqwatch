@@ -188,13 +188,6 @@ final class AuthManager
 		return null;
 	}
 
-	public function getUserId(): ?int {
-		if ($this->provider instanceof DbAuth) {
-			return $this->provider->getId();
-		}
-		return null;
-	}
-
 	public function getUserEmail(): ?string {
 		if ($this->provider instanceof DbAuth || $this->provider instanceof LdapAuth || $this->provider instanceof OpenIDConnectAuth) {
 			return $this->provider->getEmail();

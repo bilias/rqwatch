@@ -18,7 +18,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mailer\Mailer;
-use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\File;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -70,58 +69,6 @@ final class MailerService
 		}
 		$this->twig = $twig;
 	}
-
-	/**
-	 * Send an email to multiple recipients with optional attachment.
-	 *
-	 * @param string   $from        Sender email address
-	 * @param array<array-key, string> $recipients  Array of recipient email addresses
-	 * @param string   $subject     Subject line
-	 * @param string   $body        Plain text body
-	 * @param string|null $attachmentPath Optional file path to attach
-	 * @param string|null $attachmentName Optional name for attachement
-	 *
-	 * @return bool True if sent successfully, false on failure
-	*/
-	public function sendEmail(
-		string $from,
-		array $recipients,
-		string $subject,
-		string $body,
-		?string $attachmentPath = null,
-		?string $attachmentName = null
-	): bool {
-
-		try {
-			$email = (new Email())
-				->from($from)
-				->to(...$recipients)
-				->subject($subject)
-				->text($body);
-
-			if ($attachmentPath !== null) {
-				$attachmentPath = Helper::quarantinedFile($attachmentPath);
-				if ($attachmentPath === null) {
-					return false;
-				}
-				$email->addPart(
-					new DataPart(
-						// fopen($attachmentPath, 'r'),
-						new File($attachmentPath),
-						$attachmentName, 
-						'message/rfc822', 
-						'8bit',
-					)
-				);
-			}
-
-			$this->mailer->send($email);
-			return true;
-		} catch (Throwable $e) {
-			$this->logger->error('[MailerService] Email failed: ' . $e->getMessage());
-			return false;
-		}
-   }
 
 	/**
 	 * Send an email to multiple recipients with optional attachment.

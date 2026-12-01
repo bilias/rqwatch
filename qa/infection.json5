@@ -91,9 +91,9 @@
 		"CastFloat": {
 			"ignore": [
 				// a SUM() string divides as a number without the cast
-				"App\\Utils\\Helper::formatSizeUnits::499",
-				"App\\Utils\\Helper::formatSizeUnits::501",
-				"App\\Utils\\Helper::formatSizeUnits::503",
+				"App\\Utils\\Helper::formatSizeUnits::498",
+				"App\\Utils\\Helper::formatSizeUnits::500",
+				"App\\Utils\\Helper::formatSizeUnits::502",
 				// the score is a float sum: it divides by an int as a float
 				"App\\Services\\MailLogService::getSymbolsReport::877"
 			]
@@ -117,9 +117,9 @@
 				// '8' and (int) '8' print the same; the prefix was checked to be digits
 				"App\\Inventory\\MapInventory::validateIpOrCidr::542",
 				// preg_match_all() false is not > 0 either
-				"App\\Utils\\Helper::extract_mail_relays::1148",
+				"App\\Utils\\Helper::extract_mail_relays::1129",
 				// a digits-only string compares with 0 as a number
-				"App\\Utils\\Helper::check_id_qid::805",
+				"App\\Utils\\Helper::check_id_qid::786",
 				// the ids key the plucked rows: PHP makes them ints already
 				"App\\Services\\MapHitService::virusSkipEntries::151",
 				"App\\Services\\MapHitService::customEntries::285",
@@ -143,7 +143,7 @@
 				"App\\Api\\MetadataImporterMultipartApi::handle::248",
 				"App\\Api\\MetadataImporterMultipartApi::handle::281",
 				// an int . 'B' is the same string
-				"App\\Utils\\Helper::formatSizeUnits::505",
+				"App\\Utils\\Helper::formatSizeUnits::504",
 				// with partial output json_encode() returns text; false would concatenate as '' anyway
 				"App\\Services\\MapService::mapSymbols::272",
 				// json_encode() with JSON_PARTIAL_OUTPUT_ON_ERROR does not fail
@@ -180,9 +180,7 @@
 		"Coalesce": {
 			"ignore": [
 				// checkSet() and checkInt() report the same for a missing or non-string value
-				"App\\Configuration\\EnvValidator::errors::131",
-				// mailparse always sets is_group; a group's ":;" is no address anyway
-				"App\\Utils\\Helper::getMailFromMime::1386"
+				"App\\Configuration\\EnvValidator::errors::131"
 			]
 		},
 		"DecrementInteger": {
@@ -282,13 +280,11 @@
 				"App\\Api\\MetadataImporterMultipartApi::save::147",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
 				"App\\Services\\MapService::addMapCustomEntry::1116",
-				// mailparse always sets is_group
-				"App\\Utils\\Helper::getMailFromMime::1386",
 				// inet_pton() of an address FILTER_VALIDATE_IP accepted does not fail
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::463",
 				// an answer found is cached for the full TTL whether or not it is called transient
-				"App\\Utils\\Helper::lookupPtr::1587",
-				"App\\Utils\\Helper::lookupA::1644",
+				"App\\Utils\\Helper::lookupPtr::1551",
+				"App\\Utils\\Helper::lookupA::1608",
 				// SafeLineFormatter replaces line breaks whatever allowInlineLineBreaks says
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
 				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
@@ -302,12 +298,12 @@
 				// no parameter matched leaves nothing to add either way
 				"App\\Core\\Logging\\SecretRedactor::dsnPasswords::108",
 				// no addresses matched leaves the loop empty either way
-				"App\\Utils\\Helper::extract_mail_relays::1148",
+				"App\\Utils\\Helper::extract_mail_relays::1129",
 				// one second at the idle limit; a test would race the clock
 				"App\\Controllers\\QuarantineController::sessionToken::329",
 				"App\\Core\\SessionManager::checkSessionExpired::207",
 				// 1 byte is "1B" in either branch
-				"App\\Utils\\Helper::formatSizeUnits::504"
+				"App\\Utils\\Helper::formatSizeUnits::503"
 			]
 		},
 		"GreaterThanOrEqualTo": {
@@ -337,10 +333,10 @@
 				"App\\Core\\Auth\\LoginThrottle::keyFor::290",
 				// explode()'s limit: only [0] is read
 				"App\\Services\\MapHitService::customIdentity::390",
-				"App\\Utils\\Helper::fuzzySymbolClass::201",
-				"App\\Utils\\Helper::get_symbol_class::321",
+				"App\\Utils\\Helper::fuzzySymbolClass::200",
+				"App\\Utils\\Helper::get_symbol_class::320",
 				// only frame [1] is read
-				"App\\Utils\\Helper::debugException::1494",
+				"App\\Utils\\Helper::debugException::1458",
 				// array_pad() to 3 leaves the two values destructured unchanged; the line's
 				// other mutant, explode() limit 3, is killed by the 'a second slash' cases
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::457",
@@ -360,9 +356,7 @@
 				// the router attaches the session before any middleware runs
 				"App\\Core\\Middleware\\AuthMiddleware::handle::46",
 				// null and '' fall through the switch to the same "clean"
-				"App\\Utils\\Helper::get_row_class::371",
-				// every mailparse entry is an array
-				"App\\Utils\\Helper::getMailFromMime::1386",
+				"App\\Utils\\Helper::get_row_class::370",
 				// without ALLOW_DEGRADED_DB the boot exits: no unit test sees the difference
 				"App\\Core\\Kernel::refuseOnErrors::192"
 			]
@@ -375,9 +369,9 @@
 				// no row has no others; with none shared the checks below find nothing to warn about
 				"App\\Controllers\\FuzzyController::warnShared::406",
 				// php-ip's isPrivate() or isReserved() already covers loopback and link-local
-				"App\\Utils\\Helper::isLocalOrReservedIp::1231",
+				"App\\Utils\\Helper::isLocalOrReservedIp::1212",
 				// valid UTF-8 comes out of toUtf8() unchanged
-				"App\\Utils\\Helper::normalizeToUtf8::1461",
+				"App\\Utils\\Helper::normalizeToUtf8::1425",
 				// authenticate() returns true or answers and exits: either way the
 				// condition is false, || or &&
 				"App\\Api\\RqwatchApi::checkAuth::121",
@@ -417,16 +411,8 @@
 		},
 		"PregMatchRemoveCaret": {
 			"ignore": [
-				// the Y-m-d round trip refuses anything else
-				"App\\Utils\\Helper::check_date::650",
 				// no MimeCharset alias has these names past its start; unknown names become us-ascii
-				"App\\Utils\\Helper::mailCharset::1421"
-			]
-		},
-		"PregMatchRemoveDollar": {
-			"ignore": [
-				// the Y-m-d round trip refuses anything else
-				"App\\Utils\\Helper::check_date::650"
+				"App\\Utils\\Helper::mailCharset::1385"
 			]
 		},
 		"PregMatchRemoveFlags": {
@@ -436,14 +422,12 @@
 				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::490",
 				// the parser gives header values without a trailing line feed
 				"App\\Api\\MetadataImporterMultipartApi::handle::421",
-				// the Y-m-d round trip refuses a trailing line feed
-				"App\\Utils\\Helper::check_date::650",
 				// the D flag: mailparse drops a trailing line feed; the line's u flag mutant
 				// is killed by MailLogTest's invalid UTF-8 case
 				"App\\Models\\MailLog::mimeFromAddress::260",
 				// the address is lowercased first; [^=]+ takes a trailing line feed either way
-				"App\\Utils\\Helper::convertSRSAddress::455",
-				"App\\Utils\\Helper::convertSRSAddress::467",
+				"App\\Utils\\Helper::convertSRSAddress::454",
+				"App\\Utils\\Helper::convertSRSAddress::466",
 				// the option is trimmed too
 				"App\\Services\\MapHitService::optionEntries::217"
 			]
@@ -461,8 +445,8 @@
 				"App\\Models\\MailLog::getHeadersAttribute::436",
 				"App\\Models\\MailLog::getFuzzyHashesAttribute::456",
 				"App\\Models\\User::setEmailAttribute::78",
-				"App\\Utils\\Helper::checkForMap::258",
-				"App\\Utils\\Helper::convertSRSAddress::449"
+				"App\\Utils\\Helper::checkForMap::257",
+				"App\\Utils\\Helper::convertSRSAddress::448"
 			]
 		},
 		"CloneRemoval": {
@@ -524,21 +508,19 @@
 				// listByPrefix() returns every key or throws: nothing is collected before the catch
 				"App\\Core\\Auth\\LoginThrottle::listBlocked::192",
 				"App\\Core\\Auth\\LoginThrottle::listCounters::228",
-				// the Y-m-d round trip refuses it too
-				"App\\Utils\\Helper::check_date::651",
 				// 'unknown' fails IP::create() and returns true there
-				"App\\Utils\\Helper::isLocalOrReservedIp::1222",
+				"App\\Utils\\Helper::isLocalOrReservedIp::1203",
 				// the function ends in return null too
-				"App\\Utils\\Helper::getCountry::1203",
+				"App\\Utils\\Helper::getCountry::1184",
 				// without a cache countByPrefix() on null throws, caught, and returns null too
-				"App\\Utils\\Helper::count_dns_cache::1674",
+				"App\\Utils\\Helper::count_dns_cache::1638",
 				// an unknown action falls out of the switch to the same return "clean"
-				"App\\Utils\\Helper::get_row_class::387",
+				"App\\Utils\\Helper::get_row_class::386",
 				// inet_pton() fails on what FILTER_VALIDATE_IP refused, and the next check returns $value
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::459",
 				// without a cache, the calls on it fail inside their try and the same lookup follows
-				"App\\Utils\\Helper::my_gethostbyaddr::1533",
-				"App\\Utils\\Helper::my_gethostbyname::1603",
+				"App\\Utils\\Helper::my_gethostbyaddr::1497",
+				"App\\Utils\\Helper::my_gethostbyname::1567",
 				// a missing or empty _token is the empty token CsrfToken makes of null: never valid
 				"App\\Controllers\\Controller::csrfValid::106"
 			]
@@ -677,7 +659,7 @@
 		"UnwrapRtrim": {
 			"ignore": [
 				// netdns2 gives the name without its trailing dot: the rtrim() is a guard
-				"App\\Utils\\Helper::lookupPtr::1587"
+				"App\\Utils\\Helper::lookupPtr::1551"
 			]
 		},
 		"CatchBlockRemoval": {

@@ -30,7 +30,6 @@ use App\Forms\UserForm;
 use App\Forms\UserSearchForm;
 use App\Services\MailTokenService;
 use App\Services\MapService;
-use App\Utils\Helper;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClassConstant;
 use ReflectionMethod;
@@ -110,12 +109,6 @@ final class LineEndPatternsTest extends UnitTestCase
 		$this->assertSame('blocked-senders', $safe->invoke(null, 'blocked-senders'));
 		$this->assertNull($safe->invoke(null, "blocked-senders\n"));
 		$this->assertNull($safe->invoke(null, '../blocked-senders'), 'the whole name, not its end');
-	}
-
-	// the date parse after the pattern refuses the line feed too
-	public function testDate(): void {
-		$this->assertTrue(Helper::check_date('2026-11-25'));
-		$this->assertFalse(Helper::check_date("2026-11-25\n"));
 	}
 
 	/** @return FormInterface<mixed> */
