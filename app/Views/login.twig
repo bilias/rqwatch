@@ -41,7 +41,7 @@
 
 				{% if openidc_enabled %}
 					<div class="row btn">
-						<a href='{{ route('LOGIN_OPENIDC') }}'><button>Login with {{ OPENIDC_LABEL }}</button></a>
+						<form method="get" action="{{ route('LOGIN_OPENIDC') }}"><button type="submit">Login with {{ OPENIDC_LABEL }}</button></form>
 					</div>
 				{% endif %}
 

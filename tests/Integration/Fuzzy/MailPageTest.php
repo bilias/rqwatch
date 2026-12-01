@@ -70,7 +70,7 @@ final class MailPageTest extends IntegrationTestCase
 		$this->assertNotFalse($row, 'Fuzzy row');
 		$this->assertGreaterThan($symbols, $row, 'Fuzzy row after Rspamd Symbols');
 		$this->assertStringContainsString(self::LEARNED, strip_tags($page['body']));
-		$this->assertStringContainsString("/admin/fuzzy/unlearn/{$this->records[$id]}?", $page['body'], 'Unlearn link');
+		$this->assertStringContainsString("/admin/fuzzy/unlearn/{$this->records[$id]}\" data-confirm=", $page['body'], 'Unlearn form');
 
 		$this->assertStringContainsString(self::LEARNED, strip_tags($admin->get("/admin/detail/id/{$id}")['body']), 'detail page');
 	}

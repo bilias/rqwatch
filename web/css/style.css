@@ -1406,6 +1406,11 @@ table.attachments .filename {
  color: var(--color-disabled);
 }
 
+/* a button that only leads somewhere (a GET form), in the line like a link */
+.inline-form {
+ display: inline;
+}
+
 .inline-list {
  list-style: none;
  padding: 0;

@@ -111,10 +111,8 @@ final class WebLearnTest extends EndToEndTestCase
 		$this->assertStringContainsString("Mail {$qid}: weight +20 added to fuzzy 'Spam', now 27", $page);
 
 		$page = html_entity_decode($admin->get($mail)['body'], ENT_QUOTES | ENT_HTML5);
-		if (!preg_match('~href="([^"]*/fuzzy/unlearn/\d+\?_token=[^"]+)"~', $page, $m)) {
-			throw new RuntimeException('Unlearn link not found on the mail page');
-		}
-		$page = self::follow($admin, $admin->get($m[1]), self::detail($id));
+		[$action, $token] = self::form($page, '/fuzzy/unlearn/\d+');
+		$page = self::follow($admin, $admin->get($action . '?' . http_build_query(['_token' => $token])), self::detail($id));
 		$this->assertStringContainsString("Mail {$qid} unlearned from fuzzy 'Spam'", $page);
 		$this->assertSame([], self::query('SELECT id FROM mail_log_fuzzy WHERE mail_log_id = ?', [$id]), 'record deleted');
 	}
@@ -229,11 +227,8 @@ final class WebLearnTest extends EndToEndTestCase
 
 	// unlearns mail $id from its detail page; returns the page it redirects to
 	private static function unlearn(WebClient $admin, int $id): string {
-		$page = html_entity_decode($admin->get(self::detail($id))['body'], ENT_QUOTES | ENT_HTML5);
-		if (!preg_match('~href="([^"]*/fuzzy/unlearn/\d+\?_token=[^"]+)"~', $page, $m)) {
-			throw new RuntimeException('Unlearn link not found on the detail page');
-		}
-		return self::follow($admin, $admin->get($m[1]), self::detail($id));
+		[$action, $token] = self::form($admin->get(self::detail($id))['body'], '/fuzzy/unlearn/\d+');
+		return self::follow($admin, $admin->get($action . '?' . http_build_query(['_token' => $token])), self::detail($id));
 	}
 
 	/** @return list<string> the learned digests of mail $id, sorted */

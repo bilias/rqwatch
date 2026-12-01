@@ -154,7 +154,7 @@ final class LoginControllerTest extends ControllerTestCase
 	public function testFormWithOpenIdConnect(): void {
 		$this->setEnv('OPENIDC_AUTH_ENABLED', 'true');
 		$html = (string) $this->login(self::request('/login'))->login()->getContent();
-		$this->assertStringContainsString("<a href='" . $this->url(RouteName::LOGIN_OPENIDC) . "'><button>Login with ", $html);
+		$this->assertStringContainsString('<form method="get" action="' . $this->url(RouteName::LOGIN_OPENIDC) . '"><button type="submit">Login with ', $html);
 	}
 
 	public function testAlreadyLoggedIn(): void {
