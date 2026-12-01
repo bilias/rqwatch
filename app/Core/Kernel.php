@@ -28,6 +28,7 @@ use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\HttpFoundation\Response;
 
 use App\Core\Logging\LoggerService;
+use App\Core\Logging\SecretRedactor;
 use Psr\Log\LoggerInterface;
 
 use App\Utils\Helper;
@@ -157,6 +158,9 @@ final class Kernel
 			$this->fileLogger->critical("Error loading .env: " . $e->getMessage());
 			$this->bootFailure("Application configuration error");
 		}
+
+		// from here on the secrets of .env are redacted in every log line
+		SecretRedactor::loadEnv($_ENV);
 
 		$this->checkDotenv();
 	}

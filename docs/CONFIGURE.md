@@ -792,6 +792,12 @@ In all other cases, a call to the remote API server is made.
 
 - `$log_to_files_dir` - Directory to store these debug files
 
+Secrets are kept out of the log file and of syslog. In every line, the value of each `.env` key
+with `PASS` or `SECRET` in its name and the password inside each DSN (`MAILER_DSN`, `REDIS_DSN`)
+are replaced with `[redacted]`, wherever they stand; so are the password of any URL
+(`scheme://user:password@host`) and the credentials of an `Authorization` header.
+A value shorter than 8 characters is not replaced. PHP's own error log does not pass through this.
+
 ### Quarantine and Notification Settings
 - `$store_settings` - Array defining which mails (raw) to store in Quarantine
 based on action taken by Rspamd\
