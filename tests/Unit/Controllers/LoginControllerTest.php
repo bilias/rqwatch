@@ -620,6 +620,25 @@ final class LoginControllerTest extends ControllerTestCase
 		$this->assertFalse($request->getSession()->has('openidc_logout_url'));
 	}
 
+	/** @return array<string, array{?string}> OPENIDC_CLIENT_ID */
+	public static function noClientIds(): array {
+		return ['not set' => [null], 'empty' => ['']];
+	}
+
+	// the form still goes to the provider, without a client id to send
+	#[DataProvider('noClientIds')]
+	public function testProviderLogoutLinkWithoutClientId(?string $clientId): void {
+		$this->setEnv('OPENIDC_AUTH_ENABLED', 'true');
+		$this->setEnv('OPENIDC_CLIENT_ID', $clientId);
+		$request = self::request('https://rq.example.org/login', ['openidc_logout_url' => 'https://idp.example.org/logout']);
+		$html = html_entity_decode((string) $this->login($request)->login()->getContent());
+		$this->assertContainsLines(<<<'HTML'
+			<form method="post" action="https://idp.example.org/logout">
+			<button type="submit">Log out from 'OpenID Connect'</button>
+			HTML, $html);
+		$this->assertStringNotContainsString('name="client_id"', $html);
+	}
+
 	public function testOpenIdConnectDisabled(): void {
 		$request = self::request('/login/openid');
 		$this->assertRedirect($this->url(RouteName::DAY_LOGS), $this->login($request)->login_openidc());
