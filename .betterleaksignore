@@ -17,9 +17,6 @@
 8d508a9ddd97312d9fabdedbf2c84eb47a1235f9:.env-example:rqwatch-env-secret:70
 cde329d01216b35f9ffc6a3fb196ef17f5f0e99e:contrib/rspamd/local.d/metadata_exporter.conf:rqwatch-env-secret:16
 
-# CHANGE_ME_ placeholder (fd3b618)
-fd3b6184db39126529e69e007736d391a6b60bf5:contrib/rspamd/local.d/metadata_exporter.conf:generic-password:17
-
 # Passwords of the test and CI throwaway databases and seeded users
 643655a1e5405598279162b2ee6ec8df2346a73c:tests/Integration/Access/UserProfileTest.php:generic-password:67
 755a5bb7c2df0d5509261fe67640b0a729f4af7d:tests/Integration/Access/UserAdminTest.php:generic-password:87

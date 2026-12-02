@@ -4,6 +4,14 @@
 [extend]
 useDefault = true
 
+# CHANGE_ME_ placeholders, alone or inside a DSN, are public and rqwatch
+# refuses them (Helper::isPublishedSecret(), hasPublishedSecret()): allowed
+# for every rule. An [[allowlists]] entry adds to the default config's global
+# filter; a global filter of our own would replace it.
+[[allowlists]]
+regexTarget = "secret"
+regexes = ['''CHANGE_ME_''']
+
 # rqwatch keeps its secrets in .env and config/config.local.php, as NAME=value
 # and $name = 'value'. The default rules miss both shapes (DB_PASS=..., or
 # $ldap_bind_pass = '...'), and both files are ignored by git, so a finding
@@ -17,9 +25,6 @@ regex = '''(?im)^\s*(?:export\s+)?[a-z0-9_.]*(?:pass|passwd|password|secret|toke
 secretGroup = 1
 entropy = 3.0
 keywords = ["pass", "secret", "token", "dsn"]
-[[rules.allowlists]]
-regexTarget = "secret"
-regexes = ['''CHANGE_ME_''']
 
 [[rules]]
 id = "rqwatch-php-config-secret"
