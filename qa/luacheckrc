@@ -1,0 +1,11 @@
+-- Rqwatch: luacheck settings for composer luacheck (qa/luacheck.sh)
+-- Copyright (C) 2026 Giannis Kapetanakis
+-- This Source Code Form is subject to the terms of the Mozilla Public
+-- License, v. 2.0. If a copy of the MPL was not distributed with this
+-- file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+-- Rspamd runs its Lua rules on LuaJIT
+std = "luajit"
+-- the global Rspamd gives a rule file: the contrib rules call its methods,
+-- the e2e fixture (tests/EndToEnd/rspamd/rspamd.local.lua) sets symbols on it
+globals = { "rspamd_config" }
