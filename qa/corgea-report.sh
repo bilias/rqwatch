@@ -51,6 +51,7 @@ OUT=$(realpath -m "${CORGEA_OUT:-corgea-report}")
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "${OUT}"
+touch "${OUT}"
 
 # The auth header as the CLI sends it (a JWT as a bearer token, any other
 # token as CORGEA-TOKEN), from a file so the token stays off the command line
