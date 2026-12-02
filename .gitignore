@@ -19,8 +19,10 @@ gh-md-toc
 /opengrep.tmp
 /psalm-taint.sarif
 /qa/.phpunit.result.cache
+/qa/.deptrac.cache
 /zap-report/
 /infection-report/
+/deptrac-report/
 /qa-logs/
 /corgea-report/
 /coverage-report/

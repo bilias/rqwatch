@@ -1,0 +1,122 @@
+# Rqwatch: deptrac layers for composer deptrac (qa/deptrac.sh)
+# Copyright (C) 2026 Giannis Kapetanakis
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# Each directory of app/ is a layer, and a layer may use the ones below it:
+#   entry points    Controllers, Api, Console (never one another)
+#   presentation    Forms, Charts, Twig
+#   Services
+#   Inventory
+#   Models
+#   base            Configuration, Core, Utils (they use one another)
+# Core may use Models too (Database, DbAuth, AuthMiddleware, migrations),
+# and holds Inventory\Migrations, which Core\Database and the migration
+# classes use both ways. What goes upward today is in skip_violations, by
+# class: the list of what a refactoring would remove. A new upward use fails,
+# and so does a listed one that no longer happens: its line comes out.
+deptrac:
+  paths:
+    - ../app
+  layers:
+    - name: Configuration
+      collectors:
+        - type: directory
+          value: app/Configuration/.*
+    - name: Core
+      collectors:
+        - type: directory
+          value: app/Core/.*
+        - type: classLike
+          value: ^App\\Inventory\\Migrations$
+    - name: Utils
+      collectors:
+        - type: directory
+          value: app/Utils/.*
+    - name: Models
+      collectors:
+        - type: directory
+          value: app/Models/.*
+    - name: Inventory
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: app/Inventory/.*
+          must_not:
+            - type: classLike
+              value: ^App\\Inventory\\Migrations$
+    - name: Services
+      collectors:
+        - type: directory
+          value: app/Services/.*
+    - name: Forms
+      collectors:
+        - type: directory
+          value: app/Forms/.*
+    - name: Charts
+      collectors:
+        - type: directory
+          value: app/Charts/.*
+    - name: Twig
+      collectors:
+        - type: directory
+          value: app/Twig/.*
+    - name: Controllers
+      collectors:
+        - type: directory
+          value: app/Controllers/.*
+    - name: Api
+      collectors:
+        - type: directory
+          value: app/Api/.*
+    - name: Console
+      collectors:
+        - type: directory
+          value: app/Console/.*
+  ruleset:
+    Configuration: [Core, Utils]
+    Core: [Configuration, Utils, Models]
+    Utils: [Configuration, Core]
+    Models: [Configuration, Core, Utils]
+    Inventory: [Configuration, Core, Utils, Models]
+    Services: [Configuration, Core, Utils, Models, Inventory]
+    Forms: [Configuration, Core, Utils, Models, Inventory, Services]
+    Charts: [Configuration, Core, Utils, Models, Inventory, Services]
+    Twig: [Configuration, Core, Utils, Models, Inventory, Services]
+    Controllers: [Configuration, Core, Utils, Models, Inventory, Services, Forms, Charts, Twig]
+    Api: [Configuration, Core, Utils, Models, Inventory, Services, Forms, Charts, Twig]
+    Console: [Configuration, Core, Utils, Models, Inventory, Services, Forms, Charts, Twig]
+  # upward today, by class: what a refactoring would remove
+  skip_violations:
+    # the router dispatches to the controllers
+    App\Core\Routing\Router:
+      - App\Controllers\Controller
+    # the kernel drains the failed-import spool
+    App\Core\Kernel:
+      - App\Services\Import\MailLogSpool
+    # the mailer renders its templates with the views' Twig
+    App\Services\MailerService:
+      - App\Controllers\ViewController
+    # the map table names each map's form, and reads the custom maps
+    App\Inventory\MapInventory:
+      - App\Forms\MapIpForm
+      - App\Forms\MapMailFromForm
+      - App\Forms\MapMailFromRcptToForm
+      - App\Forms\MapMailFromRcptToUserForm
+      - App\Forms\MapMimeFromForm
+      - App\Forms\MapMimeFromRcptToForm
+      - App\Forms\MapMimeFromRcptToUserForm
+      - App\Forms\MapWithCustomFieldForm
+      - App\Forms\MapWithOneFieldForm
+      - App\Forms\MapWithTwoFieldsForm
+      - App\Services\MapService
+    App\Utils\Helper:
+      - App\Services\MapService
+  formatters:
+    graphviz:
+      groups:
+        entry points: [Controllers, Api, Console]
+        presentation: [Forms, Charts, Twig]
+        base: [Configuration, Core, Utils]
