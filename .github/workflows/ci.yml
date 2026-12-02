@@ -242,7 +242,7 @@ jobs:
           category: opengrep
 
   shellcheck:
-    name: ShellCheck
+    name: ShellCheck + zizmor
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
@@ -253,6 +253,17 @@ jobs:
       # the runner image ships ShellCheck
       - name: ShellCheck
         run: sh qa/shellcheck.sh
+
+      # zizmor with the four audits that need the API token and so are not run
+      # by the local composer workflow-lint: impostor commits, actions with a
+      # known vulnerability, ref confusion, stale refs. The action pins each
+      # zizmor release by hash; a finding fails the job.
+      - name: zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          inputs: .github
+          advanced-security: false
+          annotations: true
 
   web-image:
     # the web image (qa/web) for tests and e2e, built once per PHP version and

@@ -11,11 +11,13 @@
 # credentials left to later steps, permissions, unpinned actions, the
 # Dependabot cooldown). zizmor runs offline: no token, no network, so its
 # four online audits (impostor-commit, known-vulnerable-actions,
-# ref-confusion, stale-action-refs) are not run here. Extra arguments go to
-# zizmor (--persona=auditor for its stricter findings). Exits non-zero on
-# any finding. Local only, not CI. Needs actionlint and zizmor (pip install
-# --user actionlint-py zizmor; or go install for actionlint, cargo install
-# for zizmor): on PATH, else in ~/.local/bin, ~/go/bin or ~/.cargo/bin.
+# ref-confusion, stale-action-refs) are not run here; CI runs zizmor with
+# them (ci.yml, job ShellCheck + zizmor). Extra arguments go to zizmor
+# (--persona=auditor for its stricter findings). Exits non-zero on any
+# finding. The command is local only. Needs actionlint and zizmor (pip
+# install --user actionlint-py zizmor; or go install for actionlint, cargo
+# install for zizmor): on PATH, else in ~/.local/bin, ~/go/bin or
+# ~/.cargo/bin.
 set -eu
 
 # the first of the names in $@ that runs, as a path or a command
@@ -43,7 +45,7 @@ echo "=== actionlint ${actionlint_version}"
 "${ACTIONLINT}" || status=$?
 echo "=== zizmor ${zizmor_version}, offline:" \
 	"impostor-commit, known-vulnerable-actions, ref-confusion and" \
-	"stale-action-refs not run"
+	"stale-action-refs not run (CI runs them)"
 "${ZIZMOR}" --offline --no-progress "$@" .github || status=$?
 if [ "${status}" -eq 0 ]; then
 	echo "=== workflow-lint: clean"
