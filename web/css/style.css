@@ -108,7 +108,7 @@ a:hover {
  display: flex;
 }
 
-#menu.mainmenu a, #menu.mainmenu select.lang {
+#menu.mainmenu a {
  color: #000;
 }
 
@@ -382,24 +382,8 @@ li.active {
  font-size: 110%;
 }
 
-.circlelink {
- width: 1%;
-}
-
 .mw-info-circle {
  background: url(/images/info-circle.png);
- -webkit-background-size: contain;
- background-size: contain;
- height: 1em;
- width: 1em;
- display: inline-block;
- padding-bottom: 0px;
- margin-bottom: 0px;
- margin-top: 2px;
-}
-
-.mw-login-as {
- background: url(/images/login_as_32.png);
  -webkit-background-size: contain;
  background-size: contain;
  height: 1em;
@@ -658,13 +642,6 @@ span.stored {
  flex: 0 0 auto;            /* submit button natural width */
 }
 
-.mapform-search-wrapper {
- width: 100%;            /* take full width */
- max-width: 450px;       /* match the width of mapform-wrapper */
- margin: 0;    /* center horizontally, add top spacing */
- text-align: center;
-}
-
 .mapsearchform {
  width: 100%;
  /* max-width: 1000px; */
@@ -705,10 +682,6 @@ span.stored {
  display: block;
  width: 800px;
  margin-bottom: 1px;
-}
-
-.spacer {
- height: 10px;
 }
 
 .center-container {
@@ -885,11 +858,6 @@ span.stored {
  align-items: center;     /* center vertically (if height allows) */
  width: 100%;
  border: 1px solid white;
-}
-
-.header-right .right-content {
- padding: 0;
- border-top: 1px solid black;
 }
 
 .header-details {
@@ -1090,8 +1058,7 @@ span.stored {
 
 .maildetail,
 .formdeluser,
-.form,
-.formuser {
+.form {
  display: flex;
  flex-direction: column;
  width: 100%;
@@ -1106,8 +1073,7 @@ span.stored {
 
 .user .row ,
 .maildetail .row ,
-.form .row ,
-.formuser .row {
+.form .row {
  display: flex;
  flex-wrap: wrap;
  margin-bottom: 1px;
@@ -1115,8 +1081,7 @@ span.stored {
 
 .user .info ,
 .maildetail .info ,
-.form .info ,
-.formuser .info {
+.form .info {
  background-color: var(--color-bg-menu);
  text-align: right;
  vertical-align: top;
@@ -1128,8 +1093,7 @@ span.stored {
 
 .user .detail ,
 .maildetail .detail ,
-.form .detail ,
-.formuser .detail {
+.form .detail {
  background-color: var(--color-bg-clean);
  text-align: left;
  vertical-align: top;
@@ -1440,29 +1404,6 @@ table.attachments .filename {
 
 .link-button:hover {
  text-decoration: underline;
-}
-
-.inline-list {
- list-style: none;
- padding: 0;
- margin: 0;
- display: flex;         /* ensures all li are on one line */
- align-items: center;   /* keep vertical alignment */
-}
-
-.inline-list li {
- display: inline-flex;  /* keep link + separator inline */
- align-items: center;
-}
-
-.inline-list li::after {
- content: "|";
- margin-left: 0.5rem;
- display: inline;       /* make sure it's inline */
-}
-
-.inline-list li:last-child::after {
- content: "";
 }
 
 .header-chart-wrap {
