@@ -28,16 +28,11 @@ use Twig\RuntimeLoader\FactoryRuntimeLoader;
 use Symfony\Component\Form\FormFactoryInterface;
 use App\Core\Form\FormFactoryProvider;
 
-use App\Twig\RqwatchExtension;
+use App\Twig\ViewEnvironment;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
-use App\Core\App;
 use App\Configuration\AppConfig;
 use App\Configuration\Config;
-
-use App\Utils\Helper;
-
-use App\Services\FuzzyService;
 
 use ReflectionClass;
 
@@ -62,71 +57,18 @@ class ViewController extends Controller
 		$this->max_items      = Config::getIntOr('max_items', 10000);
 	}
 
-	// The Twig cache directory, made when it is missing; false, logged, when
-	// it cannot be made or written to: the views then run uncached
-	private static function twigCacheDir(string $cache): string|false {
-		if (!is_dir($cache) && !@mkdir($cache, 0750, true)) {
-			App::fileLogger()->warning("Twig cache dir not creatable: {$cache}; running uncached");
-			return false;
-		}
-		if (!is_writable($cache)) {
-			App::fileLogger()->warning("Twig cache dir not writable: {$cache}; running uncached");
-			return false;
-		}
-		return $cache;
-	}
-
 	final public function twigView(): Environment {
 		/** @psalm-suppress RedundantPropertyInitializationCheck $twig is built lazily here, not in the constructor */
 		if (!isset($this->twig)) {
-			/** @psalm-suppress RedundantCondition CLI_MODE is defined per entry point */
-			if (defined('CLI_MODE') && CLI_MODE) {
-				// the CLI may be run as another user (root, by hand): never create its dirs in the shared web cache
-				$cache = false;
-			} else {
-				$cache = self::twigCacheDir(AppConfig::TWIG_CACHE_PATH);
-			}
-
-			$loader = new FilesystemLoader(AppConfig::VIEWS_PATH);
-			$this->twig = new Environment($loader,
-				[
-					'cache' => $cache,
-					'debug' => false,
-					'auto_reload' => true,
-					// HTML-escape all output (Twig's default, made explicit)
-					'autoescape' => 'html',
-				]
-			);
-
 			// functions and filters; they read the URL generator and the CSRF
 			// manager only when called (a cron renders mails without them)
-			$this->twig->addExtension(new RqwatchExtension(
+			$this->twig = ViewEnvironment::create(
 				fn(): UrlGeneratorInterface => $this->urlGenerator,
 				$this->csrfManager(...),
-			));
+			);
 		}
 
-		$this->twig->addGlobal('APP_NAME', Config::getString('APP_NAME') ?? AppConfig::APP_NAME);
-		$this->twig->addGlobal('APP_INFO', Config::getString('APP_INFO') ?? AppConfig::APP_INFO);
-		$this->twig->addGlobal('APP_LOGO_PATH', Config::getString('APP_LOGO_PATH') ?? AppConfig::APP_LOGO_PATH);
-		$this->twig->addGlobal('APP_LOGO_ALT', Config::getString('APP_LOGO_ALT') ?? AppConfig::APP_LOGO_ALT);
-		$this->twig->addGlobal('FOOTER_NAME', Config::getString('FOOTER_NAME') ?? AppConfig::APP_NAME);
-		$this->twig->addGlobal('FOOTER_URL', Config::getString('FOOTER_URL') ?? AppConfig::GITHUB);
-		$this->twig->addGlobal('FOOTER_VERSION', Config::getString('FOOTER_VERSION') ?? AppConfig::APP_NAME);
-		$this->twig->addGlobal('WEB_BASE', Helper::env_string('WEB_BASE') ?? '');
-		$this->twig->addGlobal('NOTIFICATION_SCORE', Config::getFloat('notification_score') ?? 1000);
-		$this->twig->addGlobal('OPENIDC_LABEL', Helper::env_string('OPENIDC_LABEL') ?? 'OpenID Connect');
-		$this->twig->addGlobal('LOGIN_THROTTLE_ENABLED',
-			Helper::env_bool('REDIS_ENABLE', false) &&
-			Helper::env_bool('LOGIN_THROTTLE_ENABLE', false)
-		);
-		$this->twig->addGlobal('FUZZY_LEARN_ENABLED', FuzzyService::isEnabled());
-
-		// a changed style.css or rqwatch.js gets a new URL, so browsers don't keep the old one
-		/** @psalm-suppress RiskyTruthyFalsyComparison an unreadable file (false) and a 0 mtime both give no version */
-		$this->twig->addGlobal('STYLE_VERSION', (string) (@filemtime(AppConfig::STYLE_CSS_PATH) ?: ''));
-		/** @psalm-suppress RiskyTruthyFalsyComparison an unreadable file (false) and a 0 mtime both give no version */
-		$this->twig->addGlobal('SCRIPT_VERSION', (string) (@filemtime(AppConfig::SCRIPT_JS_PATH) ?: ''));
+		ViewEnvironment::addGlobals($this->twig);
 
 		return $this->twig;
 	}

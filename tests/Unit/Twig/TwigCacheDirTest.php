@@ -9,16 +9,16 @@
 */
 
 /*
- The directory ViewController gives Twig as its cache, on directories of
+ The directory ViewEnvironment gives Twig as its cache, on directories of
  the test's own (the web's is a constant path in the checkout): one that
  is there and writable is used; a missing one is made, with its parents,
  for its owner and group only (0750); one that cannot be made, or cannot be
  written to, is logged and the views run uncached (false).
 */
 
-namespace Tests\Unit\Controllers;
+namespace Tests\Unit\Twig;
 
-use App\Controllers\ViewController;
+use App\Twig\ViewEnvironment;
 use ReflectionMethod;
 use Tests\Unit\UnitTestCase;
 
@@ -54,7 +54,7 @@ final class TwigCacheDirTest extends UnitTestCase
 	}
 
 	private static function cacheDir(string $cache): mixed {
-		return (new ReflectionMethod(ViewController::class, 'twigCacheDir'))->invoke(null, $cache);
+		return (new ReflectionMethod(ViewEnvironment::class, 'twigCacheDir'))->invoke(null, $cache);
 	}
 
 	private static function mode(string $path): int {
