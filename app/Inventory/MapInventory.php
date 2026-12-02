@@ -19,19 +19,6 @@ use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
-use App\Forms\MapWithTwoFieldsForm;
-use App\Forms\MapMailFromRcptToForm;
-use App\Forms\MapMimeFromRcptToForm;
-use App\Forms\MapMailFromRcptToUserForm;
-use App\Forms\MapMimeFromRcptToUserForm;
-use App\Forms\MapMailFromForm;
-use App\Forms\MapMimeFromForm;
-use App\Forms\MapIpForm;
-//use App\Forms\MapUrlForm;
-//use App\Forms\MapEmailForm;
-use App\Forms\MapWithCustomFieldForm;
-use App\Forms\MapWithOneFieldForm;
-
 use App\Configuration\AppConfig;
 use App\Core\App;
 use App\Models\CustomMapConfig;
@@ -44,29 +31,15 @@ use RuntimeException;
 use Symfony\Component\Form\FormTypeInterface;
 
 /**
- * @phpstan-type MapForm class-string<MapWithOneFieldForm>|class-string<MapWithTwoFieldsForm>|class-string<MapWithCustomFieldForm>
- * @phpstan-type MapConfig array{model: 'MapCombined'|'MapCustom', description: string, fields: non-empty-list<non-empty-string>, map_form: MapForm, access: list<string>}
+ * @phpstan-type MapConfig array{model: 'MapCombined'|'MapCustom', description: string, fields: non-empty-list<non-empty-string>, access: list<string>}
  * @phpstan-type FieldDefinition array{description: string, type: class-string<FormTypeInterface<mixed>>, field_options: array<string, mixed>}
  */
 final class MapInventory
 {
-	private const array USER_FORM_OVERRIDES = [
-		MapMailFromRcptToForm::class => MapMailFromRcptToUserForm::class,
-		MapMimeFromRcptToForm::class => MapMimeFromRcptToUserForm::class,
-	];
-
-	/**
-	 * @param class-string<MapWithTwoFieldsForm> $adminFormClass
-	 * @return class-string<MapWithTwoFieldsForm>
-	 */
-	private static function getUserOverrideFormClass(string $adminFormClass): string {
-		return self::USER_FORM_OVERRIDES[$adminFormClass] ?? $adminFormClass;
-	}
-
 	/**
 	 * Every map config, built-in or custom from the DB, as callers rely on
-	 * it: a known model, a description, a non-empty list of field names, one
-	 * of the map form classes and a list of roles. Returns what it checked.
+	 * it: a known model, a description, a non-empty list of field names and
+	 * a list of roles. Returns what it checked.
 	 * @param array<string, array<string, mixed>> $configs
 	 * @return array<string, MapConfig>
 	 */
@@ -99,14 +72,6 @@ final class MapInventory
 				$names[] = $name;
 			}
 
-			/** @var mixed $form */
-			$form = self::required($config, 'map_form', $key);
-			if (!is_string($form) || !(is_a($form, MapWithOneFieldForm::class, true)
-				|| is_a($form, MapWithTwoFieldsForm::class, true)
-				|| is_a($form, MapWithCustomFieldForm::class, true))) {
-				throw new RuntimeException("Map config '$key' has an unknown map_form");
-			}
-
 			/** @var mixed $access */
 			$access = self::required($config, 'access', $key);
 			if (!is_array($access) || !array_is_list($access)) {
@@ -125,7 +90,6 @@ final class MapInventory
 				'model' => $model,
 				'description' => $description,
 				'fields' => $names,
-				'map_form' => $form,
 				'access' => $roles,
 			];
 		}
@@ -160,8 +124,8 @@ final class MapInventory
 		return $maps;
 	}
 
-	// also need to create child form class in app/Forms
-	// and add the Form use at top
+	// a map with new fields also needs its form class in app/Forms
+	// and its line in MapForms::BY_FIELDS
 	// $withCustom = false: the built-in maps only, without a query
 	/** @return ($map is null ? array<string, MapConfig> : MapConfig|null) all configs by map name, or one map's config */
 	public static function getMapConfigs(?string $map = null, bool $withCustom = true): ?array {
@@ -170,7 +134,6 @@ final class MapInventory
 				'model' => 'MapCombined',
 				'description' => 'Mail From/RCPT_TO Whitelist',
 				'fields' => ['mail_from', 'rcpt_to'],
-				'map_form' => MapMailFromRcptToForm::class,
 				//'api_handler' => \handleMailFromRcptToWhitelist::class,
 				'access' => ['admin', 'user'],
 			],
@@ -178,28 +141,24 @@ final class MapInventory
 				'model' => 'MapCombined',
 				'description' => 'Mail From/RCPT_TO Blacklist',
 				'fields' => ['mail_from', 'rcpt_to'],
-				'map_form' => MapMailFromRcptToForm::class,
 				'access' => ['admin', 'user'],
 			],
 			'mime_from_rcpt_to_whitelist' => [
 				'model' => 'MapCombined',
 				'description' => 'MIME From/RCPT_TO Whitelist',
 				'fields' => ['mime_from', 'rcpt_to'],
-				'map_form' => MapMimeFromRcptToForm::class,
 				'access' => ['admin', 'user'],
 			],
 			'mime_from_rcpt_to_blacklist' => [
 				'model' => 'MapCombined',
 				'description' => 'MIME From/RCPT_TO Blacklist',
 				'fields' => ['mime_from', 'rcpt_to'],
-				'map_form' => MapMimeFromRcptToForm::class,
 				'access' => ['admin', 'user'],
 			],
 			'mail_from_whitelist' => [
 				'model' => 'MapCombined',
 				'description' => 'Mail From Whitelist',
 				'fields' => ['mail_from'],
-				'map_form' => MapMailFromForm::class,
 				//'api_handler' => \handleMailFromWhitelist::class,
 				'access' => ['admin'],
 			],
@@ -207,21 +166,18 @@ final class MapInventory
 				'model' => 'MapCombined',
 				'description' => 'Mail From Blacklist',
 				'fields' => ['mail_from'],
-				'map_form' => MapMailFromForm::class,
 				'access' => ['admin'],
 			],
 			'mime_from_whitelist' => [
 				'model' => 'MapCombined',
 				'description' => 'MIME From Whitelist',
 				'fields' => ['mime_from'],
-				'map_form' => MapMimeFromForm::class,
 				'access' => ['admin'],
 			],
 			'mime_from_blacklist' => [
 				'model' => 'MapCombined',
 				'description' => 'MIME From Blacklist',
 				'fields' => ['mime_from'],
-				'map_form' => MapMimeFromForm::class,
 				'access' => ['admin'],
 			],
 			/* deprecated, moved to custom maps
@@ -229,7 +185,6 @@ final class MapInventory
 				'model' => 'MapCombined',
 				'description' => 'Mail/MIME From Whitelist',
 				'fields' => ['mail_from'],
-				'map_form' => MapMailFromForm::class,
 				//'api_handler' => \handleMailFromWhitelist::class,
 				'access' => ['admin'],
 			],
@@ -237,7 +192,6 @@ final class MapInventory
 				'model' => 'MapCombined',
 				'description' => 'Mail/MIME From Blacklist',
 				'fields' => ['mail_from'],
-				'map_form' => MapMailFromForm::class,
 				'access' => ['admin'],
 			],
 			*/
@@ -245,14 +199,12 @@ final class MapInventory
 				'model' => 'MapCombined',
 				'description' => 'IP Whitelist',
 				'fields' => ['ip'],
-				'map_form' => MapIpForm::class,
 				'access' => ['admin'],
 			],
 			'ip_blacklist' => [
 				'model' => 'MapCombined',
 				'description' => 'IP Blacklist',
 				'fields' => ['ip'],
-				'map_form' => MapIpForm::class,
 				'access' => ['admin'],
 			],
 			// Add more local maps here...
@@ -273,7 +225,6 @@ final class MapInventory
 				$custom_configs[$cmf->map_name]['model'] = 'MapCustom';
 				$custom_configs[$cmf->map_name]['description'] = $cmf->map_description;
 				$custom_configs[$cmf->map_name]['fields'] = [$cmf->field_name];
-				$custom_configs[$cmf->map_name]['map_form'] = MapWithCustomFieldForm::class;
 				$custom_configs[$cmf->map_name]['access'] = ['admin'];
 			}
 			$configs = array_merge($configs, $custom_configs);
@@ -418,21 +369,7 @@ final class MapInventory
 
 			// check role 'access' in map config
 			$config = $configs[$map];
-			$isUser = $role === 'user';
 			if (in_array($role, $config['access'], true)) {
-
-				// check for override form class for user forms
-				if (
-					$isUser &&
-					in_array('user', $config['access'], true) &&
-					is_a($config['map_form'], MapWithTwoFieldsForm::class, true) &&
-					isset($config['fields'][1]) &&
-					$config['fields'][1] === 'rcpt_to'
-					) {
-						// override the form class and apply user form
-						$config['map_form'] = self::getUserOverrideFormClass($config['map_form']);
-					}
-
 				return $config;
 			}
 

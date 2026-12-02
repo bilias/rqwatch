@@ -16,6 +16,7 @@
 - Move the Twig environment from ViewController to ViewEnvironment
 - MailerService takes its Twig
 - cron:notifications builds one Twig per send loop
+- MapForms picks a map's form; no forms in MapInventory
 
 ### 2026-12-01
 - PHP 8.3 is no longer supported or tested (it still runs for now); use PHP 8.4 or 8.5

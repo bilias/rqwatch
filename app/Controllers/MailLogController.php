@@ -56,7 +56,6 @@ use Throwable;
 
 /**
  * @phpstan-import-type SearchFilter from SearchFilters
- * @phpstan-import-type MapForm from MapInventory
  * @phpstan-import-type MailStats from MailLogService
  */
 final class MailLogController extends ViewController
@@ -1383,7 +1382,7 @@ final class MailLogController extends ViewController
 	}
 
 	/**
-	 * @return array<string, array{model: 'MapCombined'|'MapCustom', description: string, fields: non-empty-list<non-empty-string>, map_form: MapForm, access: list<string>, add_url: string}> map name => config, plus its add_url
+	 * @return array<string, array{model: 'MapCombined'|'MapCustom', description: string, fields: non-empty-list<non-empty-string>, access: list<string>, add_url: string}> map name => config, plus its add_url
 	 */
 	private function getMapConfigsWithAddUrls(MailLog $log): array {
 		$configs = MapInventory::getAvailableMapConfigs($this->getRole());

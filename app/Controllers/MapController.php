@@ -24,6 +24,7 @@ use App\Forms\QidForm;
 use App\Forms\MapSelectForm;
 use App\Forms\CustomMapConfigForm;
 use App\Forms\MapSearchForm;
+use App\Forms\MapForms;
 
 use App\Inventory\MapInventory;
 use App\Services\MapService;
@@ -659,7 +660,7 @@ final class MapController extends ViewController
 		}
 
 		// the map's form class; every one has a static create()
-		$mapFormClass = $config['map_form'];
+		$mapFormClass = MapForms::getFormClass($config, $this->getRole());
 
 		$options = [];
 
@@ -826,7 +827,7 @@ final class MapController extends ViewController
 		}
 
 		// the map's form class; every one has a static create()
-		$mapFormClass = $config['map_form'];
+		$mapFormClass = MapForms::getFormClass($config, $this->getRole());
 
 		$options = [];
 

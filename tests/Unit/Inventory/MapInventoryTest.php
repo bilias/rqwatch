@@ -11,8 +11,8 @@
 /*
  MapInventory's map config check: every config, built-in or custom from
  the DB, needs a known model, a text description, a non-empty list of
- field names, one of the map form classes and a list of roles, or
- getMapConfigs() throws; it returns the configs it checked. An unknown
+ field names and a list of roles, or getMapConfigs() throws; it returns
+ the configs it checked. An unknown
  field definition throws too. And the IP or CIDR check of the ip map
  fields: host bits clear, with a suggestion, and the canonical form
  MapIpForm stores. The built-in maps (who may manage them) and the field
@@ -21,12 +21,6 @@
 
 namespace Tests\Unit\Inventory;
 
-use App\Forms\MapIpForm;
-use App\Forms\MapMailFromForm;
-use App\Forms\MapMailFromRcptToForm;
-use App\Forms\MapMimeFromForm;
-use App\Forms\MapMimeFromRcptToForm;
-use App\Forms\MapWithCustomFieldForm;
 use App\Inventory\MapInventory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
@@ -47,7 +41,6 @@ final class MapInventoryTest extends UnitTestCase
 		'model' => 'MapCustom',
 		'description' => 'Custom map',
 		'fields' => ['domain'],
-		'map_form' => MapWithCustomFieldForm::class,
 		'access' => ['admin'],
 	];
 
@@ -67,30 +60,30 @@ final class MapInventoryTest extends UnitTestCase
 		}
 	}
 
-	// map => model, description, fields, form, roles that may manage it
+	// map => model, description, fields, roles that may manage it
 	public function testBuiltInMaps(): void {
 		$maps = [];
 		foreach (MapInventory::getMapConfigs(null, false) as $name => $config) {
-			$maps[$name] = [$config['model'], $config['description'], $config['fields'], $config['map_form'], $config['access']];
+			$maps[$name] = [$config['model'], $config['description'], $config['fields'], $config['access']];
 		}
 		$this->assertSame([
-			'mail_from_rcpt_to_whitelist' => ['MapCombined', 'Mail From/RCPT_TO Whitelist', ['mail_from', 'rcpt_to'], MapMailFromRcptToForm::class, ['admin', 'user']],
-			'mail_from_rcpt_to_blacklist' => ['MapCombined', 'Mail From/RCPT_TO Blacklist', ['mail_from', 'rcpt_to'], MapMailFromRcptToForm::class, ['admin', 'user']],
-			'mime_from_rcpt_to_whitelist' => ['MapCombined', 'MIME From/RCPT_TO Whitelist', ['mime_from', 'rcpt_to'], MapMimeFromRcptToForm::class, ['admin', 'user']],
-			'mime_from_rcpt_to_blacklist' => ['MapCombined', 'MIME From/RCPT_TO Blacklist', ['mime_from', 'rcpt_to'], MapMimeFromRcptToForm::class, ['admin', 'user']],
-			'mail_from_whitelist' => ['MapCombined', 'Mail From Whitelist', ['mail_from'], MapMailFromForm::class, ['admin']],
-			'mail_from_blacklist' => ['MapCombined', 'Mail From Blacklist', ['mail_from'], MapMailFromForm::class, ['admin']],
-			'mime_from_whitelist' => ['MapCombined', 'MIME From Whitelist', ['mime_from'], MapMimeFromForm::class, ['admin']],
-			'mime_from_blacklist' => ['MapCombined', 'MIME From Blacklist', ['mime_from'], MapMimeFromForm::class, ['admin']],
-			'ip_whitelist' => ['MapCombined', 'IP Whitelist', ['ip'], MapIpForm::class, ['admin']],
-			'ip_blacklist' => ['MapCombined', 'IP Blacklist', ['ip'], MapIpForm::class, ['admin']],
+			'mail_from_rcpt_to_whitelist' => ['MapCombined', 'Mail From/RCPT_TO Whitelist', ['mail_from', 'rcpt_to'], ['admin', 'user']],
+			'mail_from_rcpt_to_blacklist' => ['MapCombined', 'Mail From/RCPT_TO Blacklist', ['mail_from', 'rcpt_to'], ['admin', 'user']],
+			'mime_from_rcpt_to_whitelist' => ['MapCombined', 'MIME From/RCPT_TO Whitelist', ['mime_from', 'rcpt_to'], ['admin', 'user']],
+			'mime_from_rcpt_to_blacklist' => ['MapCombined', 'MIME From/RCPT_TO Blacklist', ['mime_from', 'rcpt_to'], ['admin', 'user']],
+			'mail_from_whitelist' => ['MapCombined', 'Mail From Whitelist', ['mail_from'], ['admin']],
+			'mail_from_blacklist' => ['MapCombined', 'Mail From Blacklist', ['mail_from'], ['admin']],
+			'mime_from_whitelist' => ['MapCombined', 'MIME From Whitelist', ['mime_from'], ['admin']],
+			'mime_from_blacklist' => ['MapCombined', 'MIME From Blacklist', ['mime_from'], ['admin']],
+			'ip_whitelist' => ['MapCombined', 'IP Whitelist', ['ip'], ['admin']],
+			'ip_blacklist' => ['MapCombined', 'IP Blacklist', ['ip'], ['admin']],
 		], $maps);
 	}
 
 	// the maps of one model, in config order; none for no model
 	public function testMapsByModel(): void {
 		$configs = MapInventory::getMapConfigs(null, false);
-		$configs['bad_words'] = ['model' => 'MapCustom', 'description' => 'Bad words', 'fields' => ['text'], 'map_form' => MapWithCustomFieldForm::class, 'access' => ['admin']];
+		$configs['bad_words'] = ['model' => 'MapCustom', 'description' => 'Bad words', 'fields' => ['text'], 'access' => ['admin']];
 		$combined = array_values(array_diff(array_keys($configs), ['bad_words']));
 		$this->assertSame($combined, MapInventory::getMapsByModel('MapCombined', $configs));
 		$this->assertSame(['bad_words'], MapInventory::getMapsByModel('MapCustom', $configs));
@@ -141,7 +134,6 @@ final class MapInventoryTest extends UnitTestCase
 		return [
 			'no model' => [$without('model'), "Missing or null required field 'model' in map config 'm'"],
 			'no fields' => [$without('fields'), "Missing or null required field 'fields' in map config 'm'"],
-			'no map_form' => [$without('map_form'), "Missing or null required field 'map_form' in map config 'm'"],
 			'null access' => [['access' => null] + self::CUSTOM, "Missing or null required field 'access' in map config 'm'"],
 			'unknown model' => [['model' => 'MapFoo'] + self::CUSTOM, "Unknown model in map config 'm'"],
 			'model not a string' => [['model' => 1] + self::CUSTOM, "Unknown model in map config 'm'"],
@@ -152,8 +144,6 @@ final class MapInventoryTest extends UnitTestCase
 			'field name not a string' => [['fields' => [5]] + self::CUSTOM, "Map config 'm' has an invalid field name"],
 			'no description' => [$without('description'), "Missing or null required field 'description' in map config 'm'"],
 			'description not text' => [['description' => 5] + self::CUSTOM, "Map config 'm' needs a text description"],
-			'map_form not a map form' => [['map_form' => \stdClass::class] + self::CUSTOM, "Map config 'm' has an unknown map_form"],
-			'map_form not a class' => [['map_form' => 'NoSuchForm'] + self::CUSTOM, "Map config 'm' has an unknown map_form"],
 			'access a string' => [['access' => 'admin'] + self::CUSTOM, "Map config 'm' needs a list of roles"],
 			'role not text' => [['access' => ['admin', 1]] + self::CUSTOM, "Map config 'm' has an invalid role"],
 		];

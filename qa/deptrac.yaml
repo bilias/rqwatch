@@ -13,9 +13,9 @@
 #   base            Configuration, Core, Utils (they use one another)
 # Core may use Models too (Database, DbAuth, AuthMiddleware, migrations),
 # and holds Inventory\Migrations, which Core\Database and the migration
-# classes use both ways. What goes upward today is in skip_violations, by
-# class: the list of what a refactoring would remove. A new upward use fails,
-# and so does a listed one that no longer happens: its line comes out.
+# classes use both ways. Nothing goes upward, and a new upward use fails.
+# One that has to stay for a while goes in skip_violations, by class; a
+# listed one that no longer happens fails too: its line comes out.
 deptrac:
   paths:
     - ../app
@@ -88,20 +88,6 @@ deptrac:
     Controllers: [Configuration, Core, Utils, Models, Inventory, Services, Forms, Charts, Twig]
     Api: [Configuration, Core, Utils, Models, Inventory, Services, Forms, Charts, Twig]
     Console: [Configuration, Core, Utils, Models, Inventory, Services, Forms, Charts, Twig]
-  # upward today, by class: what a refactoring would remove
-  skip_violations:
-    # the map table names each map's form
-    App\Inventory\MapInventory:
-      - App\Forms\MapIpForm
-      - App\Forms\MapMailFromForm
-      - App\Forms\MapMailFromRcptToForm
-      - App\Forms\MapMailFromRcptToUserForm
-      - App\Forms\MapMimeFromForm
-      - App\Forms\MapMimeFromRcptToForm
-      - App\Forms\MapMimeFromRcptToUserForm
-      - App\Forms\MapWithCustomFieldForm
-      - App\Forms\MapWithOneFieldForm
-      - App\Forms\MapWithTwoFieldsForm
   formatters:
     graphviz:
       groups:

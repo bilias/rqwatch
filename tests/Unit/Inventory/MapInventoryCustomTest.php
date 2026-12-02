@@ -11,22 +11,13 @@
 /*
  MapInventory with the custom maps of custom_map_config, on
  RecordingDatabase: each is an admin-only MapCustom map of its one field,
- edited with MapWithCustomFieldForm, after the built-in maps; a name of
- digits only is refused. One map's config, for a role: none for a map
- not known or not the role's; a user's two-field map with RCPT To as its
- second field gets the user's form (the user's own addresses only), an
- admin's the admin's. Without a map, the role's maps; by model, their
- names.
+ after the built-in maps; a name of digits only is refused. One map's
+ config, for a role: none for a map not known or not the role's. Without
+ a map, the role's maps; by model, their names.
 */
 
 namespace Tests\Unit\Inventory;
 
-use App\Forms\MapIpForm;
-use App\Forms\MapMailFromRcptToForm;
-use App\Forms\MapMailFromRcptToUserForm;
-use App\Forms\MapMimeFromRcptToForm;
-use App\Forms\MapMimeFromRcptToUserForm;
-use App\Forms\MapWithCustomFieldForm;
 use App\Inventory\MapInventory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -55,7 +46,6 @@ final class MapInventoryCustomTest extends MapDatabaseTestCase
 			'model' => 'MapCustom',
 			'description' => 'Phishing URLs',
 			'fields' => ['url'],
-			'map_form' => MapWithCustomFieldForm::class,
 			'access' => ['admin'],
 		], $configs['phish']);
 		$this->assertSame('Bad domains', MapInventory::getMapConfigs('domains')['description'] ?? null);
@@ -75,29 +65,29 @@ final class MapInventoryCustomTest extends MapDatabaseTestCase
 		MapInventory::getMapConfigs();
 	}
 
-	/** @return array<string, array{string, string, class-string|null}> role, map, its form (null: no config) */
+	/** @return array<string, array{string, string, bool}> role, map, has a config */
 	public static function oneMap(): array {
 		return [
-			'user, mail from/rcpt to' => ['user', 'mail_from_rcpt_to_whitelist', MapMailFromRcptToUserForm::class],
-			'user, mime from/rcpt to' => ['user', 'mime_from_rcpt_to_blacklist', MapMimeFromRcptToUserForm::class],
-			'admin, mail from/rcpt to' => ['admin', 'mail_from_rcpt_to_whitelist', MapMailFromRcptToForm::class],
-			'admin, mime from/rcpt to' => ['admin', 'mime_from_rcpt_to_blacklist', MapMimeFromRcptToForm::class],
-			'admin, ip' => ['admin', 'ip_blacklist', MapIpForm::class],
-			'admin, custom' => ['admin', 'phish', MapWithCustomFieldForm::class],
-			'user, admin only' => ['user', 'ip_blacklist', null],
-			'user, custom' => ['user', 'phish', null],
-			'admin, unknown' => ['admin', 'nosuch', null],
-			'other role' => ['guest', 'mail_from_rcpt_to_whitelist', null],
+			'user, mail from/rcpt to' => ['user', 'mail_from_rcpt_to_whitelist', true],
+			'user, mime from/rcpt to' => ['user', 'mime_from_rcpt_to_blacklist', true],
+			'admin, mail from/rcpt to' => ['admin', 'mail_from_rcpt_to_whitelist', true],
+			'admin, mime from/rcpt to' => ['admin', 'mime_from_rcpt_to_blacklist', true],
+			'admin, ip' => ['admin', 'ip_blacklist', true],
+			'admin, custom' => ['admin', 'phish', true],
+			'user, admin only' => ['user', 'ip_blacklist', false],
+			'user, custom' => ['user', 'phish', false],
+			'admin, unknown' => ['admin', 'nosuch', false],
+			'other role' => ['guest', 'mail_from_rcpt_to_whitelist', false],
 		];
 	}
 
-	/** @param class-string|null $form */
+	// a role's config of a map is the map's own, whoever asks
 	#[DataProvider('oneMap')]
-	public function testOneMap(string $role, string $map, ?string $form): void {
+	public function testOneMap(string $role, string $map, bool $available): void {
 		$config = MapInventory::getAvailableMapConfigs($role, $map);
-		$this->assertSame($form, $config['map_form'] ?? null);
+		$this->assertSame($available, $config !== null);
 		if ($config !== null) {
-			$this->assertSame(MapInventory::getMapConfigs($map)['fields'] ?? null, $config['fields']);
+			$this->assertSame(MapInventory::getMapConfigs($map), $config);
 		}
 	}
 
@@ -105,7 +95,6 @@ final class MapInventoryCustomTest extends MapDatabaseTestCase
 		$this->assertSame(self::USER_MAPS, array_keys(MapInventory::getAvailableMapConfigs('user')));
 		$admin = MapInventory::getAvailableMapConfigs();
 		$this->assertSame(array_keys(MapInventory::getMapConfigs()), array_keys($admin));
-		$this->assertSame(MapMailFromRcptToForm::class, $admin['mail_from_rcpt_to_whitelist']['map_form']);
 		$this->assertSame([], MapInventory::getAvailableMapConfigs('guest'));
 	}
 

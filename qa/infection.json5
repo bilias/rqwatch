@@ -21,7 +21,7 @@
 		"UnwrapArrayMerge": {
 			"ignore": [
 				// $release_to is still empty there
-				"App\\Controllers\\MailLogController::releaseMail::1015"
+				"App\\Controllers\\MailLogController::releaseMail::1014"
 			]
 		},
 		"UnwrapArrayUnique": {
@@ -29,7 +29,7 @@
 				// a text twice in str_replace()'s list replaces nothing more
 				"App\\Core\\Logging\\SecretRedactor::loadEnv::71",
 				// a repeated address does not change array_intersect()'s count
-				"App\\Controllers\\MailLogController::releaseMail::982"
+				"App\\Controllers\\MailLogController::releaseMail::981"
 			]
 		},
 		"Catch_": {
@@ -101,8 +101,8 @@
 		"CastInt": {
 			"ignore": [
 				// the page prints it through |nf, which formats '30' as 30
-				"App\\Controllers\\MailLogController::showQuarantine::668",
-				"App\\Controllers\\MailLogController::showQuarantinePerMonth::715",
+				"App\\Controllers\\MailLogController::showQuarantine::667",
+				"App\\Controllers\\MailLogController::showQuarantinePerMonth::714",
 				// a weight checked to be digits compares and adds as its number
 				"App\\Controllers\\FuzzyController::learn::187",
 				"App\\Controllers\\FuzzyController::boost::282",
@@ -112,10 +112,10 @@
 				// a length of digits compares with an int as its number does
 				"App\\Services\\MapHitService::longestPrefix::347",
 				// a prefix of digits compares and subtracts as a number either way
-				"App\\Inventory\\MapInventory::validateIpOrCidr::545",
-				"App\\Inventory\\MapInventory::validateIpOrCidr::557",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::484",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::496",
 				// '8' and (int) '8' print the same; the prefix was checked to be digits
-				"App\\Inventory\\MapInventory::validateIpOrCidr::564",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::503",
 				// preg_match_all() false is not > 0 either
 				"App\\Utils\\Helper::extract_mail_relays::1035",
 				// a digits-only string compares with 0 as a number
@@ -129,10 +129,10 @@
 		"CastString": {
 			"ignore": [
 				// a logged-in session always holds the user's email
-				"App\\Controllers\\MailLogController::releaseMail::982",
-				"App\\Controllers\\MailLogController::releaseMail::1005",
+				"App\\Controllers\\MailLogController::releaseMail::981",
+				"App\\Controllers\\MailLogController::releaseMail::1004",
 				// a numeric map name as an int key: isset(), array_unique() and the URL read it as its text
-				"App\\Controllers\\MailLogController::symbolLinks::892",
+				"App\\Controllers\\MailLogController::symbolLinks::891",
 				// an int header value goes out as its digits, Symfony makes it text
 				"App\\Services\\FuzzyService::deleteHashes::706",
 				"App\\Services\\FuzzyService::fuzzyAdd::776",
@@ -149,7 +149,7 @@
 				// json_encode() with JSON_PARTIAL_OUTPUT_ON_ERROR does not fail
 				"App\\Services\\FuzzyService::flags::112",
 				// inet_ntop() of a packed address does not fail
-				"App\\Inventory\\MapInventory::validateIpOrCidr::564",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::503",
 				// preg_replace() with this ASCII pattern does not fail
 				"App\\Models\\MailLog::logUnparsableMimeFrom::275",
 				// a null qid reaches a string parameter only past the database lookup
@@ -188,13 +188,13 @@
 				// the closure sets it before it is read
 				"App\\Services\\MapService::delMapAllEntries::1389",
 				// $m[0] is the whole 'Y-m', which (int) reads as its year
-				"App\\Controllers\\MailLogController::showResults::216",
+				"App\\Controllers\\MailLogController::showResults::215",
 				// an id that is not digits is refused either way ($id <= 0)
 				"App\\Api\\ReleaseMailApi::handle::65",
 				// showMap(): ?entry= of 0 or below is no entry either way ($entry_filter > 0)
-				"App\\Controllers\\MapController::showMap::549",
+				"App\\Controllers\\MapController::showMap::550",
 				// the quota is reached only with USER_MAP_MAX_ENTRIES set above 0, so the fallback never shows
-				"App\\Controllers\\MapController::addMapEntry::723",
+				"App\\Controllers\\MapController::addMapEntry::724",
 				// showMails(): ?entry= of 0 or below is no entry either way ($entry > 0)
 				"App\\Controllers\\MapHitController::showMails::94",
 				// ?page defaults to 1; 0 is read as 1 too, by paginate(), Collection::forPage() and
@@ -207,23 +207,21 @@
 				"App\\Controllers\\FuzzyController::showHitMails::137",
 				"App\\Controllers\\MailAliasController::showAll::73",
 				"App\\Controllers\\MailAliasController::searchAlias::130",
-				"App\\Controllers\\MailLogController::showAll::119",
-				"App\\Controllers\\MailLogController::showResults::237",
-				"App\\Controllers\\MailLogController::showVirusMails::480",
-				"App\\Controllers\\MailLogController::showDay::519",
-				"App\\Controllers\\MailLogController::showQuarantineDay::554",
-				"App\\Controllers\\MailLogController::showQuarantineMonth::593",
-				"App\\Controllers\\MailLogController::showQuarantine::639",
-				"App\\Controllers\\MailLogController::showQuarantinePerMonth::686",
-				"App\\Controllers\\MapController::showAllMaps::183",
-				"App\\Controllers\\MapController::showCustomMapsConfig::291",
-				"App\\Controllers\\MapController::showMap::543",
-				"App\\Controllers\\MapController::searchMapEntry::1150",
+				"App\\Controllers\\MailLogController::showAll::118",
+				"App\\Controllers\\MailLogController::showResults::236",
+				"App\\Controllers\\MailLogController::showVirusMails::479",
+				"App\\Controllers\\MailLogController::showDay::518",
+				"App\\Controllers\\MailLogController::showQuarantineDay::553",
+				"App\\Controllers\\MailLogController::showQuarantineMonth::592",
+				"App\\Controllers\\MailLogController::showQuarantine::638",
+				"App\\Controllers\\MailLogController::showQuarantinePerMonth::685",
+				"App\\Controllers\\MapController::showAllMaps::184",
+				"App\\Controllers\\MapController::showCustomMapsConfig::292",
+				"App\\Controllers\\MapController::showMap::544",
+				"App\\Controllers\\MapController::searchMapEntry::1151",
 				"App\\Controllers\\MapHitController::showMails::164",
 				"App\\Controllers\\UserController::searchUser::164",
 				"App\\Controllers\\UserController::showAll::210",
-				// a two-field map form's config has two fields, so [0] is set whenever [1] is
-				"App\\Inventory\\MapInventory::getAvailableMapConfigs::429",
 				// a prefix is 0 bits or more: starting below 0 at -2 credits the entries -1 does
 				"App\\Services\\MapHitService::longestPrefix::335",
 				// the mask's low bit is set only for an 8-bit remainder, which returns before it;
@@ -255,7 +253,7 @@
 				// 7 zero bytes differ from 8 only in the reserved ::/56
 				"App\\Core\\Auth\\LoginThrottle::keyFor::290",
 				// a shift by 9 masks the byte to 0, as a shift by 8 does
-				"App\\Inventory\\MapInventory::validateIpOrCidr::557",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::496",
 				// any total not above 0 is no total: no ratio
 				"App\\Charts\\ChartBuilder::createQuarantineChart::98",
 				"App\\Charts\\ChartBuilder::createQuarantinePerMonthChart::154",
@@ -281,7 +279,7 @@
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
 				"App\\Services\\MapService::addMapCustomEntry::1098",
 				// inet_pton() of an address FILTER_VALIDATE_IP accepted does not fail
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::485",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::424",
 				// an answer found is cached for the full TTL whether or not it is called transient
 				"App\\Utils\\Helper::lookupPtr::1457",
 				"App\\Utils\\Helper::lookupA::1514",
@@ -313,9 +311,9 @@
 		"IncrementInteger": {
 			"ignore": [
 				// every month has a day 2: checkdate() only tells whether the month and year are real
-				"App\\Controllers\\MailLogController::showResults::215",
+				"App\\Controllers\\MailLogController::showResults::214",
 				// the quota is reached only with USER_MAP_MAX_ENTRIES set above 0, so the fallback never shows
-				"App\\Controllers\\MapController::addMapEntry::723",
+				"App\\Controllers\\MapController::addMapEntry::724",
 				// a prefix is 0 bits or more: starting at 0 credits the entries -1 does
 				"App\\Services\\MapHitService::longestPrefix::335",
 				// array_pad() to 3 leaves the two values destructured unchanged; the line's
@@ -339,8 +337,8 @@
 				"App\\Utils\\Helper::debugException::1364",
 				// array_pad() to 3 leaves the two values destructured unchanged; the line's
 				// other mutant, explode() limit 3, is killed by the 'a second slash' cases
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::479",
-				"App\\Inventory\\MapInventory::validateIpOrCidr::540",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::418",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::479",
 				// a byte either side of no size rounds to 0.0 MB
 				"App\\Charts\\ChartBuilder::createReportsDayChart::241"
 			]
@@ -350,9 +348,9 @@
 				// LDAP and OIDC both refuse an empty email before this, and an unchanged email is not dirty: the same UPDATE either way
 				"App\\Controllers\\LoginController::finalizeAuthenticatedUser::504",
 				// no user loaded has an empty username; without one, both read as a deleted user
-				"App\\Controllers\\MapController::getMapUser::1346",
+				"App\\Controllers\\MapController::getMapUser::1347",
 				// the MapCombined branch is taken first, and a user never reaches the update with MapCustom
-				"App\\Controllers\\MapController::editMapEntry::886",
+				"App\\Controllers\\MapController::editMapEntry::887",
 				// the router attaches the session before any middleware runs
 				"App\\Core\\Middleware\\AuthMiddleware::handle::46",
 				// null and '' fall through the switch to the same "clean"
@@ -364,8 +362,8 @@
 		"LogicalOr": {
 			"ignore": [
 				// a valid map form's data is an array holding its required fields: never anything else, never empty
-				"App\\Controllers\\MapController::addMapEntry::688",
-				"App\\Controllers\\MapController::editMapEntry::859",
+				"App\\Controllers\\MapController::addMapEntry::689",
+				"App\\Controllers\\MapController::editMapEntry::860",
 				// no row has no others; with none shared the checks below find nothing to warn about
 				"App\\Controllers\\FuzzyController::warnShared::406",
 				// php-ip's isPrivate() or isReserved() already covers loopback and link-local
@@ -418,8 +416,8 @@
 		"PregMatchRemoveFlags": {
 			"ignore": [
 				// the lines are split on line feeds, after CR and CRLF became one: none ends with a line feed
-				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::506",
-				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::512",
+				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::445",
+				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::451",
 				// the parser gives header values without a trailing line feed
 				"App\\Api\\MetadataImporterMultipartApi::handle::421",
 				// the D flag: mailparse drops a trailing line feed; the line's u flag mutant
@@ -473,7 +471,7 @@
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
 				"App\\Services\\MapService::addMapCustomEntry::1098",
 				// the map pages test is_admin before user_can_delete
-				"App\\Controllers\\MapController::getUserCanDelete::1323",
+				"App\\Controllers\\MapController::getUserCanDelete::1324",
 				// the same redirect follows the try
 				"App\\Controllers\\LoginController::logout_openidc::130",
 				// no row has no others; with none shared the checks below find nothing to warn about
@@ -488,7 +486,7 @@
 				"App\\Services\\UserService::getLoginThrottles::442",
 				"App\\Services\\UserService::clearLoginThrottle::463",
 				// no map config has an empty model: the loop returns [] too
-				"App\\Inventory\\MapInventory::getMapsByModel::454",
+				"App\\Inventory\\MapInventory::getMapsByModel::393",
 				// past either, no row is left to insert, and an empty insert() runs no query
 				"App\\Services\\Import\\MailLogWriter::insertMailRecipients::217",
 				"App\\Services\\Import\\MailLogWriter::insertMailRecipients::236",
@@ -517,7 +515,7 @@
 				// an unknown action falls out of the switch to the same return "clean"
 				"App\\Twig\\MailClasses::get_row_class::101",
 				// inet_pton() fails on what FILTER_VALIDATE_IP refused, and the next check returns $value
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::481",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::420",
 				// without a cache, the calls on it fail inside their try and the same lookup follows
 				"App\\Utils\\Helper::my_gethostbyaddr::1403",
 				"App\\Utils\\Helper::my_gethostbyname::1473",
@@ -542,7 +540,7 @@
 		"TrueValue": {
 			"ignore": [
 				// the map pages test is_admin before user_can_delete
-				"App\\Controllers\\MapController::getUserCanDelete::1323",
+				"App\\Controllers\\MapController::getUserCanDelete::1324",
 				// without a database warmCache() returns before it could replace the loaded state
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::211",
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::218",
@@ -563,10 +561,10 @@
 		"UnwrapArrayFilter": {
 			"ignore": [
 				// no recipient is blank: blanks and repeats change neither array_intersect()'s count nor the release list (mail_recipients is checked not empty first)
-				"App\\Controllers\\MailLogController::releaseMail::982",
-				"App\\Controllers\\MailLogController::releaseMail::1015",
+				"App\\Controllers\\MailLogController::releaseMail::981",
+				"App\\Controllers\\MailLogController::releaseMail::1014",
 				// http_build_query() leaves null values out anyway (the redirect and the page links)
-				"App\\Controllers\\MapController::searchMapEntry::1144",
+				"App\\Controllers\\MapController::searchMapEntry::1145",
 				// an empty whitelist entry only matches an empty client IP, which is never throttled
 				"App\\Core\\Auth\\LoginThrottle::__construct::80",
 				// http_build_query() leaves a null out of the page's url
@@ -576,22 +574,22 @@
 		"UnwrapStrToLower": {
 			"ignore": [
 				// mail_recipients is lowercased already, and the disabled form field holds it
-				"App\\Controllers\\MailLogController::releaseMail::984",
-				"App\\Controllers\\MailLogController::releaseMail::986",
+				"App\\Controllers\\MailLogController::releaseMail::983",
+				"App\\Controllers\\MailLogController::releaseMail::985",
 				// the form allows only lowercase map names
-				"App\\Controllers\\MapController::customMapConfigValues::80"
+				"App\\Controllers\\MapController::customMapConfigValues::81"
 			]
 		},
 		"UnwrapTrim": {
 			"ignore": [
 				// the custom field is a TextType on edit, which trims already
-				"App\\Controllers\\MapController::editMapEntry::875",
-				"App\\Controllers\\MapController::editMapEntry::902",
+				"App\\Controllers\\MapController::editMapEntry::876",
+				"App\\Controllers\\MapController::editMapEntry::903",
 				// the custom map config form's text fields trim already
-				"App\\Controllers\\MapController::customMapConfigValues::71",
-				"App\\Controllers\\MapController::customMapConfigValues::75",
-				"App\\Controllers\\MapController::customMapConfigValues::82",
+				"App\\Controllers\\MapController::customMapConfigValues::72",
+				"App\\Controllers\\MapController::customMapConfigValues::76",
 				"App\\Controllers\\MapController::customMapConfigValues::83",
+				"App\\Controllers\\MapController::customMapConfigValues::84",
 				// the form's text field trims the username already
 				"App\\Controllers\\LoginController::login::183",
 				// Symfony's TextType and EmailType trim what is submitted
@@ -609,8 +607,8 @@
 				// usort() numbers the list anew
 				"App\\Core\\Logging\\SecretRedactor::loadEnv::71",
 				// the filters are only iterated, and appended to after: their keys show nowhere
-				"App\\Controllers\\MailLogController::showResults::182",
-				"App\\Controllers\\MailLogController::showResults::218",
+				"App\\Controllers\\MailLogController::showResults::181",
+				"App\\Controllers\\MailLogController::showResults::217",
 				// its callers only implode() the list
 				"App\\Controllers\\UserController::getMailAliases::615",
 				// a header's values are sent in order, their keys not at all
