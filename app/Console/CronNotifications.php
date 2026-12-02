@@ -315,6 +315,8 @@ final class CronNotifications extends RqwatchCliCommand
 
 		// get detail link url
 		$urlGenerator = $this->notificationUrlGenerator();
+		// one for the run's mails: nothing of a mail stays in it
+		$twig = ViewEnvironment::withoutRequest();
 
 		$failed = 0;
 
@@ -325,7 +327,7 @@ final class CronNotifications extends RqwatchCliCommand
 				return Command::FAILURE;
 			}
 
-			if (!$service->notifyHtmlMail($log, $urlGenerator, ViewEnvironment::withoutRequest())) {
+			if (!$service->notifyHtmlMail($log, $urlGenerator, $twig)) {
 				$failed++;
 				// keep going: one bad recipient must not block every later mail
 				$output->writeln("<error>Sending notification mail with QID: {$log->qid} to {$log->mail_recipients} failed{$local}</error>");
@@ -449,6 +451,8 @@ final class CronNotifications extends RqwatchCliCommand
 		}
 
 		$urlGenerator = $this->notificationUrlGenerator();
+		// one for the admins' mails: nothing of a mail stays in it
+		$twig = ViewEnvironment::withoutRequest();
 		$failed = 0;
 
 		foreach ($logs as $log) {
@@ -457,7 +461,7 @@ final class CronNotifications extends RqwatchCliCommand
 				$log->virus_name = $ar['virus_found'];
 			}
 
-			if ($service->notifyAdminHtmlMail($log, $urlGenerator, $admins, ViewEnvironment::withoutRequest())) {
+			if ($service->notifyAdminHtmlMail($log, $urlGenerator, $admins, $twig)) {
 				$output->writeln("<info>Sent admin notification for QID: {$log->qid}{$local}</info>",
 					OutputInterface::VERBOSITY_VERBOSE);
 				$this->syslogLogger->info("Sent admin notification for QID: {$log->qid} to '" . implode(', ', $admins) . "'{$local}");
