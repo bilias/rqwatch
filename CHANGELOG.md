@@ -2,6 +2,14 @@
 
 ## Master Dev Branch
 
+### 2026-12-02
+- Dependabot: a release is proposed once it is a week old
+- composer workflow-lint, actionlint, zizmor offline and CI zizmor
+- CSS: remove rules no page uses
+- Templates: remove classes no rule styles
+- composer luacheck, the Rspamd Lua rules
+- Move search filters from FormHelper to SearchFilters
+
 ### 2026-12-01
 - PHP 8.3 is no longer supported or tested (it still runs for now); use PHP 8.4 or 8.5
 - Security: Logout, Login as and fuzzy Learn/Add weight/Unlearn are POST forms with CSRF
