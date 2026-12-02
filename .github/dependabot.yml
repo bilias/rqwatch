@@ -4,7 +4,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # a release is proposed once it is a week old, time for a hijacked one
+    # to be noticed and pulled; security updates are not delayed
+    cooldown:
+      default-days: 7
   - package-ecosystem: composer
     directory: /
     schedule:
       interval: weekly
+    # a release is proposed once it is a week old, time for a hijacked one
+    # to be noticed and pulled; security updates are not delayed
+    cooldown:
+      default-days: 7
