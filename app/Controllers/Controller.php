@@ -31,6 +31,7 @@ use App\Core\Logging\ImpersonationProcessor;
 
 use App\Inventory\Migrations;
 
+use App\Core\Routing\RoutedController;
 use App\Core\Routing\RouteName;
 use App\Core\Routing\UrlBuilder;
 
@@ -49,7 +50,7 @@ use Exception;
 use Throwable;
 use RuntimeException;
 
-class Controller
+class Controller implements RoutedController
 {
 	protected LoggerInterface $fileLogger;
 	protected LoggerInterface $syslogLogger;
@@ -111,6 +112,7 @@ class Controller
 		return $this->csrfManager()->isTokenValid(new CsrfToken($id, $token));
 	}
 
+	#[\Override]
 	public function setRequest(Request $request): void {
 		$this->request = $request;
 		if (!$request->hasSession()) {
@@ -166,6 +168,7 @@ class Controller
 		$this->unsetSessionVars();
 	}
 
+	#[\Override]
 	public function setUrlGenerator(UrlGeneratorInterface $urlGenerator): void {
 		$this->urlGenerator = $urlGenerator;
 	}

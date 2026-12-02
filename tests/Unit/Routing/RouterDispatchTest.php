@@ -11,12 +11,12 @@
 /*
  Router::dispatch() on a request built from the globals. The URLs it
  makes use WEB_HOST, WEB_SCHEME and WEB_BASE, not the request's own host
- and base. A Controller gets the session, the request and the URL
- generator; any other callable gets neither, and a controller that is not
- a method is a 404. A route's middlewares run first to last; a route
- without any gets the default ones, logged; a declaration that is not a
- list of class names, or NO_MIDDLEWARE on a route that is not public, is a
- 500, logged. A wrong method is a 405; a bad request (the typed request
+ and base. A RoutedController (every Controller) gets the session, the
+ request and the URL generator; any other callable gets neither, and a
+ controller that is not a method is a 404. A route's middlewares run first
+ to last; a route without any gets the default ones, logged; a declaration
+ that is not a list of class names, or NO_MIDDLEWARE on a route that is not
+ public, is a 500, logged. A wrong method is a 405; a bad request (the typed request
  getters, an invalid Host) a 400, logged with the client. An unknown URL
  sends a visitor to login, a user home and an admin to the admin home,
  with a flash.

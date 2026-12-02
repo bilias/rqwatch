@@ -35,8 +35,6 @@ use App\Core\SessionManager;
 use App\Core\Middleware\AuthMiddleware;
 use App\Core\Middleware\Authorization;
 
-use App\Controllers\Controller;
-
 use RuntimeException;
 use Throwable;
 
@@ -88,7 +86,7 @@ final class Router
 
 			// Inject request and session into controllers:
 			if (is_array($controller) && is_object($controller[0])) {
-				if ($controller[0] instanceof Controller) {
+				if ($controller[0] instanceof RoutedController) {
 					// Session initialization
 					// $session = SessionManager::getSession();
 					$request->setSession(SessionManager::getSession());

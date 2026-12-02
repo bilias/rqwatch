@@ -376,7 +376,7 @@
 				// condition is false, || or &&
 				"App\\Api\\RqwatchApi::checkAuth::121",
 				// a body value is text or missing; missing and empty are both an invalid empty token
-				"App\\Controllers\\Controller::csrfValid::107"
+				"App\\Controllers\\Controller::csrfValid::108"
 			]
 		},
 		"LogicalOrAllSubExprNegation": {
@@ -522,7 +522,7 @@
 				"App\\Utils\\Helper::my_gethostbyaddr::1403",
 				"App\\Utils\\Helper::my_gethostbyname::1473",
 				// a missing or empty _token is the empty token CsrfToken makes of null: never valid
-				"App\\Controllers\\Controller::csrfValid::108"
+				"App\\Controllers\\Controller::csrfValid::109"
 			]
 		},
 		"SpreadOneItem": {

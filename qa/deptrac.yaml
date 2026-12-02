@@ -90,9 +90,6 @@ deptrac:
     Console: [Configuration, Core, Utils, Models, Inventory, Services, Forms, Charts, Twig]
   # upward today, by class: what a refactoring would remove
   skip_violations:
-    # the router dispatches to the controllers
-    App\Core\Routing\Router:
-      - App\Controllers\Controller
     # the mailer renders its templates with the views' Twig
     App\Services\MailerService:
       - App\Controllers\ViewController
