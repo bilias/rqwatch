@@ -294,7 +294,7 @@ final class MailAliasControllerTest extends ControllerTestCase
 		// said on the form page, which shows the messages: in its errors and as a message
 		$this->assertSame([], self::flashes($request));
 		$html = (string) $response->getContent();
-		$this->assertMatchesRegularExpression("#<div class='user_errors'>\\s*Alias creation failed#", $html);
+		$this->assertMatchesRegularExpression("#<div>\\s*Alias creation failed#", $html);
 		$this->assertMatchesRegularExpression('#<div class="flash-error">\\s*Alias creation failed#', $html);
 		// the cause is in the log, not in the page
 		$this->assertStringNotContainsString('Duplicate entry', $html);

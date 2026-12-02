@@ -553,7 +553,7 @@ final class MapControllerTest extends ControllerTestCase
 		$this->assertStringContainsString('friend@example.net', $html);
 		$this->assertStringContainsString('Mail From/RCPT_TO Whitelist', $html);
 		$this->assertStringContainsString('"http://rq.example.org/maps/mail_from_rcpt_to_whitelist.txt"', $html);
-		foreach (['name="map_combined_form[map_name]"', 'name="map_custom_form[map_name]"', '<div class="mapsearchform">', '1 entries', "<th class='email'>Mail From</th>"] as $shown) {
+		foreach (['name="map_combined_form[map_name]"', 'name="map_custom_form[map_name]"', '<div class="mapsearchform">', '1 entries', '<th>Mail From</th>'] as $shown) {
 			$this->assertStringContainsString($shown, $html);
 		}
 		// no ?entry: the whole map, its first page

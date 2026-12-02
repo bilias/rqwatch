@@ -57,17 +57,17 @@
 				<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
 					<thead><tr>
 							{% for field in fields %}
-								<th class='email'>{{ descriptions[loop.index0] ?? field }}</th>
+								<th>{{ descriptions[loop.index0] ?? field }}</th>
 							{% endfor %}
-							<th class='email'>Updated</th>
+							<th>Updated</th>
 							{% if entry_hits is not null %}
-								<th class='email'>Hits ({{ hits_days }} days)</th>
-								<th class='email'>Last hit</th>
+								<th>Hits ({{ hits_days }} days)</th>
+								<th>Last hit</th>
 							{% endif %}
-							<th class='email'>Creator</th>
-							<th class='email'>Enable/Disable</th>
-							<th class='email'>Delete</th>
-							<th class='email'>Edit</th>
+							<th>Creator</th>
+							<th>Enable/Disable</th>
+							<th>Delete</th>
+							<th>Edit</th>
 						</tr></thead>
 
 					<tbody>

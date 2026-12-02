@@ -22,7 +22,7 @@
 	{% endif %}
 
 	{% if users and totalRecords > 0 %}
-		<div class='users'>
+		<div>
 			<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
 				<thead><tr>
 						<th>Info</th>
@@ -40,7 +40,7 @@
 				<tbody>
 					{% for user in users %}
 						<tr class='clean'>
-							<td class='center'><a href='{{ route('ADMIN_USER', { id: user.id }) }}'><i class='mw-icon mw-info-circle' aria-hidden='true'></i></a></td>
+							<td class='center'><a href='{{ route('ADMIN_USER', { id: user.id }) }}'><i class='mw-info-circle' aria-hidden='true'></i></a></td>
 							<td class='center'>{{ user.username }}</td>
 							<td class='center'>{{ user.firstname }}</td>
 							<td class='center'>{{ user.lastname }}</td>

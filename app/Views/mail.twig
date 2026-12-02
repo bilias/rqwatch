@@ -8,7 +8,7 @@
 
 {% block content %}
 
-	<div class='mailheaders maildetail'>
+	<div class='maildetail'>
 
 		<div class="row">
 			<div class='info'>Date:</div>
@@ -166,7 +166,7 @@
 									{% if attach.inline_safe %}
 										<a href='{{ route('ATTACHOPEN', { id: log.id, attach_id: loop.index0}) }}' target="_blank">Open in Browser</a>
 									{% else %}
-										<span class="muted">-</span>
+										<span>-</span>
 									{% endif %}
 								</td>
 								<td class='center'>

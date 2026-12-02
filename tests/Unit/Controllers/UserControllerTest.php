@@ -434,7 +434,7 @@ final class UserControllerTest extends ControllerTestCase
 		[$response, $request] = $this->postUser('edit', ['username' => 'bob', 'email' => 'robert@example.org']);
 		// said once, in the form's error box; the database's own words go to the log only
 		$html = $this->html($response);
-		$this->assertMatchesRegularExpression("#<div class='user_errors'>\\s*User update failed\\s*<#", $html);
+		$this->assertMatchesRegularExpression("#<div>\\s*User update failed\\s*<#", $html);
 		$this->assertSame(1, substr_count($html, 'User update failed'));
 		$this->assertStringNotContainsString('gone away', $html);
 		$this->assertSame([], self::flashes($request));
