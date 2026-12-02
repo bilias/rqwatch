@@ -61,7 +61,7 @@ class ViewController extends Controller
 		/** @psalm-suppress RedundantPropertyInitializationCheck $twig is built lazily here, not in the constructor */
 		if (!isset($this->twig)) {
 			// functions and filters; they read the URL generator and the CSRF
-			// manager only when called (a cron renders mails without them)
+			// manager only when called
 			$this->twig = ViewEnvironment::create(
 				fn(): UrlGeneratorInterface => $this->urlGenerator,
 				$this->csrfManager(...),

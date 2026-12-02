@@ -190,7 +190,7 @@
 				// $m[0] is the whole 'Y-m', which (int) reads as its year
 				"App\\Controllers\\MailLogController::showResults::216",
 				// an id that is not digits is refused either way ($id <= 0)
-				"App\\Api\\ReleaseMailApi::handle::64",
+				"App\\Api\\ReleaseMailApi::handle::65",
 				// showMap(): ?entry= of 0 or below is no entry either way ($entry_filter > 0)
 				"App\\Controllers\\MapController::showMap::549",
 				// the quota is reached only with USER_MAP_MAX_ENTRIES set above 0, so the fallback never shows
@@ -245,7 +245,7 @@
 				"App\\Services\\Import\\MailLogSpool::push::185",
 				"App\\Services\\Import\\MailLogSpool::push::186",
 				// a missing seen time expires the handle either way
-				"App\\Controllers\\QuarantineController::sessionToken::325",
+				"App\\Controllers\\QuarantineController::sessionToken::327",
 				// an empty password is refused by NotBlank before Length
 				"App\\Forms\\LoginForm::buildForm::69",
 				// an empty search, the same
@@ -289,8 +289,8 @@
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
 				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
 				// the status is already 200, or 207: getContent(true) throws only for 3xx-5xx
-				"App\\Services\\MailLogService::releaseMailViaApi::1966",
-				"App\\Services\\MailLogService::releaseMailViaApi::1975"
+				"App\\Services\\MailLogService::releaseMailViaApi::1965",
+				"App\\Services\\MailLogService::releaseMailViaApi::1974"
 			]
 		},
 		"GreaterThan": {
@@ -300,7 +300,7 @@
 				// no addresses matched leaves the loop empty either way
 				"App\\Utils\\Helper::extract_mail_relays::1035",
 				// one second at the idle limit; a test would race the clock
-				"App\\Controllers\\QuarantineController::sessionToken::329",
+				"App\\Controllers\\QuarantineController::sessionToken::331",
 				"App\\Core\\SessionManager::checkSessionExpired::207",
 				// 1 byte is "1B" in either branch
 				"App\\Utils\\Helper::formatSizeUnits::409"
@@ -328,7 +328,7 @@
 				"App\\Services\\MapHitService::mapHitsSource::830",
 				// the loop sets every id's counts again: the defaults only reach an empty result
 				"App\\Services\\MapHitService::entryHits::511",
-				"App\\Controllers\\QuarantineController::sessionToken::325",
+				"App\\Controllers\\QuarantineController::sessionToken::327",
 				// 9 zero bytes differ from 8 only in the reserved ::/64
 				"App\\Core\\Auth\\LoginThrottle::keyFor::290",
 				// explode()'s limit: only [0] is read
@@ -390,7 +390,7 @@
 				// a new response's status is 200 already
 				"App\\Api\\FuzzyMailApi::handle::129",
 				"App\\Api\\GetMailApi::handle::88",
-				"App\\Api\\ReleaseMailApi::handle::141",
+				"App\\Api\\ReleaseMailApi::handle::142",
 				// nothing reads the home or search URL before the login sets the user
 				"App\\Controllers\\LoginController::login::242",
 				// loginAs(): setSessionVars() sets every var again and refreshUrls() runs at the end, and nothing
@@ -467,7 +467,7 @@
 		"ReturnRemoval": {
 			"ignore": [
 				// no recipient: without the return nothing is sent or saved either, and the same empty result follows
-				"App\\Services\\MailLogService::releaseHtmlMail::1863",
+				"App\\Services\\MailLogService::releaseHtmlMail::1862",
 				// the same redirect follows the try
 				"App\\Controllers\\LoginController::logout_openidc::134",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
@@ -624,7 +624,7 @@
 				"App\\Services\\MailLogService::getVirusMailIds::976",
 				// rsort() and array_chunk() renumber; the recipients are only iterated, or spread into to() by position
 				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1362",
-				"App\\Services\\MailLogService::releaseHtmlMail::1858",
+				"App\\Services\\MailLogService::releaseHtmlMail::1857",
 				// pluck() gives the ids as a list already
 				"App\\Services\\FuzzyService::recordHits::471",
 				"App\\Services\\FuzzyService::getHitMailIds::497",

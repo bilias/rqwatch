@@ -1810,9 +1810,8 @@ final class MailLogService
 		return $query->whereIn('mlr.recipient_email', $this->getUserRecipientEmails());
 	}
 
-	// twig can be null, it will be created
 	/** @param array<array-key, string> $release_to */
-	public function releaseHtmlMail(array $release_to, MailLog $maillog, ?Environment $twig = null): ReleaseResult {
+	public function releaseHtmlMail(array $release_to, MailLog $maillog, Environment $twig): ReleaseResult {
 		if (!MailerService::isConfigured()) {
 			$this->logger->error("[releaseHtmlMail] {$maillog->qid}: MAILER_DSN or MAILER_FROM is not set in .env");
 			return new ReleaseResult();
@@ -2024,7 +2023,7 @@ final class MailLogService
 	public function notifyHtmlMail(
 		MailLog $maillog,
 		UrlGeneratorInterface $urlGenerator,
-		?Environment $twig = null
+		Environment $twig
 	): bool {
 
 		$mailer = new MailerService($this->logger, $twig);
@@ -2147,7 +2146,7 @@ final class MailLogService
 		MailLog $maillog,
 		UrlGeneratorInterface $urlGenerator,
 		array $admins,
-		?Environment $twig = null
+		Environment $twig
 	): bool {
 
 		$mailer = new MailerService($this->logger, $twig);

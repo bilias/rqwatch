@@ -10,7 +10,6 @@
 
 namespace App\Services;
 
-use App\Controllers\ViewController;
 use App\Utils\Helper;
 
 use Psr\Log\LoggerInterface;
@@ -48,7 +47,7 @@ final class MailerService
 		return !empty(Helper::env_string('MAILER_DSN')) && !empty(Helper::env_string('MAILER_FROM'));
 	}
 
-	public function __construct(LoggerInterface $logger, ?Environment $twig = null) {
+	public function __construct(LoggerInterface $logger, Environment $twig) {
 		$this->logger = $logger;
 
 		$dsn = Helper::env_string('MAILER_DSN');
@@ -62,11 +61,6 @@ final class MailerService
 			? (self::$transport)($dsn)
 			: Transport::fromDsn($dsn);
 		$this->mailer = new Mailer($transport);
-		if (!$twig) {
-			// create a new twig view
-			$service = new ViewController();
-			$twig = $service->twigView();
-		}
 		$this->twig = $twig;
 	}
 

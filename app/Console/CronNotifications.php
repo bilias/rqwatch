@@ -30,6 +30,7 @@ use App\Services\MailLogService;
 use App\Services\UserService;
 use App\Services\MapService;
 use App\Services\MailerService;
+use App\Twig\ViewEnvironment;
 use App\Models\MailLog;
 
 use Symfony\Component\Routing\RequestContext;
@@ -324,7 +325,7 @@ final class CronNotifications extends RqwatchCliCommand
 				return Command::FAILURE;
 			}
 
-			if (!$service->notifyHtmlMail($log, $urlGenerator)) {
+			if (!$service->notifyHtmlMail($log, $urlGenerator, ViewEnvironment::withoutRequest())) {
 				$failed++;
 				// keep going: one bad recipient must not block every later mail
 				$output->writeln("<error>Sending notification mail with QID: {$log->qid} to {$log->mail_recipients} failed{$local}</error>");
@@ -456,7 +457,7 @@ final class CronNotifications extends RqwatchCliCommand
 				$log->virus_name = $ar['virus_found'];
 			}
 
-			if ($service->notifyAdminHtmlMail($log, $urlGenerator, $admins)) {
+			if ($service->notifyAdminHtmlMail($log, $urlGenerator, $admins, ViewEnvironment::withoutRequest())) {
 				$output->writeln("<info>Sent admin notification for QID: {$log->qid}{$local}</info>",
 					OutputInterface::VERBOSITY_VERBOSE);
 				$this->syslogLogger->info("Sent admin notification for QID: {$log->qid} to '" . implode(', ', $admins) . "'{$local}");

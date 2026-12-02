@@ -90,9 +90,6 @@ deptrac:
     Console: [Configuration, Core, Utils, Models, Inventory, Services, Forms, Charts, Twig]
   # upward today, by class: what a refactoring would remove
   skip_violations:
-    # the mailer renders its templates with the views' Twig
-    App\Services\MailerService:
-      - App\Controllers\ViewController
     # the map table names each map's form
     App\Inventory\MapInventory:
       - App\Forms\MapIpForm

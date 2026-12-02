@@ -14,6 +14,7 @@ use App\Core\App;
 
 use App\Services\MailLogService;
 use App\Services\MailerService;
+use App\Twig\ViewEnvironment;
 use App\Utils\Helper;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -124,7 +125,7 @@ final class ReleaseMailApi extends RqwatchApi
 				$err_msg, 'error');
 		}
 
-		$result = $service->releaseHtmlMail($recipients, $maillog);
+		$result = $service->releaseHtmlMail($recipients, $maillog, ViewEnvironment::withoutRequest());
 
 		if ($result->complete()) {
 			$runtime = $this->getRuntime();

@@ -26,12 +26,15 @@ use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
 use Closure;
+use RuntimeException;
 
 /*
  The Twig environment of the views (app/Views), which the pages and the
  mails are rendered with: create() builds it, with rqwatch's functions and
  filters; addGlobals() sets the names, links and settings every view may
- show. ViewController::twigView() keeps one for a request.
+ show. ViewController::twigView() keeps one for a request;
+ withoutRequest() is for a mail sent outside a page: a cron's, the API's, a
+ notification link's.
 */
 final class ViewEnvironment
 {
@@ -76,6 +79,18 @@ final class ViewEnvironment
 		);
 
 		$twig->addExtension(new RqwatchExtension($urlGenerator, $csrfManager));
+
+		return $twig;
+	}
+
+	// Views with no request behind them: a template that asks for a route or
+	// a CSRF token is an error saying so. The mail templates ask for neither.
+	public static function withoutRequest(): Environment {
+		$twig = self::create(
+			static fn (): never => throw new RuntimeException('Views without a request have no URL generator'),
+			static fn (): never => throw new RuntimeException('Views without a request have no CSRF manager'),
+		);
+		self::addGlobals($twig);
 
 		return $twig;
 	}

@@ -61,7 +61,7 @@ class Controller implements RoutedController
 	/*
 	 The Router builds controllers without arguments (Symfony's
 	 ControllerResolver) and then injects these through setRequest() and
-	 setUrlGenerator(); a cron builds a ViewController for twigView() only.
+	 setUrlGenerator().
 	*/
 	/** @psalm-suppress PropertyNotSetInConstructor set by setRequest() */
 	protected Request $request;

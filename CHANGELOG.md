@@ -9,6 +9,12 @@
 - Templates: remove classes no rule styles
 - composer luacheck, the Rspamd Lua rules
 - Move search filters from FormHelper to SearchFilters
+- Move the mail CSS classes from Helper to MailClasses
+- Move getCustomMapConfigs from MapService to MapInventory
+- Move the import_spool switch from MailLogSpool to Config
+- Router injects through RoutedController, not Controller
+- Move the Twig environment from ViewController to ViewEnvironment
+- MailerService takes its Twig
 
 ### 2026-12-01
 - PHP 8.3 is no longer supported or tested (it still runs for now); use PHP 8.4 or 8.5

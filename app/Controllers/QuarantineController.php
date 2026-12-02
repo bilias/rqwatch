@@ -19,6 +19,8 @@ use App\Services\MailLogService;
 use App\Services\MailTokenService;
 use App\Services\MailerService;
 
+use App\Twig\ViewEnvironment;
+
 use App\Utils\Helper;
 
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -225,7 +227,7 @@ final class QuarantineController extends ViewController
 		$recipient = $tokenRow->recipient_email;
 
 		if (Helper::serverAlias() === $maillog->server) {
-			$released = $service->releaseHtmlMail([$recipient], $maillog)->complete();
+			$released = $service->releaseHtmlMail([$recipient], $maillog, ViewEnvironment::withoutRequest())->complete();
 		} else {
 			$released = $service->releaseMailViaApi([$recipient], $maillog->id, $maillog->server, $recipient)->complete();
 		}

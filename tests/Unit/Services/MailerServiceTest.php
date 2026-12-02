@@ -17,13 +17,14 @@
  it as a message/rfc822 attachment, 8bit, under the name given; a path
  outside QUARANTINE_DIR sends nothing. A mail that cannot be built or sent
  is logged and reported as not sent. A recording transport stands in for
- MAILER_DSN's. Without a Twig environment of its own, a mail is rendered
- with the application's views (the cron's: uncached).
+ MAILER_DSN's. With ViewEnvironment's views without a request (the cron's:
+ uncached), the application's mail templates are rendered.
 */
 
 namespace Tests\Unit\Services;
 
 use App\Services\MailerService;
+use App\Twig\ViewEnvironment;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -233,7 +234,7 @@ final class MailerServiceTest extends UnitTestCase
 			}
 		};
 		(new ReflectionProperty(MailerService::class, 'transport'))->setValue(null, fn (string $dsn): TransportInterface => $transport);
-		$this->assertTrue((new MailerService($this->log))->sendTemplatedEmail(
+		$this->assertTrue((new MailerService($this->log, ViewEnvironment::withoutRequest()))->sendTemplatedEmail(
 			from: 'rqwatch@example.org',
 			recipients: ['alice@example.org'],
 			subject: 'Released',
@@ -262,7 +263,7 @@ final class MailerServiceTest extends UnitTestCase
 		$rows = fn (string $html): array => array_map(static fn (string $line): string => trim(strip_tags($line)), array_filter(explode("\n", $html), fn (string $line): bool => str_contains($line, 'To:</th>')));
 		foreach (['mail/notify.html.twig' => ['To:team@example.org'], 'mail/notify_admin.html.twig' => ['RCPT To:bob@example.org', 'To:team@example.org']] as $template => $expected) {
 			$this->sent = [];
-			$this->assertTrue((new MailerService($this->log))->sendTemplatedEmail('rqwatch@example.org', ['alice@example.org'], 'Quarantined', $template, 'Quarantined', $context));
+			$this->assertTrue((new MailerService($this->log, ViewEnvironment::withoutRequest()))->sendTemplatedEmail('rqwatch@example.org', ['alice@example.org'], 'Quarantined', $template, 'Quarantined', $context));
 			$this->assertSame($expected, array_values($rows((string) $this->email()->getHtmlBody())), $template);
 		}
 		$this->assertSame([], $this->log->lines);
