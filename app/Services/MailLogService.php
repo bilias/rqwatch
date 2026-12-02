@@ -17,7 +17,6 @@ use App\Core\App;
 use App\Core\Database\Row;
 
 use App\Utils\Helper;
-use App\Utils\FormHelper;
 use App\Utils\ParserWarnings;
 
 use App\Models\MailLog;
@@ -59,7 +58,7 @@ use Exception;
 use InvalidArgumentException;
 
 /**
- * @phpstan-import-type SearchFilter from FormHelper
+ * @phpstan-import-type SearchFilter from SearchFilters
  * @phpstan-type MailStats array{count: int, first: string|null, last: string|null, stored: int, notified: int, released: int, has_virus: int, action: array<string, int>}
  * @phpstan-type ReportRow array{total: int, total_size: int|null, total_stored: int, ...<string, string|null>}
  */
@@ -126,7 +125,7 @@ final class MailLogService
 	 */
 	public function getQueryByFilters(Builder $query, array $filters): Builder {
 		if (!empty($filters)) {
-			$filters = FormHelper::getFilterByName($filters, $this->adminFieldsAllowed());
+			$filters = SearchFilters::getFilterByName($filters, $this->adminFieldsAllowed());
 		}
 
 		if (!empty($filters)) {
@@ -233,7 +232,7 @@ final class MailLogService
 
 	/*
 	 The operator the three filters below put into raw SQL. $c is a
-	 FormHelper::getChoices() value (getFilterByName() drops any other
+	 SearchFilters::getChoices() value (getFilterByName() drops any other
 	 choice); the match makes that hold here too, whatever the caller, and
 	 throws on anything else.
 	*/
@@ -247,7 +246,7 @@ final class MailLogService
 	/*
 	 The cron marks a skipped notification as notified NULL. = and <> against
 	 0/1 use notified_index; any other operator compares the 0/1 expression.
-	 $c is always a FormHelper::getChoices() value.
+	 $c is always a SearchFilters::getChoices() value.
 	*/
 	/** @param Builder<MailLog> $query */
 	private function filterByNotificationSkipped(Builder $query, string $c, string $v): void {
@@ -260,7 +259,7 @@ final class MailLogService
 			return;
 		}
 
-		// nosemgrep: rqwatch-raw-sql -- $c is a FormHelper::getChoices() operator; value bound
+		// nosemgrep: rqwatch-raw-sql -- $c is a SearchFilters::getChoices() operator; value bound
 		$query->whereRaw("(`notified` IS NULL) {$this->rawOperator($c)} ?", [$v]);
 	}
 
@@ -268,7 +267,7 @@ final class MailLogService
 	 Fuzzy hit: the mail hit a learned mail (mail_log_fuzzy_hits). = and <>
 	 against 0/1 are EXISTS / NOT EXISTS on mail_log_id_index; any other
 	 operator compares the EXISTS as 0/1. $c is always a
-	 FormHelper::getChoices() value.
+	 SearchFilters::getChoices() value.
 	*/
 	/** @param Builder<MailLog> $query */
 	private function filterByFuzzyHit(Builder $query, string $c, string $v): void {
@@ -283,7 +282,7 @@ final class MailLogService
 		}
 
 		$sub = $exists($query->getQuery()->newQuery());
-		// nosemgrep: rqwatch-raw-sql -- $c is a FormHelper::getChoices() operator; subquery bindings passed
+		// nosemgrep: rqwatch-raw-sql -- $c is a SearchFilters::getChoices() operator; subquery bindings passed
 		$query->whereRaw("(EXISTS ({$sub->toSql()})) {$this->rawOperator($c)} ?", [...$sub->getBindings(), $v]);
 	}
 
@@ -295,7 +294,7 @@ final class MailLogService
 	 (52 ms vs 0.31-0.81 s measured), without one EXISTS stays cheaper for
 	 the stats (1.1 s vs 2.8 s). = 0 is NOT EXISTS, probed per mail either way.
 	 Any other operator compares the EXISTS as 0/1. $c is always a
-	 FormHelper::getChoices() value.
+	 SearchFilters::getChoices() value.
 	*/
 	/**
 	 * @param Builder<MailLog> $query
@@ -325,7 +324,7 @@ final class MailLogService
 
 		if (!in_array($c, ['=', '<>'], true) || !in_array($v, ['0', '1'], true)) {
 			$sub = $hits($query->getQuery()->newQuery());
-			// nosemgrep: rqwatch-raw-sql -- $c is a FormHelper::getChoices() operator; subquery bindings passed
+			// nosemgrep: rqwatch-raw-sql -- $c is a SearchFilters::getChoices() operator; subquery bindings passed
 			$query->whereRaw("(EXISTS ({$sub->toSql()})) {$this->rawOperator($c)} ?", [...$sub->getBindings(), $v]);
 			return;
 		}

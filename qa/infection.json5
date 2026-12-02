@@ -21,7 +21,7 @@
 		"UnwrapArrayMerge": {
 			"ignore": [
 				// $release_to is still empty there
-				"App\\Controllers\\MailLogController::releaseMail::1014"
+				"App\\Controllers\\MailLogController::releaseMail::1015"
 			]
 		},
 		"UnwrapArrayUnique": {
@@ -29,7 +29,7 @@
 				// a text twice in str_replace()'s list replaces nothing more
 				"App\\Core\\Logging\\SecretRedactor::loadEnv::71",
 				// a repeated address does not change array_intersect()'s count
-				"App\\Controllers\\MailLogController::releaseMail::981"
+				"App\\Controllers\\MailLogController::releaseMail::982"
 			]
 		},
 		"Catch_": {
@@ -52,7 +52,7 @@
 				"App\\Services\\MapService::getPaginatedMapCombined::566",
 				// the loop sets every id's counts again: the defaults only reach an empty result
 				"App\\Services\\MapHitService::entryHits::511",
-				"App\\Services\\MailLogService::getPaginatedQuarantine::1399",
+				"App\\Services\\MailLogService::getPaginatedQuarantine::1398",
 				// 'required' => true is the default
 				"App\\Forms\\CustomMapConfigForm::buildForm::37",
 				"App\\Forms\\CustomMapConfigForm::buildForm::65",
@@ -69,14 +69,14 @@
 				"App\\Forms\\MailAliasSearchForm::buildForm::40",
 				"App\\Forms\\MapSearchForm::buildForm::38",
 				"App\\Forms\\UserSearchForm::buildForm::40",
-				"App\\Forms\\SearchForm::buildForm::39",
-				"App\\Forms\\SearchForm::buildForm::48",
+				"App\\Forms\\SearchForm::buildForm::40",
+				"App\\Forms\\SearchForm::buildForm::49",
 				// 'mapped' => true is the default
 				"App\\Forms\\MapSearchForm::buildForm::49",
 				"App\\Forms\\MapSearchForm::buildForm::52",
 				// the EXISTS subquery has no bindings of its own; dropping $v is killed
-				"App\\Services\\MailLogService::filterByFuzzyHit::287",
-				"App\\Services\\MailLogService::filterByMapHit::329"
+				"App\\Services\\MailLogService::filterByFuzzyHit::286",
+				"App\\Services\\MailLogService::filterByMapHit::328"
 			]
 		},
 		"BitwiseOr": {
@@ -95,14 +95,14 @@
 				"App\\Utils\\Helper::formatSizeUnits::500",
 				"App\\Utils\\Helper::formatSizeUnits::502",
 				// the score is a float sum: it divides by an int as a float
-				"App\\Services\\MailLogService::getSymbolsReport::877"
+				"App\\Services\\MailLogService::getSymbolsReport::876"
 			]
 		},
 		"CastInt": {
 			"ignore": [
 				// the page prints it through |nf, which formats '30' as 30
-				"App\\Controllers\\MailLogController::showQuarantine::667",
-				"App\\Controllers\\MailLogController::showQuarantinePerMonth::714",
+				"App\\Controllers\\MailLogController::showQuarantine::668",
+				"App\\Controllers\\MailLogController::showQuarantinePerMonth::715",
 				// a weight checked to be digits compares and adds as its number
 				"App\\Controllers\\FuzzyController::learn::187",
 				"App\\Controllers\\FuzzyController::boost::282",
@@ -129,10 +129,10 @@
 		"CastString": {
 			"ignore": [
 				// a logged-in session always holds the user's email
-				"App\\Controllers\\MailLogController::releaseMail::981",
-				"App\\Controllers\\MailLogController::releaseMail::1004",
+				"App\\Controllers\\MailLogController::releaseMail::982",
+				"App\\Controllers\\MailLogController::releaseMail::1005",
 				// a numeric map name as an int key: isset(), array_unique() and the URL read it as its text
-				"App\\Controllers\\MailLogController::symbolLinks::891",
+				"App\\Controllers\\MailLogController::symbolLinks::892",
 				// an int header value goes out as its digits, Symfony makes it text
 				"App\\Services\\FuzzyService::deleteHashes::706",
 				"App\\Services\\FuzzyService::fuzzyAdd::776",
@@ -155,7 +155,7 @@
 				// a null qid reaches a string parameter only past the database lookup
 				"App\\Services\\FuzzyService::learnLocal::315",
 				// null interpolates as '' as well
-				"App\\Services\\MailLogService::detailByQid::1493"
+				"App\\Services\\MailLogService::detailByQid::1492"
 			]
 		},
 		"Concat": {
@@ -188,7 +188,7 @@
 				// the closure sets it before it is read
 				"App\\Services\\MapService::delMapAllEntries::1407",
 				// $m[0] is the whole 'Y-m', which (int) reads as its year
-				"App\\Controllers\\MailLogController::showResults::215",
+				"App\\Controllers\\MailLogController::showResults::216",
 				// an id that is not digits is refused either way ($id <= 0)
 				"App\\Api\\ReleaseMailApi::handle::64",
 				// showMap(): ?entry= of 0 or below is no entry either way ($entry_filter > 0)
@@ -199,22 +199,22 @@
 				"App\\Controllers\\MapHitController::showMails::94",
 				// ?page defaults to 1; 0 is read as 1 too, by paginate(), Collection::forPage() and
 				// MailLogService's own pages (max(1, $page))
-				"App\\Services\\MailLogService::getPaginatedByIds::713",
-				"App\\Services\\MailLogService::getPaginatedAll::1010",
-				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1342",
+				"App\\Services\\MailLogService::getPaginatedByIds::712",
+				"App\\Services\\MailLogService::getPaginatedAll::1009",
+				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1341",
 				"App\\Controllers\\FuzzyController::showAll::52",
 				"App\\Controllers\\FuzzyController::search::93",
 				"App\\Controllers\\FuzzyController::showHitMails::137",
 				"App\\Controllers\\MailAliasController::showAll::73",
 				"App\\Controllers\\MailAliasController::searchAlias::130",
-				"App\\Controllers\\MailLogController::showAll::118",
-				"App\\Controllers\\MailLogController::showResults::236",
-				"App\\Controllers\\MailLogController::showVirusMails::479",
-				"App\\Controllers\\MailLogController::showDay::518",
-				"App\\Controllers\\MailLogController::showQuarantineDay::553",
-				"App\\Controllers\\MailLogController::showQuarantineMonth::592",
-				"App\\Controllers\\MailLogController::showQuarantine::638",
-				"App\\Controllers\\MailLogController::showQuarantinePerMonth::685",
+				"App\\Controllers\\MailLogController::showAll::119",
+				"App\\Controllers\\MailLogController::showResults::237",
+				"App\\Controllers\\MailLogController::showVirusMails::480",
+				"App\\Controllers\\MailLogController::showDay::519",
+				"App\\Controllers\\MailLogController::showQuarantineDay::554",
+				"App\\Controllers\\MailLogController::showQuarantineMonth::593",
+				"App\\Controllers\\MailLogController::showQuarantine::639",
+				"App\\Controllers\\MailLogController::showQuarantinePerMonth::686",
 				"App\\Controllers\\MapController::showAllMaps::183",
 				"App\\Controllers\\MapController::showCustomMapsConfig::291",
 				"App\\Controllers\\MapController::showMap::543",
@@ -251,7 +251,7 @@
 				// an empty search, the same
 				"App\\Forms\\FuzzySearchForm::buildForm::51",
 				"App\\Forms\\UserSearchForm::buildForm::50",
-				"App\\Forms\\SearchForm::buildForm::62",
+				"App\\Forms\\SearchForm::buildForm::63",
 				// 7 zero bytes differ from 8 only in the reserved ::/56
 				"App\\Core\\Auth\\LoginThrottle::keyFor::290",
 				// a shift by 9 masks the byte to 0, as a shift by 8 does
@@ -264,10 +264,10 @@
 				// -1 is below 1 as 0 is: no limit, or the default
 				"App\\Services\\MapService::userMapQuotaReached::180",
 				// page 0 is page 1: paginate() and the paginator take a falsy page as the current one (1, with no resolver set), and forPage() starts at offset 0
-				"App\\Services\\MailLogService::getPaginatedDay::1294",
-				"App\\Services\\MailLogService::getPaginatedQuarantineDay::1318",
-				"App\\Services\\MailLogService::getPaginatedQuarantine::1382",
-				"App\\Services\\MailLogService::getPaginatedQuarantinePerMonth::1404",
+				"App\\Services\\MailLogService::getPaginatedDay::1293",
+				"App\\Services\\MailLogService::getPaginatedQuarantineDay::1317",
+				"App\\Services\\MailLogService::getPaginatedQuarantine::1381",
+				"App\\Services\\MailLogService::getPaginatedQuarantinePerMonth::1403",
 				"App\\Services\\MailAliasService::getPaginatedAll::147",
 				"App\\Services\\MailAliasService::searchPaginatedAll::169",
 				"App\\Services\\UserService::getPaginatedAll::135"
@@ -289,8 +289,8 @@
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
 				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
 				// the status is already 200, or 207: getContent(true) throws only for 3xx-5xx
-				"App\\Services\\MailLogService::releaseMailViaApi::1967",
-				"App\\Services\\MailLogService::releaseMailViaApi::1976"
+				"App\\Services\\MailLogService::releaseMailViaApi::1966",
+				"App\\Services\\MailLogService::releaseMailViaApi::1975"
 			]
 		},
 		"GreaterThan": {
@@ -313,7 +313,7 @@
 		"IncrementInteger": {
 			"ignore": [
 				// every month has a day 2: checkdate() only tells whether the month and year are real
-				"App\\Controllers\\MailLogController::showResults::214",
+				"App\\Controllers\\MailLogController::showResults::215",
 				// the quota is reached only with USER_MAP_MAX_ENTRIES set above 0, so the fallback never shows
 				"App\\Controllers\\MapController::addMapEntry::723",
 				// a prefix is 0 bits or more: starting at 0 credits the entries -1 does
@@ -452,7 +452,7 @@
 		"CloneRemoval": {
 			// the query's last use: changing it changes nothing after
 			"ignore": [
-				"App\\Services\\MailLogService::collectStats::1254",
+				"App\\Services\\MailLogService::collectStats::1253",
 				"App\\Services\\MapHitService::combinedEntries::258",
 				"App\\Services\\MapHitService::customEntries::295",
 				"App\\Services\\MapHitService::symbolIds::883",
@@ -467,7 +467,7 @@
 		"ReturnRemoval": {
 			"ignore": [
 				// no recipient: without the return nothing is sent or saved either, and the same empty result follows
-				"App\\Services\\MailLogService::releaseHtmlMail::1864",
+				"App\\Services\\MailLogService::releaseHtmlMail::1863",
 				// the same redirect follows the try
 				"App\\Controllers\\LoginController::logout_openidc::134",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
@@ -535,8 +535,8 @@
 		"SpreadRemoval": {
 			// whereRaw()'s bindings are flattened (Arr::flatten): a nested list binds as its items
 			"ignore": [
-				"App\\Services\\MailLogService::filterByFuzzyHit::287",
-				"App\\Services\\MailLogService::filterByMapHit::329"
+				"App\\Services\\MailLogService::filterByFuzzyHit::286",
+				"App\\Services\\MailLogService::filterByMapHit::328"
 			]
 		},
 		"TrueValue": {
@@ -547,7 +547,7 @@
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::211",
 				"App\\Core\\Database\\MigrationStatus::loadPersistedState::218",
 				// only the keys of $seen are read
-				"App\\Services\\MailLogService::getSymbolsReport::869",
+				"App\\Services\\MailLogService::getSymbolsReport::868",
 				// only the keys of $hashes are read
 				"App\\Services\\FuzzyService::sharedWith::399"
 			]
@@ -563,8 +563,8 @@
 		"UnwrapArrayFilter": {
 			"ignore": [
 				// no recipient is blank: blanks and repeats change neither array_intersect()'s count nor the release list (mail_recipients is checked not empty first)
-				"App\\Controllers\\MailLogController::releaseMail::981",
-				"App\\Controllers\\MailLogController::releaseMail::1014",
+				"App\\Controllers\\MailLogController::releaseMail::982",
+				"App\\Controllers\\MailLogController::releaseMail::1015",
 				// http_build_query() leaves null values out anyway (the redirect and the page links)
 				"App\\Controllers\\MapController::searchMapEntry::1144",
 				// an empty whitelist entry only matches an empty client IP, which is never throttled
@@ -576,8 +576,8 @@
 		"UnwrapStrToLower": {
 			"ignore": [
 				// mail_recipients is lowercased already, and the disabled form field holds it
-				"App\\Controllers\\MailLogController::releaseMail::983",
-				"App\\Controllers\\MailLogController::releaseMail::985",
+				"App\\Controllers\\MailLogController::releaseMail::984",
+				"App\\Controllers\\MailLogController::releaseMail::986",
 				// the form allows only lowercase map names
 				"App\\Controllers\\MapController::customMapConfigValues::80"
 			]
@@ -609,8 +609,8 @@
 				// usort() numbers the list anew
 				"App\\Core\\Logging\\SecretRedactor::loadEnv::71",
 				// the filters are only iterated, and appended to after: their keys show nowhere
-				"App\\Controllers\\MailLogController::showResults::181",
-				"App\\Controllers\\MailLogController::showResults::217",
+				"App\\Controllers\\MailLogController::showResults::182",
+				"App\\Controllers\\MailLogController::showResults::218",
 				// its callers only implode() the list
 				"App\\Controllers\\UserController::getMailAliases::615",
 				// a header's values are sent in order, their keys not at all
@@ -620,11 +620,11 @@
 				// in_array() does not need list keys
 				"App\\Core\\Auth\\LoginThrottle::__construct::80",
 				// pluck() gives a list, and array_merge() renumbers
-				"App\\Services\\MailLogService::getSymbolsReport::890",
-				"App\\Services\\MailLogService::getVirusMailIds::977",
+				"App\\Services\\MailLogService::getSymbolsReport::889",
+				"App\\Services\\MailLogService::getVirusMailIds::976",
 				// rsort() and array_chunk() renumber; the recipients are only iterated, or spread into to() by position
-				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1363",
-				"App\\Services\\MailLogService::releaseHtmlMail::1859",
+				"App\\Services\\MailLogService::getPaginatedQuarantineMonth::1362",
+				"App\\Services\\MailLogService::releaseHtmlMail::1858",
 				// pluck() gives the ids as a list already
 				"App\\Services\\FuzzyService::recordHits::471",
 				"App\\Services\\FuzzyService::getHitMailIds::497",
@@ -665,7 +665,7 @@
 		"CatchBlockRemoval": {
 			"ignore": [
 				// a TransportException is an Exception, and both catches do the same
-				"App\\Services\\MailLogService::getMailObjectViaApi::1659"
+				"App\\Services\\MailLogService::getMailObjectViaApi::1658"
 			]
 		},
 		"FunctionCallRemoval": {

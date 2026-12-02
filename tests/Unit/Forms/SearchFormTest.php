@@ -23,7 +23,7 @@ use App\Core\App;
 use App\Core\AppContainer;
 use App\Core\Database\MigrationStatus;
 use App\Forms\SearchForm;
-use App\Utils\FormHelper;
+use App\Services\SearchFilters;
 use ArrayObject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Form\Extension\HttpFoundation\HttpFoundationExtension;
@@ -80,8 +80,8 @@ final class SearchFormTest extends UnitTestCase
 	public function testFilters(): void {
 		$admin = self::factory()->create(SearchForm::class, null, ['is_admin' => true])->get('filter')->getConfig()->getOption('choices');
 		$user = self::factory()->create(SearchForm::class, null, ['is_admin' => false])->get('filter')->getConfig()->getOption('choices');
-		$this->assertSame(FormHelper::getSearchFilters(true), $admin);
-		$this->assertSame(FormHelper::getSearchFilters(false), $user);
+		$this->assertSame(SearchFilters::getSearchFilters(true), $admin);
+		$this->assertSame(SearchFilters::getSearchFilters(false), $user);
 		// a user has no symbols search unless shown their options ($show_user_rspamd_symbols 'all')
 		$this->assertSame(['Rspamd symbols' => 'Rspamd symbols', 'Server' => 'Server'], array_diff_key($admin, $user));
 	}
@@ -93,7 +93,7 @@ final class SearchFormTest extends UnitTestCase
 			$fields[$name] = [$child->vars['label'] ?? null, $child->vars['required'] ?? null];
 		}
 		$this->assertSame(['filter' => ['Filter: ', true], 'choice' => ['Choice: ', true], 'value' => [null, false], 'search' => ['Add', null]], $fields);
-		$this->assertSame(FormHelper::getSearchChoices(), self::factory()->create(SearchForm::class, null, ['is_admin' => false])
+		$this->assertSame(SearchFilters::getSearchChoices(), self::factory()->create(SearchForm::class, null, ['is_admin' => false])
 			->get('choice')->getConfig()->getOption('choices'));
 	}
 

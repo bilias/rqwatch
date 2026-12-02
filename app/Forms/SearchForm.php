@@ -29,6 +29,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\HttpFoundation\Request;
 
 use App\Utils\FormHelper;
+use App\Services\SearchFilters;
 
 /** @extends AbstractType<array<string, mixed>> */
 final class SearchForm extends AbstractType
@@ -40,7 +41,7 @@ final class SearchForm extends AbstractType
 				'required' => true,
 				'label' => 'Filter: ',
 				// a bool, as configureOptions() requires
-				'choices' => FormHelper::getSearchFilters($options['is_admin'] === true),
+				'choices' => SearchFilters::getSearchFilters($options['is_admin'] === true),
 				'constraints' => [
 					new NotBlank(),
 				],
@@ -48,7 +49,7 @@ final class SearchForm extends AbstractType
 			->add('choice', ChoiceType::class, [
 				'required' => true,
 				'label' => 'Choice: ',
-				'choices' => FormHelper::getSearchChoices(),
+				'choices' => SearchFilters::getSearchChoices(),
 				'constraints' => [
 					new NotBlank(),
 				],
@@ -129,7 +130,7 @@ final class SearchForm extends AbstractType
 		// labels are not duplicated here.
 		/** @var mixed $choice */
 		$choice = $data['choice'] ?? null;
-		$operator = is_string($choice) ? (FormHelper::getChoices()[$choice] ?? null) : null;
+		$operator = is_string($choice) ? (SearchFilters::getChoices()[$choice] ?? null) : null;
 
 		if ($operator !== 'REGEXP' && $operator !== 'NOT REGEXP') {
 			return;

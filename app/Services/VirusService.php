@@ -14,12 +14,11 @@ use App\Core\App;
 
 use App\Configuration\AppConfig;
 
-use App\Utils\FormHelper;
 use Psr\Log\LoggerInterface;
 
 use Throwable;
 
-/** @phpstan-import-type SearchFilter from FormHelper */
+/** @phpstan-import-type SearchFilter from SearchFilters */
 final class VirusService
 {
 	// report windows, today included

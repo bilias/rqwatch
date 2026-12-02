@@ -14,8 +14,7 @@
  field that is not text) fails with the form or field named; it does not
  read as empty. The same for a form's own options: the CSS class merge, a
  text option and a list of text. formCreator() names a form by form_name or
- by its type, and reads the request into it. The search operators are
- pinned.
+ by its type, and reads the request into it.
 */
 
 namespace Tests\Unit\Helpers;
@@ -190,21 +189,6 @@ final class FormDataTest extends UnitTestCase
 			$this->assertSame('named_form_probe', $form->getName());
 			$this->assertTrue($form->isSubmitted());
 		}
-	}
-
-	public function testSearchOperators(): void {
-		$this->assertSame([
-			'is equal to' => '=',
-			'is not equal to' => '<>',
-			'contains' => 'LIKE',
-			'does not contain' => 'NOT LIKE',
-			'is greater than' => '>',
-			'is greater than or equal' => '>=',
-			'is less than' => '<',
-			'is less than or equal' => '<=',
-			'matches REGEXP' => 'REGEXP',
-			'not matches REGEXP' => 'NOT REGEXP',
-		], FormHelper::getChoices());
 	}
 
 	// a factory whose forms read a Request, as the app's does

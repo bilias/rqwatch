@@ -14,17 +14,17 @@
  and Map hit with the map hits, Fuzzy hit with fuzzy learning on and both
  fuzzy migrations done. A user does not get Server or Fuzzy hit. A search's
  filters map to their columns and operators; a filter or choice that is not
- offered maps to none, its value kept.
+ offered maps to none, its value kept. The operators are pinned.
 */
 
-namespace Tests\Unit\Helpers;
+namespace Tests\Unit\Services;
 
 use App\Configuration\Config;
 use App\Core\App;
 use App\Core\AppContainer;
 use App\Core\Database\MigrationStatus;
 use App\Inventory\Migrations;
-use App\Utils\FormHelper;
+use App\Services\SearchFilters;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Unit\UnitTestCase;
 
@@ -68,11 +68,11 @@ final class SearchFiltersTest extends UnitTestCase
 	public function testAllMigrationsDone(): void {
 		Config::set('fuzzy_learn_enable', true);
 		$this->complete(Migrations::MAIL_LOG_VIRUSES, Migrations::MAIL_LOG_FUZZY, Migrations::MAIL_LOG_FUZZY_HITS_MAILS, Migrations::MAP_HITS);
-		$this->assertSame(self::ALL, FormHelper::getFilters(true));
+		$this->assertSame(self::ALL, SearchFilters::getFilters(true));
 		// a user by default: no symbols search either, it matches their options
 		$user = self::ALL;
 		unset($user['Fuzzy hit (0/1)'], $user['Server'], $user['Rspamd symbols']);
-		$this->assertSame($user, FormHelper::getFilters(false));
+		$this->assertSame($user, SearchFilters::getFilters(false));
 	}
 
 	/** @return array<string, array{mixed, bool}> $show_user_rspamd_symbols, the user has the symbols search */
@@ -90,18 +90,18 @@ final class SearchFiltersTest extends UnitTestCase
 	#[DataProvider('userSymbols')]
 	public function testSymbolsSearchForUsers(mixed $setting, bool $searchable): void {
 		Config::set('show_user_rspamd_symbols', $setting);
-		$this->assertSame($searchable, in_array('symbols', FormHelper::getFilters(false), true));
-		$this->assertContains('symbols', FormHelper::getFilters(true));
+		$this->assertSame($searchable, in_array('symbols', SearchFilters::getFilters(false), true));
+		$this->assertContains('symbols', SearchFilters::getFilters(true));
 		// a search a user sends by its name anyway (a saved one, a made-up request) has no column: it is skipped
 		$search = [['filter' => 'Rspamd symbols', 'choice' => 'contains', 'value' => 's:bob@example.org']];
-		$this->assertSame($searchable, array_key_exists('filter', FormHelper::getFilterByName($search, false)[0]));
-		$this->assertArrayHasKey('filter', FormHelper::getFilterByName($search, true)[0]);
+		$this->assertSame($searchable, array_key_exists('filter', SearchFilters::getFilterByName($search, false)[0]));
+		$this->assertArrayHasKey('filter', SearchFilters::getFilterByName($search, true)[0]);
 	}
 
 	public function testNoMigrationsDone(): void {
 		Config::set('fuzzy_learn_enable', true);
 		$this->assertSame(array_diff_key(self::ALL, array_flip(['Fuzzy hit (0/1)', 'Virus', 'Local symbol', 'Map hit (0/1)'])),
-			FormHelper::getFilters(true));
+			SearchFilters::getFilters(true));
 	}
 
 	/** @return array<string, array{bool, list<string>, list<string>}> fuzzy learning on, migrations done, the filters they add */
@@ -123,9 +123,9 @@ final class SearchFiltersTest extends UnitTestCase
 	#[DataProvider('migrations')]
 	public function testFilterNeedsItsMigration(bool $fuzzy, array $done, array $added): void {
 		Config::set('fuzzy_learn_enable', $fuzzy);
-		$none = array_keys(FormHelper::getFilters(true));
+		$none = array_keys(SearchFilters::getFilters(true));
 		$this->complete(...$done);
-		$this->assertSame($added, array_values(array_diff(array_keys(FormHelper::getFilters(true)), $none)));
+		$this->assertSame($added, array_values(array_diff(array_keys(SearchFilters::getFilters(true)), $none)));
 	}
 
 	public function testFilterByName(): void {
@@ -134,7 +134,7 @@ final class SearchFiltersTest extends UnitTestCase
 			7 => ['value' => '10', 'filter' => 'score', 'choice' => '>='],
 			8 => ['value' => 'x', 'choice' => '='],
 			9 => ['value' => 'x', 'filter' => 'subject'],
-		], FormHelper::getFilterByName([
+		], SearchFilters::getFilterByName([
 			3 => ['filter' => 'Subject', 'choice' => 'contains', 'value' => 'invoice'],
 			7 => ['filter' => 'Score', 'choice' => 'is greater than or equal', 'value' => '10'],
 			8 => ['filter' => 'subject', 'choice' => 'is equal to', 'value' => 'x'],
@@ -144,13 +144,28 @@ final class SearchFiltersTest extends UnitTestCase
 
 	public function testAdminFilterByName(): void {
 		$search = [['filter' => 'Server', 'choice' => 'is equal to', 'value' => 'mx1']];
-		$this->assertSame([['value' => 'mx1', 'filter' => 'server', 'choice' => '=']], FormHelper::getFilterByName($search, true));
-		$this->assertSame([['value' => 'mx1', 'choice' => '=']], FormHelper::getFilterByName($search, false));
+		$this->assertSame([['value' => 'mx1', 'filter' => 'server', 'choice' => '=']], SearchFilters::getFilterByName($search, true));
+		$this->assertSame([['value' => 'mx1', 'choice' => '=']], SearchFilters::getFilterByName($search, false));
 	}
 
 	private function complete(string ...$migrations): void {
 		foreach ($migrations as $migration) {
 			$this->status->setMigrationState($migration, Migrations::STATUS_COMPLETED);
 		}
+	}
+
+	public function testSearchOperators(): void {
+		$this->assertSame([
+			'is equal to' => '=',
+			'is not equal to' => '<>',
+			'contains' => 'LIKE',
+			'does not contain' => 'NOT LIKE',
+			'is greater than' => '>',
+			'is greater than or equal' => '>=',
+			'is less than' => '<',
+			'is less than or equal' => '<=',
+			'matches REGEXP' => 'REGEXP',
+			'not matches REGEXP' => 'NOT REGEXP',
+		], SearchFilters::getChoices());
 	}
 }

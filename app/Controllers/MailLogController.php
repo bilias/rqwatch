@@ -25,6 +25,7 @@ use App\Configuration\Config;
 use App\Configuration\ConfigValidator;
 use App\Utils\Helper;
 use App\Utils\FormHelper;
+use App\Services\SearchFilters;
 
 use App\Charts\Chart;
 use App\Charts\ChartBuilder;
@@ -54,7 +55,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * @phpstan-import-type SearchFilter from FormHelper
+ * @phpstan-import-type SearchFilter from SearchFilters
  * @phpstan-import-type MapForm from MapInventory
  * @phpstan-import-type MailStats from MailLogService
  */
@@ -163,7 +164,7 @@ final class MailLogController extends ViewController
 			// a query parameter is text; an array is refused by the request bag
 			if (is_string($value)) {
 				// we don't require create_day migration status here
-				$key = array_search($field, FormHelper::getFilters($this->is_admin));
+				$key = array_search($field, SearchFilters::getFilters($this->is_admin));
 				if ($key !== false) {
 					$filters[] = [
 						'filter' => $key,
