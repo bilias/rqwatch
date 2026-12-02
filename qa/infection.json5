@@ -43,13 +43,13 @@
 				// username is set again just below
 				"App\\Controllers\\LoginController::finalizeAuthenticatedUser::556",
 				// the query selects its own columns: paginate()'s are only a default, and its count ignores them
-				"App\\Services\\MapService::getPaginatedMapCustom::540",
-				"App\\Services\\MapService::searchPaginatedMapCombined::402",
-				"App\\Services\\MapService::getPaginatedAllMapCombined::434",
-				"App\\Services\\MapService::searchPaginatedMapCustom::470",
-				"App\\Services\\MapService::getPaginatedAllMapCustom::491",
-				"App\\Services\\MapService::getPaginatedCustomMapConfigs::513",
-				"App\\Services\\MapService::getPaginatedMapCombined::566",
+				"App\\Services\\MapService::getPaginatedMapCustom::522",
+				"App\\Services\\MapService::searchPaginatedMapCombined::384",
+				"App\\Services\\MapService::getPaginatedAllMapCombined::416",
+				"App\\Services\\MapService::searchPaginatedMapCustom::452",
+				"App\\Services\\MapService::getPaginatedAllMapCustom::473",
+				"App\\Services\\MapService::getPaginatedCustomMapConfigs::495",
+				"App\\Services\\MapService::getPaginatedMapCombined::548",
 				// the loop sets every id's counts again: the defaults only reach an empty result
 				"App\\Services\\MapHitService::entryHits::511",
 				"App\\Services\\MailLogService::getPaginatedQuarantine::1398",
@@ -112,10 +112,10 @@
 				// a length of digits compares with an int as its number does
 				"App\\Services\\MapHitService::longestPrefix::347",
 				// a prefix of digits compares and subtracts as a number either way
-				"App\\Inventory\\MapInventory::validateIpOrCidr::523",
-				"App\\Inventory\\MapInventory::validateIpOrCidr::535",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::545",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::557",
 				// '8' and (int) '8' print the same; the prefix was checked to be digits
-				"App\\Inventory\\MapInventory::validateIpOrCidr::542",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::564",
 				// preg_match_all() false is not > 0 either
 				"App\\Utils\\Helper::extract_mail_relays::1035",
 				// a digits-only string compares with 0 as a number
@@ -145,11 +145,11 @@
 				// an int . 'B' is the same string
 				"App\\Utils\\Helper::formatSizeUnits::410",
 				// with partial output json_encode() returns text; false would concatenate as '' anyway
-				"App\\Services\\MapService::mapSymbols::272",
+				"App\\Services\\MapService::mapSymbols::254",
 				// json_encode() with JSON_PARTIAL_OUTPUT_ON_ERROR does not fail
 				"App\\Services\\FuzzyService::flags::112",
 				// inet_ntop() of a packed address does not fail
-				"App\\Inventory\\MapInventory::validateIpOrCidr::542",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::564",
 				// preg_replace() with this ASCII pattern does not fail
 				"App\\Models\\MailLog::logUnparsableMimeFrom::275",
 				// a null qid reaches a string parameter only past the database lookup
@@ -186,7 +186,7 @@
 		"DecrementInteger": {
 			"ignore": [
 				// the closure sets it before it is read
-				"App\\Services\\MapService::delMapAllEntries::1407",
+				"App\\Services\\MapService::delMapAllEntries::1389",
 				// $m[0] is the whole 'Y-m', which (int) reads as its year
 				"App\\Controllers\\MailLogController::showResults::216",
 				// an id that is not digits is refused either way ($id <= 0)
@@ -223,7 +223,7 @@
 				"App\\Controllers\\UserController::searchUser::164",
 				"App\\Controllers\\UserController::showAll::210",
 				// a two-field map form's config has two fields, so [0] is set whenever [1] is
-				"App\\Inventory\\MapInventory::getAvailableMapConfigs::407",
+				"App\\Inventory\\MapInventory::getAvailableMapConfigs::429",
 				// a prefix is 0 bits or more: starting below 0 at -2 credits the entries -1 does
 				"App\\Services\\MapHitService::longestPrefix::335",
 				// the mask's low bit is set only for an 8-bit remainder, which returns before it;
@@ -255,14 +255,14 @@
 				// 7 zero bytes differ from 8 only in the reserved ::/56
 				"App\\Core\\Auth\\LoginThrottle::keyFor::290",
 				// a shift by 9 masks the byte to 0, as a shift by 8 does
-				"App\\Inventory\\MapInventory::validateIpOrCidr::535",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::557",
 				// any total not above 0 is no total: no ratio
 				"App\\Charts\\ChartBuilder::createQuarantineChart::98",
 				"App\\Charts\\ChartBuilder::createQuarantinePerMonthChart::154",
 				// a byte either side of no size rounds to 0.0 MB (-0.0 === 0.0)
 				"App\\Charts\\ChartBuilder::createReportsDayChart::241",
 				// -1 is below 1 as 0 is: no limit, or the default
-				"App\\Services\\MapService::userMapQuotaReached::180",
+				"App\\Services\\MapService::userMapQuotaReached::179",
 				// page 0 is page 1: paginate() and the paginator take a falsy page as the current one (1, with no resolver set), and forPage() starts at offset 0
 				"App\\Services\\MailLogService::getPaginatedDay::1293",
 				"App\\Services\\MailLogService::getPaginatedQuarantineDay::1317",
@@ -279,9 +279,9 @@
 				"App\\Api\\MetadataImporterMultipartApi::save::130",
 				"App\\Api\\MetadataImporterMultipartApi::save::147",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
-				"App\\Services\\MapService::addMapCustomEntry::1116",
+				"App\\Services\\MapService::addMapCustomEntry::1098",
 				// inet_pton() of an address FILTER_VALIDATE_IP accepted does not fail
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::463",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::485",
 				// an answer found is cached for the full TTL whether or not it is called transient
 				"App\\Utils\\Helper::lookupPtr::1457",
 				"App\\Utils\\Helper::lookupA::1514",
@@ -339,8 +339,8 @@
 				"App\\Utils\\Helper::debugException::1364",
 				// array_pad() to 3 leaves the two values destructured unchanged; the line's
 				// other mutant, explode() limit 3, is killed by the 'a second slash' cases
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::457",
-				"App\\Inventory\\MapInventory::validateIpOrCidr::518",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::479",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::540",
 				// a byte either side of no size rounds to 0.0 MB
 				"App\\Charts\\ChartBuilder::createReportsDayChart::241"
 			]
@@ -418,8 +418,8 @@
 		"PregMatchRemoveFlags": {
 			"ignore": [
 				// the lines are split on line feeds, after CR and CRLF became one: none ends with a line feed
-				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::484",
-				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::490",
+				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::506",
+				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::512",
 				// the parser gives header values without a trailing line feed
 				"App\\Api\\MetadataImporterMultipartApi::handle::421",
 				// the D flag: mailparse drops a trailing line feed; the line's u flag mutant
@@ -436,7 +436,7 @@
 			// public, but only called inside its class (Eloquent calls accessors
 			// and mutators from inside the model)
 			"ignore": [
-				"App\\Services\\MapService::getMapCustomQuery::156",
+				"App\\Services\\MapService::getMapCustomQuery::155",
 				"App\\Services\\UserService::getSqlFromQuery::66",
 				"App\\Services\\MailAliasService::getSqlFromQuery::48",
 				"App\\Models\\MailLog::getMimeFromDecodedAttribute::200",
@@ -471,7 +471,7 @@
 				// the same redirect follows the try
 				"App\\Controllers\\LoginController::logout_openidc::134",
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
-				"App\\Services\\MapService::addMapCustomEntry::1116",
+				"App\\Services\\MapService::addMapCustomEntry::1098",
 				// the map pages test is_admin before user_can_delete
 				"App\\Controllers\\MapController::getUserCanDelete::1323",
 				// the same redirect follows the try
@@ -483,12 +483,12 @@
 				"App\\Core\\Middleware\\AuthMiddleware::sessionStillValid::101",
 				"App\\Core\\Middleware\\AuthMiddleware::sessionStillValid::106",
 				// an empty pattern ('' or '0') leaves no line either: false all the same, logged once
-				"App\\Services\\MapService::addMapCustomEntry::1065",
+				"App\\Services\\MapService::addMapCustomEntry::1047",
 				// LoginThrottle's listBlocked() and listCounters() give [] for no cache, clearIp() false
 				"App\\Services\\UserService::getLoginThrottles::442",
 				"App\\Services\\UserService::clearLoginThrottle::463",
 				// no map config has an empty model: the loop returns [] too
-				"App\\Inventory\\MapInventory::getMapsByModel::432",
+				"App\\Inventory\\MapInventory::getMapsByModel::454",
 				// past either, no row is left to insert, and an empty insert() runs no query
 				"App\\Services\\Import\\MailLogWriter::insertMailRecipients::217",
 				"App\\Services\\Import\\MailLogWriter::insertMailRecipients::236",
@@ -517,7 +517,7 @@
 				// an unknown action falls out of the switch to the same return "clean"
 				"App\\Twig\\MailClasses::get_row_class::101",
 				// inet_pton() fails on what FILTER_VALIDATE_IP refused, and the next check returns $value
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::459",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::481",
 				// without a cache, the calls on it fail inside their try and the same lookup follows
 				"App\\Utils\\Helper::my_gethostbyaddr::1403",
 				"App\\Utils\\Helper::my_gethostbyname::1473",
@@ -600,8 +600,8 @@
 				// the message starts with "error:" and ends with a quote: nothing to trim
 				"App\\Core\\Auth\\LdapAuth::getError::292",
 				// each line is trimmed, and blank lines dropped, after
-				"App\\Services\\MapService::mapEntryExists::590",
-				"App\\Services\\MapService::addMapCustomEntry::1086"
+				"App\\Services\\MapService::mapEntryExists::572",
+				"App\\Services\\MapService::addMapCustomEntry::1068"
 			]
 		},
 		"UnwrapArrayValues": {
@@ -616,7 +616,7 @@
 				// a header's values are sent in order, their keys not at all
 				"App\\Services\\FuzzyService::deleteHashes::707",
 				// implode() ignores the keys, and an empty array is [] with gaps or without
-				"App\\Services\\MapService::prepareSymbols::332",
+				"App\\Services\\MapService::prepareSymbols::314",
 				// in_array() does not need list keys
 				"App\\Core\\Auth\\LoginThrottle::__construct::80",
 				// pluck() gives a list, and array_merge() renumbers

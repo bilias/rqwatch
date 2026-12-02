@@ -99,7 +99,7 @@ deptrac:
     # the mailer renders its templates with the views' Twig
     App\Services\MailerService:
       - App\Controllers\ViewController
-    # the map table names each map's form, and reads the custom maps
+    # the map table names each map's form
     App\Inventory\MapInventory:
       - App\Forms\MapIpForm
       - App\Forms\MapMailFromForm
@@ -111,7 +111,6 @@ deptrac:
       - App\Forms\MapWithCustomFieldForm
       - App\Forms\MapWithOneFieldForm
       - App\Forms\MapWithTwoFieldsForm
-      - App\Services\MapService
   formatters:
     graphviz:
       groups:

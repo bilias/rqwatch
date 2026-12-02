@@ -24,15 +24,16 @@
  items_per_page each, with the URL given. A map's page is one entry's, or
  the idle ones with map hits on. The active virus skip map's enabled
  patterns, or null when they cannot be read. DEBUG_SEARCH_SQL logs the
- queries. A query error of a page, the configs or a custom map's field ends
- the request with "Query error" (500), the error in the log. A save or
- delete that is refused without an error (a model event cancels it) fails
- the change, and what follows it is not done.
+ queries. A query error of a page, the configs (MapInventory's) or a custom
+ map's field ends the request with "Query error" (500), the error in the
+ log. A save or delete that is refused without an error (a model event
+ cancels it) fails the change, and what follows it is not done.
 */
 
 namespace Tests\Unit\Services;
 
 use App\Configuration\Config;
+use App\Inventory\MapInventory;
 use App\Inventory\Migrations;
 use App\Models\CustomMapConfig;
 use App\Models\MapActivityLog;
@@ -62,7 +63,7 @@ final class MapConfigTest extends MapDatabaseTestCase
 	/** @return array<string, array{Closure(): mixed}> each read that ends the request when its query fails */
 	public static function reads(): array {
 		return [
-			'custom map configs' => [static fn (): mixed => MapService::getCustomMapConfigs()],
+			'custom map configs' => [static fn (): mixed => MapInventory::getCustomMapConfigs()],
 			'a custom map field' => [static fn (): mixed => MapService::getCustomField('phish')],
 			'combined entries searched' => [static fn (): mixed => self::user()->searchPaginatedMapCombined(1, '/maps', [], 'x', null)],
 			'all combined entries' => [static fn (): mixed => self::user()->getPaginatedAllMapCombined(1, '/maps', [])],

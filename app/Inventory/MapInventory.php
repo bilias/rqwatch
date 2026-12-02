@@ -33,8 +33,13 @@ use App\Forms\MapWithCustomFieldForm;
 use App\Forms\MapWithOneFieldForm;
 
 use App\Configuration\AppConfig;
-use App\Services\MapService;
+use App\Core\App;
+use App\Models\CustomMapConfig;
+use App\Utils\Helper;
 
+use Illuminate\Database\Eloquent\Collection;
+
+use Exception;
 use RuntimeException;
 use Symfony\Component\Form\FormTypeInterface;
 
@@ -138,6 +143,23 @@ final class MapInventory
 		return $config[$field];
 	}
 
+	/** @return Collection<int, CustomMapConfig> */
+	public static function getCustomMapConfigs(): Collection {
+		$query = CustomMapConfig::select(CustomMapConfig::SELECT_FIELDS)
+								  ->orderBy('map_name', 'ASC')
+								  ->orderBy('updated_at', 'DESC');
+
+		try {
+			$maps = $query
+				->get();
+		} catch (Exception $e) {
+			App::fileLogger()->error("Query error: " . $e->getMessage() . PHP_EOL);
+			Helper::failRequest("Query error");
+		}
+
+		return $maps;
+	}
+
 	// also need to create child form class in app/Forms
 	// and add the Form use at top
 	// $withCustom = false: the built-in maps only, without a query
@@ -237,7 +259,7 @@ final class MapInventory
 		];
 
 		// add custom map configs from db in config
-		$custom_map_configs = $withCustom ? MapService::getCustomMapConfigs() : null;
+		$custom_map_configs = $withCustom ? self::getCustomMapConfigs() : null;
 
 		// we have custom maps
 		if ($custom_map_configs !== null && $custom_map_configs->count() > 0) {

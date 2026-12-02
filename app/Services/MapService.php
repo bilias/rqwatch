@@ -30,7 +30,6 @@ use App\Inventory\MapInventory;
 use Psr\Log\LoggerInterface;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 use Closure;
@@ -191,23 +190,6 @@ final class MapService
 			$this->logger->error("[userMapQuotaReached] " . $e->getMessage());
 			return false;
 		}
-	}
-
-	/** @return Collection<int, CustomMapConfig> */
-	public static function getCustomMapConfigs(): Collection {
-		$query = CustomMapConfig::select(CustomMapConfig::SELECT_FIELDS)
-								  ->orderBy('map_name', 'ASC')
-								  ->orderBy('updated_at', 'DESC');
-
-		try {
-			$maps = $query
-				->get();
-		} catch (Exception $e) {
-			App::fileLogger()->error("Query error: " . $e->getMessage() . PHP_EOL);
-			Helper::failRequest("Query error");
-		}
-
-		return $maps;
 	}
 
 	/** @return array{field_name: string, field_label: string} */
