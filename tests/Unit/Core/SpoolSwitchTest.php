@@ -14,10 +14,9 @@
  setting, so a typo never drops a mail the spool would have kept.
 */
 
-namespace Tests\Unit\Import;
+namespace Tests\Unit\Core;
 
 use App\Configuration\Config;
-use App\Services\Import\MailLogSpool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Unit\UnitTestCase;
 
@@ -37,7 +36,7 @@ final class SpoolSwitchTest extends UnitTestCase
 	#[DataProvider('settings')]
 	public function testValid(mixed $value, bool $on): void {
 		Config::set('import_spool', $value);
-		$this->assertSame($on, MailLogSpool::enabled($this->log, 'QIDSPOOL1'));
+		$this->assertSame($on, Config::importSpoolEnabled($this->log, 'QIDSPOOL1'));
 		$this->assertSame([], $this->log->lines);
 	}
 
@@ -54,7 +53,7 @@ final class SpoolSwitchTest extends UnitTestCase
 	#[DataProvider('mistyped')]
 	public function testMistypedSpoolsAndLogs(mixed $value, string $type): void {
 		Config::set('import_spool', $value);
-		$this->assertTrue(MailLogSpool::enabled($this->log, 'QIDSPOOL1'));
+		$this->assertTrue(Config::importSpoolEnabled($this->log, 'QIDSPOOL1'));
 		$this->assertLogged("[MailLogSpool] QIDSPOOL1: import_spool must be true or false, not {$type} in config; spooling, as config.php's default");
 	}
 }

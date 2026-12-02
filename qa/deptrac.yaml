@@ -93,9 +93,6 @@ deptrac:
     # the router dispatches to the controllers
     App\Core\Routing\Router:
       - App\Controllers\Controller
-    # the kernel drains the failed-import spool
-    App\Core\Kernel:
-      - App\Services\Import\MailLogSpool
     # the mailer renders its templates with the views' Twig
     App\Services\MailerService:
       - App\Controllers\ViewController

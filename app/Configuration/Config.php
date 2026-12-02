@@ -101,6 +101,19 @@ final class Config {
 		return $servers;
 	}
 
+	/*
+	 The $import_spool switch; unset is off. Mistyped, it is on, as
+	 config.php ships it, and logged with $context (the qid, or boot).
+	*/
+	public static function importSpoolEnabled(LoggerInterface $logger, string $context): bool {
+		try {
+			return Config::getBool('import_spool') === true;
+		} catch (RuntimeException $e) {
+			$logger->error("[MailLogSpool] {$context}: " . $e->getMessage() . "; spooling, as config.php's default");
+			return true;
+		}
+	}
+
 	private static function typed(string $key, string $type): mixed {
 		/** @var mixed $value checked below */
 		$value = self::get($key);

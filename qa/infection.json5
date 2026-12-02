@@ -171,7 +171,7 @@
 				// the same default log file
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::38",
 				// Symfony's formatter styles an unclosed tag to the end of the line
-				"App\\Services\\Import\\MailLogSpool::drain::311",
+				"App\\Services\\Import\\MailLogSpool::drain::297",
 				// without the ':', model (one digit) and id still make one key per entry; the
 				// line's other two removals (model or id alone) are killed by MapHitRecordTest
 				"App\\Services\\MapHitService::optionEntries::226"
@@ -242,8 +242,8 @@
 				"App\\Api\\FuzzyMailApi::handle::58",
 				"App\\Api\\GetMailApi::handle::43",
 				// an unset spool limit or TTL is unusable as -1 as it is as 0
-				"App\\Services\\Import\\MailLogSpool::push::199",
-				"App\\Services\\Import\\MailLogSpool::push::200",
+				"App\\Services\\Import\\MailLogSpool::push::185",
+				"App\\Services\\Import\\MailLogSpool::push::186",
 				// a missing seen time expires the handle either way
 				"App\\Controllers\\QuarantineController::sessionToken::325",
 				// an empty password is refused by NotBlank before Length
@@ -358,7 +358,7 @@
 				// null and '' fall through the switch to the same "clean"
 				"App\\Twig\\MailClasses::get_row_class::85",
 				// without ALLOW_DEGRADED_DB the boot exits: no unit test sees the difference
-				"App\\Core\\Kernel::refuseOnErrors::192"
+				"App\\Core\\Kernel::refuseOnErrors::191"
 			]
 		},
 		"LogicalOr": {
@@ -404,7 +404,7 @@
 				// every caller has checked the table already (mail_logs in verifySchema())
 				"App\\Core\\Database\\Database::requireColumn::240",
 				// a required migration pending ends the boot (exit): Integration's BootTest
-				"App\\Core\\Kernel::verifyRequiredMigrations::274",
+				"App\\Core\\Kernel::verifyRequiredMigrations::273",
 				// a new Response is 200
 				"App\\Api\\MetadataImporterMultipartApi::handle::610"
 			]
@@ -493,7 +493,7 @@
 				"App\\Services\\Import\\MailLogWriter::insertMailRecipients::217",
 				"App\\Services\\Import\\MailLogWriter::insertMailRecipients::236",
 				// past it, a non-array's ['data'] ?? null is null: the next check returns null
-				"App\\Services\\Import\\MailLogSpool::payload::427",
+				"App\\Services\\Import\\MailLogSpool::payload::413",
 				// a column the row was loaded without reads as null anyway
 				"App\\Models\\MailLog::mailLogDataValue::407",
 				// a non-IPv6 value falls through to the same $ip
@@ -558,7 +558,7 @@
 		},
 		"UnwrapArrayDiffKey": {
 			// $before is a closure's get_defined_vars(), which is always []
-			"ignore": ["App\\Configuration\\Config::loadConfigFile::149"]
+			"ignore": ["App\\Configuration\\Config::loadConfigFile::162"]
 		},
 		"UnwrapArrayFilter": {
 			"ignore": [
