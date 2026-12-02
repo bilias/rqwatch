@@ -112,10 +112,10 @@
 				// a length of digits compares with an int as its number does
 				"App\\Services\\MapHitService::longestPrefix::347",
 				// a prefix of digits compares and subtracts as a number either way
-				"App\\Inventory\\MapInventory::validateIpOrCidr::484",
-				"App\\Inventory\\MapInventory::validateIpOrCidr::496",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::482",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::494",
 				// '8' and (int) '8' print the same; the prefix was checked to be digits
-				"App\\Inventory\\MapInventory::validateIpOrCidr::503",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::501",
 				// preg_match_all() false is not > 0 either
 				"App\\Utils\\Helper::extract_mail_relays::1035",
 				// a digits-only string compares with 0 as a number
@@ -149,7 +149,7 @@
 				// json_encode() with JSON_PARTIAL_OUTPUT_ON_ERROR does not fail
 				"App\\Services\\FuzzyService::flags::112",
 				// inet_ntop() of a packed address does not fail
-				"App\\Inventory\\MapInventory::validateIpOrCidr::503",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::501",
 				// preg_replace() with this ASCII pattern does not fail
 				"App\\Models\\MailLog::logUnparsableMimeFrom::275",
 				// a null qid reaches a string parameter only past the database lookup
@@ -253,7 +253,7 @@
 				// 7 zero bytes differ from 8 only in the reserved ::/56
 				"App\\Core\\Auth\\LoginThrottle::keyFor::290",
 				// a shift by 9 masks the byte to 0, as a shift by 8 does
-				"App\\Inventory\\MapInventory::validateIpOrCidr::496",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::494",
 				// any total not above 0 is no total: no ratio
 				"App\\Charts\\ChartBuilder::createQuarantineChart::98",
 				"App\\Charts\\ChartBuilder::createQuarantinePerMonthChart::154",
@@ -279,7 +279,7 @@
 				// Eloquent's save()/insert() is false only when a model event cancels it (none on these models); a failing query throws
 				"App\\Services\\MapService::addMapCustomEntry::1098",
 				// inet_pton() of an address FILTER_VALIDATE_IP accepted does not fail
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::424",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::422",
 				// an answer found is cached for the full TTL whether or not it is called transient
 				"App\\Utils\\Helper::lookupPtr::1457",
 				"App\\Utils\\Helper::lookupA::1514",
@@ -337,8 +337,8 @@
 				"App\\Utils\\Helper::debugException::1364",
 				// array_pad() to 3 leaves the two values destructured unchanged; the line's
 				// other mutant, explode() limit 3, is killed by the 'a second slash' cases
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::418",
-				"App\\Inventory\\MapInventory::validateIpOrCidr::479",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::416",
+				"App\\Inventory\\MapInventory::validateIpOrCidr::477",
 				// a byte either side of no size rounds to 0.0 MB
 				"App\\Charts\\ChartBuilder::createReportsDayChart::241"
 			]
@@ -416,8 +416,8 @@
 		"PregMatchRemoveFlags": {
 			"ignore": [
 				// the lines are split on line feeds, after CR and CRLF became one: none ends with a line feed
-				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::445",
-				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::451",
+				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::443",
+				"App\\Inventory\\MapInventory::canonicalUrlHostEntry::449",
 				// the parser gives header values without a trailing line feed
 				"App\\Api\\MetadataImporterMultipartApi::handle::421",
 				// the D flag: mailparse drops a trailing line feed; the line's u flag mutant
@@ -486,7 +486,7 @@
 				"App\\Services\\UserService::getLoginThrottles::442",
 				"App\\Services\\UserService::clearLoginThrottle::463",
 				// no map config has an empty model: the loop returns [] too
-				"App\\Inventory\\MapInventory::getMapsByModel::393",
+				"App\\Inventory\\MapInventory::getMapsByModel::391",
 				// past either, no row is left to insert, and an empty insert() runs no query
 				"App\\Services\\Import\\MailLogWriter::insertMailRecipients::217",
 				"App\\Services\\Import\\MailLogWriter::insertMailRecipients::236",
@@ -515,7 +515,7 @@
 				// an unknown action falls out of the switch to the same return "clean"
 				"App\\Twig\\MailClasses::get_row_class::101",
 				// inet_pton() fails on what FILTER_VALIDATE_IP refused, and the next check returns $value
-				"App\\Inventory\\MapInventory::canonicalIpOrCidr::420",
+				"App\\Inventory\\MapInventory::canonicalIpOrCidr::418",
 				// without a cache, the calls on it fail inside their try and the same lookup follows
 				"App\\Utils\\Helper::my_gethostbyaddr::1403",
 				"App\\Utils\\Helper::my_gethostbyname::1473",
