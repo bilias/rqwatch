@@ -16,8 +16,6 @@ use App\Core\App;
 
 use App\Core\Auth\AuthManager;
 
-use App\Services\MapService;
-
 use PhpIP\IP;
 use MaxMind\Db\Reader as MaxMindDbReader;
 
@@ -45,7 +43,7 @@ use InvalidArgumentException;
  * A stored Rspamd symbol, as sanitizeSymbols() guarantees it; rspamd's other
  * fields (group, description, ...) come along untyped
  * @phpstan-type RspamdSymbol array{name: string, score: int|float, options?: list<string>|null, ...}
- * What the pattern and fuzzy checks read: a name (get_symbol_class() passes only that)
+ * What the pattern and fuzzy checks read: a name (MailClasses::get_symbol_class() passes only that)
  * @phpstan-type NamedSymbol array{name: string, ...}
  * The fields MailLogService passes each mail text: MailLog's columns, plus
  * what that mail adds; the same array feeds the HTML template, hence open
@@ -254,19 +252,6 @@ final class Helper {
 	}
 
 	/** @param array<array-key, NamedSymbol> $symbols */
-	public static function checkForMap(array $symbols): bool {
-		foreach ($symbols as $symbol) {
-			$name = $symbol['name'];
-			if (!self::isFuzzySymbol($name)
-				&& (self::symbolMatches($name, 'local_symbol_patterns')
-					|| isset(MapService::mappedSymbolSet()[$name]))) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** @param array<array-key, NamedSymbol> $symbols */
 	public static function checkForWhitelist(array $symbols): bool {
 		foreach ($symbols as $symbol) {
 			if (self::symbolMatches($symbol['name'], 'whitelist_symbol_patterns')) {
@@ -308,85 +293,6 @@ final class Helper {
 			}
 		}
 		return false;
-	}
-
-	// change class depending on symbol
-	public static function get_symbol_class(?string $symbol = null): string {
-		if ($symbol !== null && $symbol !== '') {
-			if (($class = self::fuzzySymbolClass($symbol)) !== null) {
-				return $class;
-			}
-			// a detail line is "NAME:score:options"
-			$check = [['name' => explode(':', $symbol, 2)[0]]];
-			if (self::checkForWhitelist($check)) {
-				return 'whitelist';
-			}
-			if (self::checkForBlacklist($check)) {
-				return 'blacklist';
-			}
-			if (self::checkForMap($check)) {
-				return 'rqwatch_map';
-			}
-		}
-		return '';
-	}
-
-	/** @param array<array-key, RspamdSymbol>|null $symbols a mail's decoded symbols */
-	public static function get_action_details(?array $symbols = null): string {
-		if ($symbols !== null && $symbols !== []) {
-			if (self::checkForWhitelist($symbols)) {
-				return 'whitelist';
-			}
-			if (self::checkForBlacklist($symbols)) {
-				return 'blacklist';
-			}
-			if (self::checkForMap($symbols)) {
-				return 'rqwatch_map';
-			}
-		}
-		return '';
-	}
-
-	// change row class depending on action
-	/** @param array<array-key, RspamdSymbol>|null $symbols a mail's decoded symbols */
-	// a mail without an action (none in its metadata) renders as clean
-	public static function get_row_class(?string $action, ?array $symbols = null): string {
-		if ($symbols !== null && $symbols !== []) {
-			// green only if the whitelist won; a forced reject/discard keeps its colour
-			if (!in_array($action, ['reject', 'discard'], true) && self::checkForWhitelist($symbols)) {
-				return 'whitelist';
-			}
-			if (self::checkForBlacklist($symbols)) {
-				return 'blacklist';
-			}
-			/*
-			if (self::checkForMap($symbols)) {
-				return 'rqwatch_map';
-			}
-			*/
-		}
-
-		// what empty() meant: null, '' and '0' are no action
-		if ($action !== null && $action !== '' && $action !== '0') {
-			switch ($action) {
-				case 'no action':
-					return "clean";
-				case 'add header':
-					return "add_header";
-				case 'rewrite subject':
-					return "subject";
-				case 'greylist':
-				case 'soft reject':
-					return "greylist";
-				case 'reject':
-					return "reject";
-				case 'discard':
-					return "discard";
-				default:
-					return "clean";
-			}
-		}
-		return "clean";
 	}
 
 	// null for a mail without an action, as for an empty one

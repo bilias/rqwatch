@@ -112,8 +112,6 @@ deptrac:
       - App\Forms\MapWithOneFieldForm
       - App\Forms\MapWithTwoFieldsForm
       - App\Services\MapService
-    App\Utils\Helper:
-      - App\Services\MapService
   formatters:
     graphviz:
       groups:

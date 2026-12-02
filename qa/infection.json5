@@ -91,9 +91,9 @@
 		"CastFloat": {
 			"ignore": [
 				// a SUM() string divides as a number without the cast
-				"App\\Utils\\Helper::formatSizeUnits::498",
-				"App\\Utils\\Helper::formatSizeUnits::500",
-				"App\\Utils\\Helper::formatSizeUnits::502",
+				"App\\Utils\\Helper::formatSizeUnits::404",
+				"App\\Utils\\Helper::formatSizeUnits::406",
+				"App\\Utils\\Helper::formatSizeUnits::408",
 				// the score is a float sum: it divides by an int as a float
 				"App\\Services\\MailLogService::getSymbolsReport::876"
 			]
@@ -117,9 +117,9 @@
 				// '8' and (int) '8' print the same; the prefix was checked to be digits
 				"App\\Inventory\\MapInventory::validateIpOrCidr::542",
 				// preg_match_all() false is not > 0 either
-				"App\\Utils\\Helper::extract_mail_relays::1129",
+				"App\\Utils\\Helper::extract_mail_relays::1035",
 				// a digits-only string compares with 0 as a number
-				"App\\Utils\\Helper::check_id_qid::786",
+				"App\\Utils\\Helper::check_id_qid::692",
 				// the ids key the plucked rows: PHP makes them ints already
 				"App\\Services\\MapHitService::virusSkipEntries::151",
 				"App\\Services\\MapHitService::customEntries::285",
@@ -143,7 +143,7 @@
 				"App\\Api\\MetadataImporterMultipartApi::handle::248",
 				"App\\Api\\MetadataImporterMultipartApi::handle::281",
 				// an int . 'B' is the same string
-				"App\\Utils\\Helper::formatSizeUnits::504",
+				"App\\Utils\\Helper::formatSizeUnits::410",
 				// with partial output json_encode() returns text; false would concatenate as '' anyway
 				"App\\Services\\MapService::mapSymbols::272",
 				// json_encode() with JSON_PARTIAL_OUTPUT_ON_ERROR does not fail
@@ -283,8 +283,8 @@
 				// inet_pton() of an address FILTER_VALIDATE_IP accepted does not fail
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::463",
 				// an answer found is cached for the full TTL whether or not it is called transient
-				"App\\Utils\\Helper::lookupPtr::1551",
-				"App\\Utils\\Helper::lookupA::1608",
+				"App\\Utils\\Helper::lookupPtr::1457",
+				"App\\Utils\\Helper::lookupA::1514",
 				// SafeLineFormatter replaces line breaks whatever allowInlineLineBreaks says
 				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
 				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
@@ -298,12 +298,12 @@
 				// no parameter matched leaves nothing to add either way
 				"App\\Core\\Logging\\SecretRedactor::dsnPasswords::108",
 				// no addresses matched leaves the loop empty either way
-				"App\\Utils\\Helper::extract_mail_relays::1129",
+				"App\\Utils\\Helper::extract_mail_relays::1035",
 				// one second at the idle limit; a test would race the clock
 				"App\\Controllers\\QuarantineController::sessionToken::329",
 				"App\\Core\\SessionManager::checkSessionExpired::207",
 				// 1 byte is "1B" in either branch
-				"App\\Utils\\Helper::formatSizeUnits::503"
+				"App\\Utils\\Helper::formatSizeUnits::409"
 			]
 		},
 		"GreaterThanOrEqualTo": {
@@ -333,10 +333,10 @@
 				"App\\Core\\Auth\\LoginThrottle::keyFor::290",
 				// explode()'s limit: only [0] is read
 				"App\\Services\\MapHitService::customIdentity::390",
-				"App\\Utils\\Helper::fuzzySymbolClass::200",
-				"App\\Utils\\Helper::get_symbol_class::320",
+				"App\\Utils\\Helper::fuzzySymbolClass::198",
+				"App\\Twig\\MailClasses::get_symbol_class::35",
 				// only frame [1] is read
-				"App\\Utils\\Helper::debugException::1458",
+				"App\\Utils\\Helper::debugException::1364",
 				// array_pad() to 3 leaves the two values destructured unchanged; the line's
 				// other mutant, explode() limit 3, is killed by the 'a second slash' cases
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::457",
@@ -356,7 +356,7 @@
 				// the router attaches the session before any middleware runs
 				"App\\Core\\Middleware\\AuthMiddleware::handle::46",
 				// null and '' fall through the switch to the same "clean"
-				"App\\Utils\\Helper::get_row_class::370",
+				"App\\Twig\\MailClasses::get_row_class::85",
 				// without ALLOW_DEGRADED_DB the boot exits: no unit test sees the difference
 				"App\\Core\\Kernel::refuseOnErrors::192"
 			]
@@ -369,9 +369,9 @@
 				// no row has no others; with none shared the checks below find nothing to warn about
 				"App\\Controllers\\FuzzyController::warnShared::406",
 				// php-ip's isPrivate() or isReserved() already covers loopback and link-local
-				"App\\Utils\\Helper::isLocalOrReservedIp::1212",
+				"App\\Utils\\Helper::isLocalOrReservedIp::1118",
 				// valid UTF-8 comes out of toUtf8() unchanged
-				"App\\Utils\\Helper::normalizeToUtf8::1425",
+				"App\\Utils\\Helper::normalizeToUtf8::1331",
 				// authenticate() returns true or answers and exits: either way the
 				// condition is false, || or &&
 				"App\\Api\\RqwatchApi::checkAuth::121",
@@ -412,7 +412,7 @@
 		"PregMatchRemoveCaret": {
 			"ignore": [
 				// no MimeCharset alias has these names past its start; unknown names become us-ascii
-				"App\\Utils\\Helper::mailCharset::1385"
+				"App\\Utils\\Helper::mailCharset::1291"
 			]
 		},
 		"PregMatchRemoveFlags": {
@@ -426,8 +426,8 @@
 				// is killed by MailLogTest's invalid UTF-8 case
 				"App\\Models\\MailLog::mimeFromAddress::260",
 				// the address is lowercased first; [^=]+ takes a trailing line feed either way
-				"App\\Utils\\Helper::convertSRSAddress::454",
-				"App\\Utils\\Helper::convertSRSAddress::466",
+				"App\\Utils\\Helper::convertSRSAddress::360",
+				"App\\Utils\\Helper::convertSRSAddress::372",
 				// the option is trimmed too
 				"App\\Services\\MapHitService::optionEntries::217"
 			]
@@ -445,8 +445,8 @@
 				"App\\Models\\MailLog::getHeadersAttribute::436",
 				"App\\Models\\MailLog::getFuzzyHashesAttribute::456",
 				"App\\Models\\User::setEmailAttribute::78",
-				"App\\Utils\\Helper::checkForMap::257",
-				"App\\Utils\\Helper::convertSRSAddress::448"
+				"App\\Twig\\MailClasses::checkForMap::108",
+				"App\\Utils\\Helper::convertSRSAddress::354"
 			]
 		},
 		"CloneRemoval": {
@@ -509,18 +509,18 @@
 				"App\\Core\\Auth\\LoginThrottle::listBlocked::192",
 				"App\\Core\\Auth\\LoginThrottle::listCounters::228",
 				// 'unknown' fails IP::create() and returns true there
-				"App\\Utils\\Helper::isLocalOrReservedIp::1203",
+				"App\\Utils\\Helper::isLocalOrReservedIp::1109",
 				// the function ends in return null too
-				"App\\Utils\\Helper::getCountry::1184",
+				"App\\Utils\\Helper::getCountry::1090",
 				// without a cache countByPrefix() on null throws, caught, and returns null too
-				"App\\Utils\\Helper::count_dns_cache::1638",
+				"App\\Utils\\Helper::count_dns_cache::1544",
 				// an unknown action falls out of the switch to the same return "clean"
-				"App\\Utils\\Helper::get_row_class::386",
+				"App\\Twig\\MailClasses::get_row_class::101",
 				// inet_pton() fails on what FILTER_VALIDATE_IP refused, and the next check returns $value
 				"App\\Inventory\\MapInventory::canonicalIpOrCidr::459",
 				// without a cache, the calls on it fail inside their try and the same lookup follows
-				"App\\Utils\\Helper::my_gethostbyaddr::1497",
-				"App\\Utils\\Helper::my_gethostbyname::1567",
+				"App\\Utils\\Helper::my_gethostbyaddr::1403",
+				"App\\Utils\\Helper::my_gethostbyname::1473",
 				// a missing or empty _token is the empty token CsrfToken makes of null: never valid
 				"App\\Controllers\\Controller::csrfValid::108"
 			]
@@ -659,7 +659,7 @@
 		"UnwrapRtrim": {
 			"ignore": [
 				// netdns2 gives the name without its trailing dot: the rtrim() is a guard
-				"App\\Utils\\Helper::lookupPtr::1551"
+				"App\\Utils\\Helper::lookupPtr::1457"
 			]
 		},
 		"CatchBlockRemoval": {
