@@ -21,7 +21,7 @@
  copy is a local change. The upgrade asks only when there are Before steps,
  and only a terminal can answer; it runs the commands in order and stops at
  the first that fails, saying whether the code changed; without composer it
- does not start. --check only reports.
+ does not start. --check only reports. Colors are for a terminal only.
 */
 
 namespace Tests\Unit\Upgrade;
@@ -30,6 +30,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RqwatchUpgrade\Cli;
 use RqwatchUpgrade\Git;
+use RqwatchUpgrade\Paint;
 use RqwatchUpgrade\Refused;
 use RqwatchUpgrade\Upgrade;
 use RqwatchUpgrade\UpgradeNotes;
@@ -356,6 +357,27 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringContainsString("== After upgrading ==\n-- v2.1.1 ({$docs}#v211) --\n1. v2.1.1 after.\n-- v2.2.0 ({$docs}#v220) --\n1. v2.2.0 after.\n", $report);
 		self::assertStringContainsString("-- v2.2.0 ({$docs}#v220) --\n- v2.2.0 optional.", $report);
 		self::assertStringContainsString("  git checkout v2.2.0\n", $report);
+	}
+
+	public function testColorsAreOnlyForATerminalAndLeaveTheLineFeedsOutside(): void {
+		$on = new Paint(true);
+		$off = new Paint(false);
+
+		self::assertSame("\e[92mUpgraded.\e[0m\n\n", $on("Upgraded.\n\n", Paint::GREEN));
+		self::assertSame("Upgraded.\n\n", $off("Upgraded.\n\n", Paint::GREEN));
+	}
+
+	public function testTheReportOnATerminalHasItsColors(): void {
+		$this->origin(['v2.1.0', 'v2.2.0']);
+		$clone = $this->clone('v2.1.0');
+
+		$report = Cli::report($this->upgrade($clone)->plan(null), $clone, 'origin', new Paint(true));
+
+		self::assertStringStartsWith("\e[92mRqwatch upgrade check: nothing is changed.\e[0m\n", $report);
+		self::assertStringContainsString("\e[92mInstall:  {$clone} (release)\n", $report);
+		self::assertStringContainsString("\nVersions: v2.1.1, v2.2.0\e[0m\n", $report);
+		self::assertStringContainsString("\n\e[93m== Before upgrading ==\e[0m\n", $report);
+		self::assertStringContainsString("\n\e[93m== Upgrade ==\e[0m\n", $report);
 	}
 
 	public function testWrongUsageIsRefusedBeforeAnything(): void {

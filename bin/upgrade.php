@@ -259,6 +259,33 @@ final class UpgradeNotes
 	}
 }
 
+// Colors for a terminal; a pipe or a log gets the text alone
+final class Paint
+{
+	public const string GREEN = '92';
+	public const string YELLOW = '93';
+	public const string RED = '91';
+	public const string CYAN = '96';
+	public const string QUESTION = '1;96';
+
+	public function __construct(public readonly bool $on) {
+	}
+
+	/** @param resource $out */
+	public static function for($out): self {
+		return new self(stream_isatty($out));
+	}
+
+	// The text in a color; its final line feeds stay outside the color
+	public function __invoke(string $text, string $color): string {
+		if (!$this->on) {
+			return $text;
+		}
+		$body = rtrim($text, "\n");
+		return "\e[{$color}m{$body}\e[0m" . substr($text, strlen($body));
+	}
+}
+
 // A command the upgrade runs, and how the admin reads it
 final class Step
 {
@@ -361,13 +388,13 @@ final class Upgrader
 	}
 
 	/** @param resource $out */
-	public function run(Plan $plan, $out): bool {
+	public function run(Plan $plan, $out, Paint $paint): bool {
 		$switched = false;
 		foreach ($plan->commands as $index => $step) {
-			fwrite($out, "\n==> {$step->shown}\n");
+			fwrite($out, "\n" . $paint("==> {$step->shown}\n", Paint::CYAN));
 			$status = $this->runner->run($step->command);
 			if ($status !== 0) {
-				fwrite($out, "\n" . self::failed($plan, $index, $status, $switched));
+				fwrite($out, "\n" . $paint(self::failed($plan, $index, $status, $switched), Paint::RED));
 				return false;
 			}
 			$switched = $switched || $step->switches;
@@ -625,7 +652,7 @@ final class Cli
 		}
 
 		if ($check) {
-			fwrite($out, self::report($plan, $dir, $remote));
+			fwrite($out, self::report($plan, $dir, $remote, Paint::for($out)));
 			return 0;
 		}
 		return self::upgrade($plan, $dir, $remote, $in, $out, $runner);
@@ -642,23 +669,24 @@ final class Cli
 			self::refused($out, 'composer does not run here. Install it, or put it in the PATH, first.');
 			return 1;
 		}
-		fwrite($out, self::summary("Rqwatch upgrade.\n", $plan, $dir, $remote));
+		$paint = Paint::for($out);
+		fwrite($out, self::summary("Rqwatch upgrade.\n", $plan, $dir, $remote, $paint));
 		if ($plan->has('Before upgrading')) {
-			fwrite($out, self::steps('Before upgrading', $plan, true));
+			fwrite($out, self::steps('Before upgrading', $plan, true, $paint));
 			if (!self::confirm($in, $out, stream_isatty($in))) {
-				fwrite($out, "Stopped: nothing was changed.\n");
+				fwrite($out, $paint("Stopped: nothing was changed.\n", Paint::RED));
 				return 1;
 			}
 		}
-		if (!(new Upgrader($runner))->run($plan, $out)) {
+		if (!(new Upgrader($runner))->run($plan, $out, $paint)) {
 			return 1;
 		}
-		fwrite($out, "\nUpgraded to {$plan->target}.\n");
+		fwrite($out, "\n" . $paint("Upgraded to {$plan->target}.\n", Paint::GREEN));
 		if ($plan->has('After upgrading')) {
-			fwrite($out, self::steps('After upgrading', $plan, true));
+			fwrite($out, self::steps('After upgrading', $plan, true, $paint));
 		}
 		if ($plan->has('Optional')) {
-			fwrite($out, self::steps('Optional', $plan, false));
+			fwrite($out, self::steps('Optional', $plan, false, $paint));
 		}
 		fwrite($out, "\nTo go back to the code you ran before: {$plan->back}\n"
 			. "The database is not rolled back.\n");
@@ -676,44 +704,47 @@ final class Cli
 			self::refused($out, 'The steps above come before the upgrade, and there is no terminal to ask whether they are done. Run it in a terminal.');
 			return false;
 		}
-		fwrite($out, "\nHave you done the \"Before upgrading\" steps above? [y/N] ");
+		$paint = Paint::for($out);
+		fwrite($out, "\n" . $paint('Have you done the "Before upgrading" steps above? [y/N]', Paint::QUESTION) . ' ');
 		$answer = fgets($in);
 		return $answer !== false && in_array(strtolower(trim($answer)), ['y', 'yes'], true);
 	}
 
 	/** @param resource $out */
 	private static function refused($out, string $message): void {
-		$mark = stream_isatty($out) ? "\e[91m\u{2718} Refused:\e[0m" : 'Refused:';
+		$paint = Paint::for($out);
+		$mark = $paint->on ? $paint("\u{2718} Refused:", Paint::RED) : 'Refused:';
 		fwrite($out, "{$mark} {$message}\n");
 	}
 
-	public static function report(Plan $plan, string $dir, string $remote): string {
-		$text = self::summary("Rqwatch upgrade check: nothing is changed.\n", $plan, $dir, $remote);
-		$text .= self::steps('Before upgrading', $plan, true);
-		$text .= "\n== Upgrade ==\nThese commands would run:\n  " . implode("\n  ", $plan->shown()) . "\n";
-		$text .= self::steps('After upgrading', $plan, true);
-		$text .= self::steps('Optional', $plan, true);
+	public static function report(Plan $plan, string $dir, string $remote, ?Paint $paint = null): string {
+		$paint ??= new Paint(false);
+		$text = self::summary("Rqwatch upgrade check: nothing is changed.\n", $plan, $dir, $remote, $paint);
+		$text .= self::steps('Before upgrading', $plan, true, $paint);
+		$text .= "\n" . $paint("== Upgrade ==\n", Paint::YELLOW) . "These commands would run:\n  " . implode("\n  ", $plan->shown()) . "\n";
+		$text .= self::steps('After upgrading', $plan, true, $paint);
+		$text .= self::steps('Optional', $plan, true, $paint);
 		$text .= "\nTo go back to the code you run now: {$plan->back}\n"
 			. "The database is not rolled back.\n";
 		return $text;
 	}
 
-	private static function summary(string $title, Plan $plan, string $dir, string $remote): string {
-		$text = $title
+	private static function summary(string $title, Plan $plan, string $dir, string $remote, Paint $paint): string {
+		$text = $paint($title, Paint::GREEN)
 			. "It uses what the last git fetch --tags {$remote} brought.\n\n"
-			. "Install:  {$dir} ({$plan->install})\n"
-			. "Current:  {$plan->current}\n"
-			. "Target:   {$plan->target} ({$plan->targetNote})\n"
-			. 'Versions: ' . ($plan->versions === [] ? 'none with notes' : implode(', ', $plan->versions)) . "\n";
+			. $paint("Install:  {$dir} ({$plan->install})\n"
+				. "Current:  {$plan->current}\n"
+				. "Target:   {$plan->target} ({$plan->targetNote})\n"
+				. 'Versions: ' . ($plan->versions === [] ? 'none with notes' : implode(', ', $plan->versions)) . "\n", Paint::GREEN);
 		foreach ($plan->warnings as $warning) {
-			$text .= "Warning:  {$warning}\n";
+			$text .= $paint("Warning:  {$warning}\n", Paint::YELLOW);
 		}
 		return $text;
 	}
 
 	// A step list of each version: its text, or only a link to it
-	private static function steps(string $step, Plan $plan, bool $full): string {
-		$text = "\n== {$step} ==\n";
+	private static function steps(string $step, Plan $plan, bool $full, Paint $paint): string {
+		$text = "\n" . $paint("== {$step} ==\n", Paint::YELLOW);
 		$found = false;
 		foreach ($plan->versions as $version) {
 			$steps = $plan->notes->step($version, $step);
