@@ -12,7 +12,7 @@
 /*
  The upgrade tool. It stands alone: nothing from vendor/ or app/, so the
  newest copy runs on any installed version. Run it as the owner of the
- Rqwatch files, from the Rqwatch directory:
+ Rqwatch directory (root too, where root owns it), from that directory:
 
 	php bin/upgrade.php --check
 
@@ -981,21 +981,35 @@ final class Cli
 		}
 	}
 
-	// As the owner of the files, never root: files root writes would stay root's
+	/*
+	 As the owner of the Rqwatch directory: what the upgrade writes (git,
+	 vendor/, tmp/) stays the owner's. Root runs it where root owns the
+	 directory, and there composer is told that root is meant.
+	*/
 	private static function checkUser(string $dir): void {
 		if (!function_exists('posix_geteuid')) {
 			return;
 		}
 		$uid = posix_geteuid();
 		$owner = fileowner($dir);
+		$refusal = self::userRefusal($uid, $owner === false ? null : $owner, $dir);
+		if ($refusal !== null) {
+			throw new Refused($refusal);
+		}
 		if ($uid === 0) {
-			throw new Refused('Run it as the owner of the Rqwatch files (e.g. rqwatch), not as root.');
+			putenv('COMPOSER_ALLOW_SUPERUSER=1');
 		}
-		if ($owner !== false && $owner !== $uid) {
-			$user = function_exists('posix_getpwuid') ? posix_getpwuid($owner) : false;
-			$name = $user === false ? (string) $owner : $user['name'];
-			throw new Refused("Run it as {$name}, the owner of {$dir}.");
+	}
+
+	// Why this user may not run the upgrade here, null when it may: only the directory's owner may
+	public static function userRefusal(int $uid, ?int $owner, string $dir): ?string {
+		if ($owner === null || $owner === $uid) {
+			return null;
 		}
+		$user = function_exists('posix_getpwuid') ? posix_getpwuid($owner) : false;
+		$name = $user === false ? (string) $owner : $user['name'];
+		$why = $uid === 0 ? ': files root writes there would stay root\'s' : '';
+		return "Run it as {$name}, the owner of {$dir}{$why}.";
 	}
 
 	// The remote's own name from git, so nothing typed goes into a git command

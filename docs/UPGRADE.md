@@ -12,7 +12,8 @@ origin	https://github.com/bilias/rqwatch/ (push)
 
 ## Automatic
 
-From Rqwatch 2.x, as the `rqwatch` user:
+From Rqwatch 2.x, as the owner of the Rqwatch directory: the `rqwatch` user, or root
+where root owns it:
 ```
 su - rqwatch -s /bin/bash
 
@@ -44,6 +45,9 @@ It:
 
 `--to=vX.Y.Z` stops at an earlier release, and `--no-fetch` uses what was fetched before.
 In distributed mode, upgrade every server.
+
+Run as root, `./bin/cli.php db:migrate` writes to `logs/rqwatch.log` as root: when that file
+does not exist yet, root creates it, and the web server cannot write it after that.
 
 ## Manual
 

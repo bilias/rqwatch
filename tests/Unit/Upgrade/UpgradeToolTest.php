@@ -527,6 +527,18 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(0, $this->main(['--check', '--no-fetch'], $clone, new RecordingRunner(), $output, $older));
 	}
 
+	public function testOnlyTheOwnerOfTheDirectoryRunsTheUpgradeRootIncluded(): void {
+		// root's own install, and a user's own
+		self::assertNull(Cli::userRefusal(0, 0, '/srv/rqwatch'));
+		self::assertNull(Cli::userRefusal(1000, 1000, '/srv/rqwatch'));
+		// someone else's: root's files there would stay root's
+		self::assertSame("Run it as 99999, the owner of /srv/rqwatch: files root writes there would stay root's.",
+			Cli::userRefusal(0, 99999, '/srv/rqwatch'));
+		self::assertSame('Run it as 99999, the owner of /srv/rqwatch.', Cli::userRefusal(1000, 99999, '/srv/rqwatch'));
+		// an owner that cannot be read is no reason to refuse
+		self::assertNull(Cli::userRefusal(0, null, '/srv/rqwatch'));
+	}
+
 	public function testWrongUsageIsRefusedBeforeAnything(): void {
 		$runner = new RecordingRunner();
 		self::assertSame(2, $this->main(['--dev', '--no-dev'], $this->root, $runner));
