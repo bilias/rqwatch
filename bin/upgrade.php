@@ -487,7 +487,9 @@ final class Upgrader
 			fwrite($out, "\n" . $paint("==> {$step->shown}\n", Paint::CYAN));
 			$status = $this->runner->run($step->command);
 			if ($status !== 0) {
-				fwrite($out, "\n" . $paint(self::failed($plan, $index, $status, $switched), Paint::RED));
+				// only the mark in red, as a refusal has it
+				$mark = $paint->on ? $paint("\u{2718} Failed:", Paint::RED) : 'Failed:';
+				fwrite($out, "\n{$mark} " . self::failed($plan, $index, $status, $switched));
 				return false;
 			}
 			$switched = $switched || $step->switches;
@@ -504,10 +506,10 @@ final class Upgrader
 			: "Why: see the output of the command above.\n";
 		$again = '  ' . implode("\n  ", $plan->again) . "\n";
 		if (!$switched) {
-			return "Failed: {$step->shown} (exit {$status}).\nThe code was not changed.\n\n{$why}\n"
+			return "{$step->shown} (exit {$status}).\nThe code was not changed.\n\n{$why}\n"
 				. "Fix the cause, then run the upgrade again:\n{$again}\n";
 		}
-		return "Failed: {$step->shown} (exit {$status}).\nThe code is now at {$plan->target}.\n\n{$why}\n"
+		return "{$step->shown} (exit {$status}).\nThe code is now at {$plan->target}.\n\n{$why}\n"
 			. "Fix the cause, then run the upgrade again, to finish it:\n{$again}"
 			. "Or go back to the code you ran before: {$plan->back}\n"
 			. "The database is not rolled back.\n\n";
@@ -590,7 +592,7 @@ final class Upgrade
 		if (!$atTarget && $this->git->run(['merge-base', '--is-ancestor', 'HEAD', $ref])->status !== 0) {
 			if ($install === 'master' && $to === null) {
 				throw new Refused("{$ref} does not contain the code you run now ({$current}): master was rewritten,"
-					. " or the checkout has commits of its own. If {$ref} is what you want, run: git reset --hard {$ref}");
+					. " or the checkout has commits of its own.\n\nIf {$ref} is what you want, run: git reset --hard {$ref}");
 			}
 			throw new Refused("{$target} does not contain the code you run now ({$current}). The tool never downgrades.");
 		}

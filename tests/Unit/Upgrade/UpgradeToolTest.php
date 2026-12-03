@@ -35,6 +35,7 @@ use RqwatchUpgrade\Cli;
 use RqwatchUpgrade\Git;
 use RqwatchUpgrade\Paint;
 use RqwatchUpgrade\Unfinished;
+use RqwatchUpgrade\Upgrader;
 use RqwatchUpgrade\Refused;
 use RqwatchUpgrade\Upgrade;
 use RqwatchUpgrade\UpgradeNotes;
@@ -229,7 +230,7 @@ final class UpgradeToolTest extends TestCase
 		$this->commit($clone, 'own.txt', 'a commit of its own');
 
 		$this->expectException(Refused::class);
-		$this->expectExceptionMessage('git reset --hard origin/master');
+		$this->expectExceptionMessage("commits of its own.\n\nIf origin/master is what you want, run: git reset --hard origin/master");
 		$this->upgrade($clone)->plan(null);
 	}
 
@@ -376,6 +377,19 @@ final class UpgradeToolTest extends TestCase
 
 		self::assertSame("\e[92mUpgraded.\e[0m\n\n", $on("Upgraded.\n\n", Paint::GREEN));
 		self::assertSame("Upgraded.\n\n", $off("Upgraded.\n\n", Paint::GREEN));
+	}
+
+	public function testOnATerminalOnlyTheFailedMarkIsRed(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$plan = $this->upgrade($this->clone('v2.1.0'))->plan(null);
+		$out = fopen('php://memory', 'w+');
+		self::assertNotFalse($out);
+
+		self::assertFalse((new Upgrader(new RecordingRunner(true, 0), $this->root))->run($plan, $out, new Paint(true)));
+
+		rewind($out);
+		$output = (string) stream_get_contents($out);
+		self::assertStringContainsString("\n\e[91m\u{2718} Failed:\e[0m git checkout v2.1.1 (exit 1).\nThe code was not changed.\n", $output);
 	}
 
 	public function testTheReportOnATerminalHasItsColors(): void {
