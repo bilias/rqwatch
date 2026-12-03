@@ -1,10 +1,5 @@
-# WARNING
-Rqwatch 1.8+ contains updates to the database schema.
-
 # Upgrade
-If you're upgrading from 1.6.x, you should first follow [Rspamd metadata_exporter multipart formatter](https://github.com/bilias/rqwatch/blob/master/docs/UPDATE_1.7_plus.md#rspamd-metadata_exporter-multipart-formatter)
-
-Follow the [Rqwatch-1.8 UPDATE GUIDE](https://github.com/bilias/rqwatch/blob/master/docs/UPDATE_1.8_plus.md) to update.
+Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#how-to-upgrade).
 
 # Next Major Version Warning
 In next major version Rqwatch we will start to dropping old columns from the DB in order to implement performance updates.

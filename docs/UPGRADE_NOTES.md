@@ -13,10 +13,11 @@ What changed in each version, and why, is in its release notes.
    ```
 2. Take every version below that is newer than yours, up to the one you are installing:\
    [Unreleased](#unreleased) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
-   [Older versions](#older-versions) (if yours is not listed)
+   [v2.1.1](#v211) | [v2.1.0](#v210) | [Older versions](#older-versions) (older than 1.8.4)
 3. **Before upgrading**: do their Before upgrading steps, oldest version first.
 4. **Upgrade**: get the new code with the [Upgrade Guide](UPGRADE.md), once.
    Its `db:migrate` applies all database changes at once.
+   From 1.8.4, use the Upgrade step of [v2.1.0](#v210) instead.
 5. **After upgrading**: do their After upgrading steps, oldest version first.
 6. **Optional**: their Optional steps, after upgrading, if you need them.
 
@@ -166,16 +167,47 @@ PHP 8.5 is also tested in CI.
 
 ---
 
+### v2.1.1
+[Released 2026-10-05](https://github.com/bilias/rqwatch/releases/tag/v2.1.1)
+
+#### After upgrading
+1. `$notification_days` now defaults to 7 (was 30). To keep 30, set it in `config.local.php`.
+2. If your scripts run `user:add -d`, use `user:add --no-notifications` instead.
+
+#### Optional
+- Set `$admin_notification_rcpt` in `config.local.php` to get every quarantined mail at or below
+  `$notification_score`, whatever the users' settings.
+- `$user_notifications_default`: the notification setting of users who have not chosen one.
+- `$login_username_label`: the label of the username field on the login page.
+
+---
+
+### v2.1.0
+[Released 2026-09-14](https://github.com/bilias/rqwatch/releases/tag/v2.1.0)
+
+The first 2.x release removes old database columns, so it has its own update guide,
+the [2.x Update instructions](UPDATE_2_plus.md).
+
+#### Before upgrading
+1. While still on 1.8.4, do steps 0 to 2 of the [2.x Update instructions](UPDATE_2_plus.md):
+   back up the database, finish the 1.8.4 database migrations, and point Rspamd at the
+   multipart importer.
+
+#### Upgrade
+1. Instead of the Upgrade Guide, follow steps 3 to 6 of the [2.x Update instructions](UPDATE_2_plus.md).
+
+#### After upgrading
+1. Your own scripts or queries that read `headers`, `symbols` or `fuzzy_hashes` from `mail_logs`
+   must read them from `mail_log_data` now.
+
+---
+
 ### Older versions
 
 Upgrade is supported from 1.8.4 and 2.x only.
 
-From 2.1.1 or earlier 2.x: start with v2.1.2 above.
-
-From 1.8.x or earlier:
-1. Upgrade to 1.8.4 and run its database migrations: follow the
-   [1.8.4 Upgrade Guide](UPGRADE_1.8_plus.md) and the [1.8.x DB Migration Guide](DB_MIGRATION_1.8.md).
-2. Do the **Before upgrading** steps of every 2.x version above, oldest first.
-3. Follow the [2.x Update instructions](UPDATE_2_plus.md) instead of the Upgrade Guide.
-   They cover the new code and all database changes.
-4. Do the **After upgrading** steps of every 2.x version above, oldest first.
+From 1.8.3 or earlier, upgrade to 1.8.4 first, then start with [v2.1.0](#v210):
+1. From 1.6.x, first switch Rspamd to the multipart formatter: see
+   [Rspamd metadata_exporter multipart formatter](UPDATE_1.7_plus.md#rspamd-metadata_exporter-multipart-formatter).
+2. Follow the [1.8+ Update instructions](UPDATE_1.8_plus.md). They get the 1.8.4 code and run
+   its database migrations.

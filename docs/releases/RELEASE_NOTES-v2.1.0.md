@@ -1,21 +1,7 @@
-# WARNING
-Rqwatch 2.x+ contains updates to the database schema.
-
-**Upgrade is only supported from 1.8.4 release**.
-
 # Upgrade
+Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#how-to-upgrade).
 
-## Upgrade to the latest 1.8.x version first
-- Follow the [Rqwatch 1.8.4 Upgrade Guide](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_1.8_plus.md) to get the latest 1.8.x code
-- Follow the [1.8.x DB MIGRATION GUIDE](https://github.com/bilias/rqwatch/blob/master/docs/DB_MIGRATION_1.8.md) to perform the database migrations of 1.8.x
-
-**Perform the 1.8.x database migrations** in order to be able to update to 2.x version.
-
-## Upgrade to the latest 2.x version
-- Follow the [Rqwatch 2.x Upgrade Guide](https://github.com/bilias/rqwatch/blob/master/docs/UPDATE_2_plus.md) to get the latest code
-- Follow [2.x DB UPDATE Guide](https://github.com/bilias/rqwatch/blob/master/docs/DB_UPDATE_2_plus.md)
-
-## Breaking changes
+# Breaking changes
 - Required migrations are enforced at boot. If any is not recorded as completed, the web interface and the API answer **503** until it is. The `db:migrate*` commands stay available so the migrations can be completed; the cron commands do not.
 - Deprecated columns and index removal.
 - **`api/metadata_importer.php` is removed.** Use  `api/metadata_importer_multipart.php`
@@ -24,13 +10,13 @@ Rqwatch 2.x+ contains updates to the database schema.
 - **`server` is admin-only** in reports and in the search filter dropdown.
 - **Recipient reports group on `mail_log_recipients`**, so counts are per recipient rather than per mail. The links are retitled *Top Mail Recipients*.
 
-## New Features
+# New Features
 - Failed imports are spooled to Redis and replayed by `cron:import_spool`, so mail metadata survives a database outage, a refused write or a Galera certification conflict instead of being lost
 - Degraded-mode boot: the importer keeps accepting and spooling mail while the database is unreachable. Requires REDIS to be enabled.
 - REGEXP search filters are validated before they reach the session
 - Map entries are cleaned up when a user or an alias is deleted, and entries an admin created for other addresses are transferred rather than destroyed
 
-## Changes
+# Changes
 - Quarantine notifications for an address held by several users are suppressed only when **every** holder has opted out; previously an arbitrary holder decided
 - An admin can no longer delete their own account
 - Deleting a user removes their own map entries and transfers the rest to the admin performing the deletion; deleting an alias removes that user's entries for that address

@@ -67,7 +67,8 @@ Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRA
 - Quarantine: Postfix reuses short queue IDs, and a second mail with the same queue ID on
   the same day overwrote the first mail's stored file. The first mail's page, download and
   release then showed the second mail, usually another recipient's. Each mail now gets its
-  own directory; see the check under Upgrade for mails stored before this release
+  own directory; for mails stored before this release, see the check in the
+  [Upgrade notes](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#v220)
 - Upgrades from <=2.0 to 2.1.2 whose `db:migrate_drop_mail_log_columns` failed with error 1846 can now re-run it
 - Long values without spaces (e.g. a regexp) wrap inside Active Filters
 - Mail text and 8-bit headers in a missing or wrong charset are decoded instead of shown
