@@ -905,7 +905,7 @@ final class Cli
 
 	private static function summary(string $title, Plan $plan, string $dir, Paint $paint): string {
 		$text = $paint($title, Paint::TITLE) . "\n"
-			. $paint("Install:  {$dir} ({$plan->install}, " . ($plan->dev ? 'with' : 'without') . " dev packages)\n"
+			. $paint("Install:  {$dir} ({$plan->install}" . ($plan->dev ? ', with dev packages' : '') . ")\n"
 				. "Current:  {$plan->current}" . ($plan->resumed ? " (the upgrade from {$plan->start->from} is not finished)" : '') . "\n"
 				. "Target:   {$plan->target} ({$plan->targetNote})\n"
 				. 'Versions: ' . ($plan->versions === [] ? 'none with notes' : implode(', ', $plan->versions)) . "\n", Paint::GREEN);

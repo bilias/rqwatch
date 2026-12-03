@@ -415,7 +415,7 @@ final class UpgradeToolTest extends TestCase
 		$report = Cli::report($this->upgrade($clone)->plan(null), $clone, new Paint(true));
 
 		self::assertStringStartsWith("\e[30;42mRqwatch upgrade check: nothing is changed.\e[0m\n\n\e[92mInstall:", $report);
-		self::assertStringContainsString("\e[92mInstall:  {$clone} (release, without dev packages)\n", $report);
+		self::assertStringContainsString("\e[92mInstall:  {$clone} (release)\n", $report);
 		self::assertStringContainsString("\nVersions: v2.1.1, v2.2.0\e[0m\n", $report);
 		self::assertStringContainsString("\n\e[93m=== Before upgrading ===\e[0m\n", $report);
 		self::assertStringContainsString("\n\e[93m=== Upgrade ===\e[0m\n", $report);
@@ -448,7 +448,8 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(["composer check-platform-reqs{$noDev} --lock", "composer install{$noDev} --optimize-autoloader"],
 			array_slice($plan->shown(), 1, 2));
 		self::assertSame($dev, $plan->start->dev);
-		self::assertStringContainsString('(release, ' . ($dev ? 'with' : 'without') . " dev packages)\n", Cli::report($plan, $clone));
+		// only dev packages are named: without them is the usual install
+		self::assertStringContainsString('(release' . ($dev ? ', with dev packages' : '') . ")\n", Cli::report($plan, $clone));
 	}
 
 	public function testAnInstalledJsonWithoutTheDevFlagIsRefused(): void {
