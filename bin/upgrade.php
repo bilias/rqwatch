@@ -262,11 +262,13 @@ final class UpgradeNotes
 // Colors for a terminal; a pipe or a log gets the text alone
 final class Paint
 {
+	public const string TITLE = '30;42';
 	public const string GREEN = '92';
 	public const string YELLOW = '93';
 	public const string RED = '91';
 	public const string CYAN = '96';
-	public const string QUESTION = '1;96';
+	// 256-color orange
+	public const string QUESTION = '38;5;208';
 
 	public function __construct(public readonly bool $on) {
 	}
@@ -652,10 +654,10 @@ final class Cli
 		}
 
 		if ($check) {
-			fwrite($out, self::report($plan, $dir, $remote, Paint::for($out)));
+			fwrite($out, self::report($plan, $dir, Paint::for($out)));
 			return 0;
 		}
-		return self::upgrade($plan, $dir, $remote, $in, $out, $runner);
+		return self::upgrade($plan, $dir, $in, $out, $runner);
 	}
 
 	/**
@@ -664,13 +666,13 @@ final class Cli
 	 * @param resource $in
 	 * @param resource $out
 	 */
-	private static function upgrade(Plan $plan, string $dir, string $remote, $in, $out, Runner $runner): int {
+	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner): int {
 		if (!$runner->works(['composer', '--version'])) {
 			self::refused($out, 'composer does not run here. Install it, or put it in the PATH, first.');
 			return 1;
 		}
 		$paint = Paint::for($out);
-		fwrite($out, self::summary("Rqwatch upgrade.\n", $plan, $dir, $remote, $paint));
+		fwrite($out, self::summary("Rqwatch upgrade.\n", $plan, $dir, $paint));
 		if ($plan->has('Before upgrading')) {
 			fwrite($out, self::steps('Before upgrading', $plan, true, $paint));
 			if (!self::confirm($in, $out, stream_isatty($in))) {
@@ -705,7 +707,7 @@ final class Cli
 			return false;
 		}
 		$paint = Paint::for($out);
-		fwrite($out, "\n" . $paint('Have you done the "Before upgrading" steps above? [y/N]', Paint::QUESTION) . ' ');
+		fwrite($out, "\n" . $paint('Have you done the "Before upgrading" steps above?', Paint::QUESTION) . ' [y/N] ');
 		$answer = fgets($in);
 		return $answer !== false && in_array(strtolower(trim($answer)), ['y', 'yes'], true);
 	}
@@ -717,11 +719,11 @@ final class Cli
 		fwrite($out, "{$mark} {$message}\n");
 	}
 
-	public static function report(Plan $plan, string $dir, string $remote, ?Paint $paint = null): string {
+	public static function report(Plan $plan, string $dir, ?Paint $paint = null): string {
 		$paint ??= new Paint(false);
-		$text = self::summary("Rqwatch upgrade check: nothing is changed.\n", $plan, $dir, $remote, $paint);
+		$text = self::summary("Rqwatch upgrade check: nothing is changed.\n", $plan, $dir, $paint);
 		$text .= self::steps('Before upgrading', $plan, true, $paint);
-		$text .= "\n" . $paint("== Upgrade ==\n", Paint::YELLOW) . "These commands would run:\n  " . implode("\n  ", $plan->shown()) . "\n";
+		$text .= "\n" . $paint("=== Upgrade ===\n", Paint::YELLOW) . "These commands would run:\n  " . implode("\n  ", $plan->shown()) . "\n";
 		$text .= self::steps('After upgrading', $plan, true, $paint);
 		$text .= self::steps('Optional', $plan, true, $paint);
 		$text .= "\nTo go back to the code you run now: {$plan->back}\n"
@@ -729,9 +731,8 @@ final class Cli
 		return $text;
 	}
 
-	private static function summary(string $title, Plan $plan, string $dir, string $remote, Paint $paint): string {
-		$text = $paint($title, Paint::GREEN)
-			. "It uses what the last git fetch --tags {$remote} brought.\n\n"
+	private static function summary(string $title, Plan $plan, string $dir, Paint $paint): string {
+		$text = $paint($title, Paint::TITLE) . "\n"
 			. $paint("Install:  {$dir} ({$plan->install})\n"
 				. "Current:  {$plan->current}\n"
 				. "Target:   {$plan->target} ({$plan->targetNote})\n"
@@ -744,7 +745,7 @@ final class Cli
 
 	// A step list of each version: its text, or only a link to it
 	private static function steps(string $step, Plan $plan, bool $full, Paint $paint): string {
-		$text = "\n" . $paint("== {$step} ==\n", Paint::YELLOW);
+		$text = "\n" . $paint("=== {$step} ===\n", Paint::YELLOW);
 		$found = false;
 		foreach ($plan->versions as $version) {
 			$steps = $plan->notes->step($version, $step);

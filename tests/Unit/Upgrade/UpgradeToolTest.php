@@ -349,12 +349,12 @@ final class UpgradeToolTest extends TestCase
 		$this->origin(['v2.1.0', 'v2.2.0']);
 		$clone = $this->clone('v2.1.0');
 
-		$report = Cli::report($this->upgrade($clone)->plan(null), $clone, 'origin');
+		$report = Cli::report($this->upgrade($clone)->plan(null), $clone);
 
 		self::assertStringContainsString("Current:  v2.1.0\nTarget:   v2.2.0 (highest release)\nVersions: v2.1.1, v2.2.0\n", $report);
 		$docs = Upgrade::DOCS;
-		self::assertStringContainsString("== Before upgrading ==\n-- v2.2.0 ({$docs}#v220) --\n1. v2.2.0 before.", $report);
-		self::assertStringContainsString("== After upgrading ==\n-- v2.1.1 ({$docs}#v211) --\n1. v2.1.1 after.\n-- v2.2.0 ({$docs}#v220) --\n1. v2.2.0 after.\n", $report);
+		self::assertStringContainsString("=== Before upgrading ===\n-- v2.2.0 ({$docs}#v220) --\n1. v2.2.0 before.", $report);
+		self::assertStringContainsString("=== After upgrading ===\n-- v2.1.1 ({$docs}#v211) --\n1. v2.1.1 after.\n-- v2.2.0 ({$docs}#v220) --\n1. v2.2.0 after.\n", $report);
 		self::assertStringContainsString("-- v2.2.0 ({$docs}#v220) --\n- v2.2.0 optional.", $report);
 		self::assertStringContainsString("  git checkout v2.2.0\n", $report);
 	}
@@ -371,13 +371,13 @@ final class UpgradeToolTest extends TestCase
 		$this->origin(['v2.1.0', 'v2.2.0']);
 		$clone = $this->clone('v2.1.0');
 
-		$report = Cli::report($this->upgrade($clone)->plan(null), $clone, 'origin', new Paint(true));
+		$report = Cli::report($this->upgrade($clone)->plan(null), $clone, new Paint(true));
 
-		self::assertStringStartsWith("\e[92mRqwatch upgrade check: nothing is changed.\e[0m\n", $report);
+		self::assertStringStartsWith("\e[30;42mRqwatch upgrade check: nothing is changed.\e[0m\n\n\e[92mInstall:", $report);
 		self::assertStringContainsString("\e[92mInstall:  {$clone} (release)\n", $report);
 		self::assertStringContainsString("\nVersions: v2.1.1, v2.2.0\e[0m\n", $report);
-		self::assertStringContainsString("\n\e[93m== Before upgrading ==\e[0m\n", $report);
-		self::assertStringContainsString("\n\e[93m== Upgrade ==\e[0m\n", $report);
+		self::assertStringContainsString("\n\e[93m=== Before upgrading ===\e[0m\n", $report);
+		self::assertStringContainsString("\n\e[93m=== Upgrade ===\e[0m\n", $report);
 	}
 
 	public function testWrongUsageIsRefusedBeforeAnything(): void {
@@ -403,9 +403,9 @@ final class UpgradeToolTest extends TestCase
 		self::assertCount(4, $runner->ran);
 		self::assertStringNotContainsString('Have you done', $output);
 		self::assertStringContainsString("\n==> git checkout v2.1.1\n", $output);
-		self::assertStringContainsString("Upgraded to v2.1.1.\n\n== After upgrading ==\n-- v2.1.1 (" . Upgrade::DOCS . "#v211) --\n1. v2.1.1 after.\n", $output);
+		self::assertStringContainsString("Upgraded to v2.1.1.\n\n=== After upgrading ===\n-- v2.1.1 (" . Upgrade::DOCS . "#v211) --\n1. v2.1.1 after.\n", $output);
 		// the Optional steps only as a link
-		self::assertStringContainsString("\n== Optional ==\nv2.1.1: " . Upgrade::DOCS . "#v211\n", $output);
+		self::assertStringContainsString("\n=== Optional ===\nv2.1.1: " . Upgrade::DOCS . "#v211\n", $output);
 		self::assertStringNotContainsString('v2.1.1 optional', $output);
 	}
 
@@ -417,7 +417,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertSame([], $runner->ran);
-		self::assertStringContainsString("== Before upgrading ==\n-- v2.2.0 (", $output);
+		self::assertStringContainsString("=== Before upgrading ===\n-- v2.2.0 (", $output);
 		self::assertStringContainsString('no terminal to ask', $output);
 		self::assertStringContainsString("Stopped: nothing was changed.\n", $output);
 	}
