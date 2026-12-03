@@ -26,4 +26,4 @@ Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRA
 - Code reorganized into smaller classes, unused CSS rules and template classes removed.
 
 # Bug fixes
-- Log settings of config.local.php ($LOG_FILE, $LOG_FILE_LEVEL, $LOG_SYSLOG_) were ignored; Rqwatch logged with the defaults.
+- Log settings of config.local.php (`$LOG_FILE`, `$LOG_FILE_LEVEL`, `$LOG_SYSLOG_LEVEL`, `$LOG_SYSLOG_FACILITY`, `$LOG_SYSLOG_PREFIX`) were ignored; Rqwatch logged with the defaults.

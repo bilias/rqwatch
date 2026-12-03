@@ -28,6 +28,13 @@ In distributed mode, upgrade every server.
 
 ### Unreleased
 
+#### Before upgrading
+1. If `config.local.php` sets `$LOG_FILE`, Rqwatch now writes its log there, no longer to
+   `logs/rqwatch.log`: make sure the `rqwatch` user can write it, and point Fail2Ban and
+   logrotate to it. Rqwatch does not start while it cannot write that file.
+2. `$LOG_FILE_LEVEL`, `$LOG_SYSLOG_LEVEL`, `$LOG_SYSLOG_FACILITY` and `$LOG_SYSLOG_PREFIX` in
+   `config.local.php` now take effect too: check them.
+
 #### After upgrading
 1. **Recommended**: move to PHP 8.4. PHP 8.3 is no longer supported (it still runs for now).
 PHP 8.5 is also tested in CI.
