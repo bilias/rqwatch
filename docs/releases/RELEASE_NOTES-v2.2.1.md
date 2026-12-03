@@ -1,6 +1,6 @@
 # Upgrade
-Follow the [Upgrade notes](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#v221).
-Two steps must be done **before** deploying, or Rqwatch does not start.
+Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#how-to-upgrade).
+Two steps of v2.2.1 must be done **before upgrading**, or Rqwatch does not start.
 
 # Security
 - Secrets that were published in `.env-example` or `contrib/` (the `CHANGE_ME_` placeholders,

@@ -5,7 +5,7 @@ Apache, Rspamd, Postfix and cron. Newest version first.
 
 What changed in each version, and why, is in its release notes.
 
-## How to use
+## How to upgrade
 
 1. Find the version you run now:
    ```
@@ -13,11 +13,11 @@ What changed in each version, and why, is in its release notes.
    ```
 2. Take every version below that is newer than yours, up to the one you are installing.
    If yours is not listed, start with [Older versions](#older-versions).
-3. Do their **Before upgrading** steps, oldest version first.
-4. Get the new code with the [Upgrade Guide](UPGRADE.md).
+3. **Before upgrading**: do their Before upgrading steps, oldest version first.
+4. **Upgrade**: get the new code with the [Upgrade Guide](UPGRADE.md), once.
    Its `db:migrate` applies all database changes at once.
-5. Do their **After upgrading** steps, oldest version first.
-6. **Optional** steps can be done at any time.
+5. **After upgrading**: do their After upgrading steps, oldest version first.
+6. **Optional**: their Optional steps, after upgrading, if you need them.
 
 In distributed mode, upgrade every server.
 

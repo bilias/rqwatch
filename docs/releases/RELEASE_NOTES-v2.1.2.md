@@ -1,5 +1,5 @@
 # Upgrade
-Follow the [Upgrade notes](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#v212).
+Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#how-to-upgrade).
 
 # Security
 - Map entry edit, delete and toggle looked the entry up by id alone, so a non-admin could open, delete

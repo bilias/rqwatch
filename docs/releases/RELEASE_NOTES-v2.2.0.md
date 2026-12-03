@@ -3,7 +3,7 @@ PHP 8.4 is now the default PHP version; 8.3 and 8.5 are also supported.\
 The documented MariaDB version is now 10.6 or later.
 
 # Upgrade
-Follow the [Upgrade notes](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#v220).
+Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#how-to-upgrade).
 
 # New Features
 - **Map hits**: Rqwatch records which maps and map entries matched each mail, from its Rspamd symbols.
