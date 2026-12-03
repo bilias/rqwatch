@@ -16,7 +16,8 @@
  with and without a TTL, has(), delete() and expire(); the prefix scans
  follow SCAN's cursor, and their errors are logged and thrown. A Redis
  error drops the client, so the next call connects again; other errors
- and successful commands keep it. A stub client replaces the lazy
+ and successful commands keep it. A READONLY error on a single command
+ is sent once more on a new connection; the prefix scans do not retry. A stub client replaces the lazy
  connection; the connection itself is built by the closure given, or
  lazily from REDIS_DSN, which must give a phpredis Redis client.
 */
@@ -31,6 +32,7 @@ use RuntimeException;
 use RedisException;
 use ReflectionProperty;
 use Tests\Unit\UnitTestCase;
+use Throwable;
 
 final class RedisCacheTest extends UnitTestCase
 {
@@ -186,7 +188,7 @@ final class RedisCacheTest extends UnitTestCase
 	#[DataProvider('commands')]
 	public function testRedisErrorDropsTheClient(string $method, Closure $call, bool $throws): void {
 		$redis = $this->createStub(Redis::class);
-		$redis->method($method)->willThrowException(new RedisException("READONLY You can't write against a read only replica."));
+		$redis->method($method)->willThrowException(new RedisException('Connection lost'));
 		$next = $this->createStub(Redis::class);
 		$cache = new RedisCache($this->log, fn (): Redis => $next);
 		(new ReflectionProperty(RedisCache::class, 'client'))->setValue($cache, $redis);
@@ -198,6 +200,60 @@ final class RedisCacheTest extends UnitTestCase
 		}
 		$this->assertNull($this->client($cache));
 		$this->assertSame($next, $cache->getConnection(), 'connects again');
+	}
+
+	private const string READONLY = "READONLY You can't write against a read only replica.";
+
+	// the node was demoted: the write is sent once more, to the new master
+	public function testReadOnlyRetriesOnce(): void {
+		$old = $this->createStub(Redis::class);
+		$old->method('set')->willThrowException(new RedisException(self::READONLY));
+		$new = $this->createMock(Redis::class);
+		$new->expects($this->once())->method('set')->with('k', 'v')->willReturn(true);
+		$this->assertTrue($this->reconnecting($old, [$new])->set('k', 'v'));
+		$this->assertSame([
+			'warning [RedisCache] ' . self::READONLY . '; connecting again, one retry',
+			'debug [RedisCache] Redis connection established',
+		], $this->log->lines);
+	}
+
+	// one retry only: the second READONLY reaches the caller
+	public function testReadOnlyTwice(): void {
+		$old = $this->createStub(Redis::class);
+		$old->method('set')->willThrowException(new RedisException(self::READONLY));
+		$cache = $this->reconnecting($old, [$old]);
+		try {
+			$cache->set('k', 'v');
+			$this->fail('no exception');
+		} catch (RedisException $e) {
+			$this->assertSame(self::READONLY, $e->getMessage());
+		}
+		$this->assertNull($this->client($cache));
+		$this->assertSame([
+			'warning [RedisCache] ' . self::READONLY . '; connecting again, one retry',
+			'debug [RedisCache] Redis connection established',
+		], $this->log->lines);
+	}
+
+	/** @return array<string, array{Throwable}> */
+	public static function notReadOnly(): array {
+		return [
+			'another Redis error' => [new RedisException('Connection lost')],
+			'READONLY not from Redis' => [new RuntimeException(self::READONLY)],
+		];
+	}
+
+	#[DataProvider('notReadOnly')]
+	public function testNoRetry(Throwable $thrown): void {
+		$redis = $this->createStub(Redis::class);
+		$redis->method('set')->willThrowException($thrown);
+		try {
+			$this->reconnecting($redis, [])->set('k', 'v');
+			$this->fail('no exception');
+		} catch (Throwable $e) {
+			$this->assertSame($thrown, $e);
+		}
+		$this->assertSame([], $this->log->lines);
 	}
 
 	public function testCountByPrefix(): void {
@@ -349,6 +405,19 @@ final class RedisCacheTest extends UnitTestCase
 			[$keys, $iterator] = $batch;
 			return $keys;
 		};
+	}
+
+	/**
+	 * $first as the client, and each of $next in turn when it connects
+	 * again; one connection more is an error
+	 * @param list<Redis> $next
+	 */
+	private function reconnecting(Redis $first, array $next): RedisCache {
+		$cache = new RedisCache($this->log, function () use (&$next): Redis {
+			return array_shift($next) ?? throw new RuntimeException('connected once too often');
+		});
+		(new ReflectionProperty(RedisCache::class, 'client'))->setValue($cache, $first);
+		return $cache;
 	}
 
 	private function client(RedisCache $cache): mixed {

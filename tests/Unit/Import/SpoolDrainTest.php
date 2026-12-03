@@ -337,7 +337,11 @@ final class SpoolDrainTest extends UnitTestCase
 	public function testCounterFails(): void {
 		$this->failSet = new RedisException('READONLY');
 		$this->assertSame(['found' => 0, 'inserted' => 0, 'skipped' => 0, 'stopped' => false], $this->spool()->drain(true, 10, false));
-		$this->assertSame(['error [MailLogSpool] cannot resync counter for mx1: READONLY'], $this->log->lines);
+		$this->assertSame([
+			'warning [RedisCache] READONLY; connecting again, one retry',
+			'debug [RedisCache] Redis connection established',
+			'error [MailLogSpool] cannot resync counter for mx1: READONLY',
+		], $this->log->lines);
 	}
 
 	// a key that is the bare prefix has no alias: its counter is 'unknown'
