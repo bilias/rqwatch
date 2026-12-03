@@ -224,10 +224,23 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringStartsWith('git checkout --detach ', $plan->back);
 	}
 
+	public function testAMasterInstallAheadOfTheRemoteHasNothingToUpgrade(): void {
+		$this->origin(['v2.1.1', 'v2.2.0'], 1);
+		$clone = $this->clone('master');
+		$this->commit($clone, 'own.txt', 'a commit not pushed yet');
+
+		$this->expectException(UpToDate::class);
+		$this->expectExceptionMessage('already has all of origin/master: nothing to upgrade.');
+		$this->upgrade($clone)->plan(null);
+	}
+
 	public function testARewrittenMasterIsRefusedWithTheCommandToRun(): void {
 		$this->origin(['v2.1.1', 'v2.2.0'], 1);
 		$clone = $this->clone('master');
 		$this->commit($clone, 'own.txt', 'a commit of its own');
+		// master rewritten on the remote: the clone's commit is not on it, nor its own on the clone
+		$this->git("{$this->root}/origin", ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--amend', '-m', 'rewritten']);
+		$this->git($clone, ['fetch', '-q', 'origin']);
 
 		$this->expectException(Refused::class);
 		$this->expectExceptionMessage("commits of its own.\n\nIf origin/master is what you want, run: git reset --hard origin/master");

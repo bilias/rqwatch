@@ -591,6 +591,11 @@ final class Upgrade
 		}
 		if (!$atTarget && $this->git->run(['merge-base', '--is-ancestor', 'HEAD', $ref])->status !== 0) {
 			if ($install === 'master' && $to === null) {
+				// ahead of the remote's master, as a checkout with commits not pushed or fetched yet is
+				if ($unfinished === null && $this->git->run(['merge-base', '--is-ancestor', $ref, 'HEAD'])->status === 0) {
+					throw new UpToDate("The code you run now ({$current}) already has all of {$ref}: nothing to upgrade.\n"
+						. "If master has moved on, run git fetch --tags {$this->remote} first.");
+				}
 				throw new Refused("{$ref} does not contain the code you run now ({$current}): master was rewritten,"
 					. " or the checkout has commits of its own.\n\nIf {$ref} is what you want, run: git reset --hard {$ref}");
 			}
