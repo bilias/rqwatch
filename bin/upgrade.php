@@ -558,6 +558,10 @@ final class Cli
 // Run only as a script, not when a test loads the classes
 $script = $_SERVER['SCRIPT_FILENAME'] ?? null;
 if (PHP_SAPI === 'cli' && is_string($script) && realpath($script) === __FILE__) {
+	// mixed, as tests/Unit/Core/KernelTest.php reads it: PHPStan does not know
+	// $argv in a script, and Psalm and PHPStan type $_SERVER['argv'] apart
+	/** @var mixed $given */
+	$given = $_SERVER['argv'] ?? null;
 	$cwd = getcwd();
-	exit(Cli::main($argv, $cwd === false ? '.' : $cwd, STDOUT));
+	exit(Cli::main(is_array($given) ? $given : [], $cwd === false ? '.' : $cwd, STDOUT));
 }

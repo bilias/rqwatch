@@ -36,7 +36,12 @@ $config = (new Configuration())
 	// rlanvin/php-ip computes with it
 	->ignoreErrorsOnExtension('ext-gmp', [ErrorType::UNUSED_DEPENDENCY])
 	// the driver under pdo_mysql: it has no symbols of its own
-	->ignoreErrorsOnExtension('ext-mysqlnd', [ErrorType::UNUSED_DEPENDENCY]);
+	->ignoreErrorsOnExtension('ext-mysqlnd', [ErrorType::UNUSED_DEPENDENCY])
+	// bin/upgrade.php stands alone, outside the autoloader: its test loads it
+	->ignoreUnknownClassesRegex('~^RqwatchUpgrade\\\\~')
+	// bin/upgrade.php checks the user only where posix is there, and it runs
+	// before composer install, so no extension can be required for it
+	->ignoreErrorsOnExtensionAndPath('ext-posix', $root . '/bin/upgrade.php', [ErrorType::DEV_DEPENDENCY_IN_PROD]);
 
 // Before PHP 8.4 Pdo\Mysql is symfony/polyfill-php84's class and no symbol of
 // ext-pdo_mysql is used: Database::boot() takes PDO::MYSQL_ATTR_INIT_COMMAND
