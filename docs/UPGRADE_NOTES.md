@@ -11,8 +11,9 @@ What changed in each version, and why, is in its release notes.
    ```
    git describe --tags
    ```
-2. Take every version below that is newer than yours, up to the one you are installing.
-   If yours is not listed, start with [Older versions](#older-versions).
+2. Take every version below that is newer than yours, up to the one you are installing:\
+   [Unreleased](#unreleased) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
+   [Older versions](#older-versions) (if yours is not listed)
 3. **Before upgrading**: do their Before upgrading steps, oldest version first.
 4. **Upgrade**: get the new code with the [Upgrade Guide](UPGRADE.md), once.
    Its `db:migrate` applies all database changes at once.
@@ -21,13 +22,18 @@ What changed in each version, and why, is in its release notes.
 
 In distributed mode, upgrade every server.
 
+---
+
 ## Unreleased
 
 ### After upgrading
 1. **Recommended**: move to PHP 8.4. PHP 8.3 is no longer supported (it still runs for now).
 PHP 8.5 is also tested in CI.
 
+---
+
 ## v2.2.1
+Released 2026-11-30
 
 ### Before upgrading
 1. Replace example passwords and keys. Rqwatch does not start while `.env` or Rspamd's
@@ -72,7 +78,10 @@ PHP 8.5 is also tested in CI.
   Rspamd then checks the maps every 5 minutes. See [Basic Maps](CONFIGURE.md#basic-maps).
 - Add `php_admin_flag[display_errors] = off` to the PHP-FPM pool, as in [INSTALL](INSTALL.md#php-fpm).
 
+---
+
 ## v2.2.0
+Released 2026-11-13
 
 ### Before upgrading
 1. With OpenID Connect: if users open Rqwatch under more than one host name, list the others
@@ -128,7 +137,10 @@ PHP 8.5 is also tested in CI.
   mail text with a missing or wrong charset. Set your region's, e.g. `Windows-1253` for Greek.
 - In Rspamd's `multimap.conf`, remove `prefilter` (ignored since Rspamd 3.3).
 
+---
+
 ## v2.1.2
+Released 2026-10-13
 
 ### Before upgrading
 1. Replace `CHANGE_ME_` API passwords in `.env`. Mail import and remote get/release stop
@@ -151,6 +163,8 @@ PHP 8.5 is also tested in CI.
 
 ### Optional
 - Fuzzy learning, off by default. See [Rspamd Fuzzy Learning](CONFIGURE.md#rspamd-fuzzy-learning).
+
+---
 
 ## Older versions
 
