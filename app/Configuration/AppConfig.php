@@ -30,12 +30,11 @@ public const string VERSION = '2.2.2-dev';
 
 public const string APP_NAME = 'Rqwatch';
 
-// Prefix to use in syslog
-public const string SYSLOG_PREFIX = 'rqwatch';
-
 // Logging defaults ($LOG_* in config/config.php)
 public const string LOG_FILE = RQWATCH_ROOT . '/logs/rqwatch.log';
 public const string LOG_FILE_LEVEL = 'INFO';
+
+public const string LOG_SYSLOG_PREFIX = 'rqwatch';
 public const string LOG_SYSLOG_LEVEL = 'DEBUG';
 public const string LOG_SYSLOG_FACILITY = 'LOG_MAIL';
 

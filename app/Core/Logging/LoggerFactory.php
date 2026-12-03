@@ -130,7 +130,7 @@ final class LoggerFactory
 
 	private static function syslogHandler(): SyslogHandler {
 		$facility = self::syslogFacility(Config::getString('LOG_SYSLOG_FACILITY') ?? AppConfig::LOG_SYSLOG_FACILITY);
-		$log_syslog_prefix = Config::getString('LOG_SYSLOG_PREFIX') ?? AppConfig::SYSLOG_PREFIX;
+		$log_syslog_prefix = Config::getString('LOG_SYSLOG_PREFIX') ?? AppConfig::LOG_SYSLOG_PREFIX;
 		$log_syslog_level = self::level('LOG_SYSLOG_LEVEL', Config::getString('LOG_SYSLOG_LEVEL') ?? AppConfig::LOG_SYSLOG_LEVEL);
 
 		$handler = new SyslogHandler($log_syslog_prefix, $facility, $log_syslog_level);

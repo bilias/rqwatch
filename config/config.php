@@ -192,7 +192,7 @@ $LOG_SYSLOG_LEVEL = AppConfig::LOG_SYSLOG_LEVEL;
 $LOG_SYSLOG_FACILITY = AppConfig::LOG_SYSLOG_FACILITY;
 
 # Prefix to use in syslog
-$LOG_SYSLOG_PREFIX = AppConfig::SYSLOG_PREFIX;
+$LOG_SYSLOG_PREFIX = AppConfig::LOG_SYSLOG_PREFIX;
 
 # Define which mails (raw) to store in Quarantine based on action taken by Rspamd
 $store_settings = array(

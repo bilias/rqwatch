@@ -780,14 +780,21 @@ In all other cases, a call to the remote API server is made.
   What is logged before the configuration is read (a missing or broken `.env`,
   a Redis error at boot) always goes to the default file.\
   A `$LOG_FILE` that cannot be written stops Rqwatch with "Application configuration error".
+  Default is `logs/rqwatch.log`
 
 - `$LOG_FILE_LEVEL` - Logging level for file logging\
   See [LoggerFactory.php](/app/Core/Logging/LoggerFactory.php) for all available levels.
+  Default is `INFO`
+
+- `$LOG_SYSLOG_PREFIX` - Prefix to use in syslog
+  Default is `rqwatch`
 
 - `$LOG_SYSLOG_LEVEL` - Logging level for syslog\
   Minimal data is logged in mail log.
+  Default is `DEBUG`
 
-- `$LOG_SYSLOG_PREFIX` - Prefix to use in syslog
+- `$SYSLOG_FACILITY` - Logging facility for syslog\
+  Default is `mail`
 
 - `$log_to_files` - Set to `true` to store details into files\
   Every new email overrides previous files there. This is used for debugging Rspamd
