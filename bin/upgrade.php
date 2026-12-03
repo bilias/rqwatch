@@ -613,7 +613,8 @@ final class Upgrade
 						. "If master has moved on, run git fetch --tags {$this->remote} first.");
 				}
 				throw new Refused("{$ref} does not contain the code you run now ({$current}): master was rewritten,"
-					. " or the checkout has commits of its own.\n\nIf {$ref} is what you want, run: git reset --hard {$ref}");
+					. " or the checkout has commits of its own.\n\nIf {$ref} is what you want, run:\n"
+					. "  git fetch --tags {$this->remote}\n  git reset --hard {$ref}");
 			}
 			throw new Refused("{$target} does not contain the code you run now ({$current}). The tool never downgrades.");
 		}

@@ -247,7 +247,8 @@ final class UpgradeToolTest extends TestCase
 		$this->git($clone, ['fetch', '-q', 'origin']);
 
 		$this->expectException(Refused::class);
-		$this->expectExceptionMessage("commits of its own.\n\nIf origin/master is what you want, run: git reset --hard origin/master");
+		$this->expectExceptionMessage("commits of its own.\n\nIf origin/master is what you want, run:\n"
+			. "  git fetch --tags origin\n  git reset --hard origin/master");
 		$this->upgrade($clone)->plan(null);
 	}
 
