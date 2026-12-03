@@ -33,31 +33,38 @@ final class RedisCache implements CacheInterface
 	) { }
 
 	/**
-	 * One command on the client; a Redis error drops the client first,
-	 * and a READONLY one is sent once more on a new connection
+	 * One command on the client; a READONLY error sends it once more,
+	 * on a new connection
 	 * @template T
 	 * @param Closure(Redis): T $command
 	 * @return T
 	 */
 	private function run(Closure $command): mixed {
-		$retried = false;
-		while (true) {
-			try {
-				return $command($this->getConnection());
-			} catch (Throwable $e) {
-				$this->dropClientOn($e);
-				if ($retried || !self::readOnly($e)) {
-					throw $e;
-				}
-				$retried = true;
-				$this->logger->warning('[RedisCache] ' . $e->getMessage() . '; connecting again, one retry');
+		try {
+			return $this->send($command);
+		} catch (RedisException $e) {
+			// the node is a replica now: the command was refused, so it is safe to send again
+			if (!str_starts_with($e->getMessage(), 'READONLY')) {
+				throw $e;
 			}
+			$this->logger->warning('[RedisCache] ' . $e->getMessage() . '; connecting again, one retry');
 		}
+		return $this->send($command);
 	}
 
-	// the node is a replica now: the command was refused, so it is safe to send again
-	private static function readOnly(Throwable $e): bool {
-		return $e instanceof RedisException && str_starts_with($e->getMessage(), 'READONLY');
+	/**
+	 * One command on the client; a Redis error drops the client first
+	 * @template T
+	 * @param Closure(Redis): T $command
+	 * @return T
+	 */
+	private function send(Closure $command): mixed {
+		try {
+			return $command($this->getConnection());
+		} catch (Throwable $e) {
+			$this->dropClientOn($e);
+			throw $e;
+		}
 	}
 
 	// the client may be bound to a node that is gone or now a replica:
