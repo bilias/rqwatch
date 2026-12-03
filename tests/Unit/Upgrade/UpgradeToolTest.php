@@ -291,6 +291,11 @@ final class UpgradeToolTest extends TestCase
 		$plan = $this->upgrade($clone)->plan('v2.2.0');
 
 		self::assertSame(['git rm -q --cached bin/upgrade.php', 'rm bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->shown(), 0, 3));
+		// --check says how to undo the tool's checkout, and ends with a blank line
+		self::assertStringEndsWith("After the upgrade, to go back to the code you run now: git checkout v2.1.1\n"
+			. "The database is not rolled back.\n\n"
+			. "To undo the checkout of bin/upgrade.php without upgrading:\n  git rm -q --cached bin/upgrade.php\n  rm bin/upgrade.php\n\n",
+			Cli::report($plan, $clone));
 	}
 
 	public function testAnEditedToolIsALocalChange(): void {
@@ -357,6 +362,8 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringContainsString("=== After upgrading ===\n-- v2.1.1 ({$docs}#v211) --\n1. v2.1.1 after.\n-- v2.2.0 ({$docs}#v220) --\n1. v2.2.0 after.\n", $report);
 		self::assertStringContainsString("-- v2.2.0 ({$docs}#v220) --\n- v2.2.0 optional.", $report);
 		self::assertStringContainsString("  git checkout v2.2.0\n", $report);
+		self::assertStringEndsWith("\nThe database is not rolled back.\n\n", $report);
+		self::assertStringNotContainsString('To undo the checkout', $report);
 	}
 
 	public function testColorsAreOnlyForATerminalAndLeaveTheLineFeedsOutside(): void {

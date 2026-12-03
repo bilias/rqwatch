@@ -372,6 +372,18 @@ final class Plan
 		return array_map(static fn(Step $step): string => $step->shown, $this->commands);
 	}
 
+	/** @return list<string> the commands before the code switch: they put the tool back */
+	public function restore(): array {
+		$restore = [];
+		foreach ($this->commands as $step) {
+			if ($step->switches) {
+				break;
+			}
+			$restore[] = $step->shown;
+		}
+		return $restore;
+	}
+
 	// Whether any of the versions has this step list
 	public function has(string $step): bool {
 		foreach ($this->versions as $version) {
@@ -407,13 +419,13 @@ final class Upgrader
 	private static function failed(Plan $plan, int $index, int $status, bool $switched): string {
 		$step = $plan->commands[$index];
 		if (!$switched) {
-			return "Failed: {$step->shown} (exit {$status}). The code was not changed.\n";
+			return "Failed: {$step->shown} (exit {$status}). The code was not changed.\n\n";
 		}
 		$left = array_slice($plan->shown(), $index);
 		return "Failed: {$step->shown} (exit {$status}). The code is now at {$plan->target}.\n"
 			. "Fix the cause, then run these from the Rqwatch directory:\n  " . implode("\n  ", $left) . "\n"
 			. "Or go back to the code you ran before: {$plan->back}\n"
-			. "The database is not rolled back.\n";
+			. "The database is not rolled back.\n\n";
 	}
 }
 
@@ -691,7 +703,7 @@ final class Cli
 			fwrite($out, self::steps('Optional', $plan, false, $paint));
 		}
 		fwrite($out, "\nTo go back to the code you ran before: {$plan->back}\n"
-			. "The database is not rolled back.\n");
+			. "The database is not rolled back.\n\n");
 		return 0;
 	}
 
@@ -726,9 +738,13 @@ final class Cli
 		$text .= "\n" . $paint("=== Upgrade ===\n", Paint::YELLOW) . "These commands would run:\n  " . implode("\n  ", $plan->shown()) . "\n";
 		$text .= self::steps('After upgrading', $plan, true, $paint);
 		$text .= self::steps('Optional', $plan, true, $paint);
-		$text .= "\nTo go back to the code you run now: {$plan->back}\n"
+		$text .= "\nAfter the upgrade, to go back to the code you run now: {$plan->back}\n"
 			. "The database is not rolled back.\n";
-		return $text;
+		$restore = $plan->restore();
+		if ($restore !== []) {
+			$text .= "\nTo undo the checkout of " . Upgrade::TOOL . " without upgrading:\n  " . implode("\n  ", $restore) . "\n";
+		}
+		return $text . "\n";
 	}
 
 	private static function summary(string $title, Plan $plan, string $dir, Paint $paint): string {
