@@ -13,11 +13,12 @@ What changed in each version, and why, is in its release notes.
    ```
 2. Take every version below that is newer than yours, up to the one you are installing:\
    [Unreleased](#unreleased) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
-   [v2.1.1](#v211) | [v2.1.0](#v210) | [Older versions](#older-versions) (older than 1.8.4)
+   [v2.1.1](#v211) | [v2.1.0](#v210) | [v1.8.4](#v184) | [Older versions](#older-versions)
 3. **Before upgrading**: do their Before upgrading steps, oldest version first.
 4. **Upgrade**: get the new code with the [Upgrade Guide](UPGRADE.md), once.
    Its `db:migrate` applies all database changes at once.
-   From 1.8.4, use the Upgrade step of [v2.1.0](#v210) instead.
+   A version with its own Upgrade step ([v2.1.0](#v210), [v1.8.4](#v184)) uses that instead.
+   From older than 1.8.4, finish the upgrade to [v1.8.4](#v184) first, then go on to 2.x.
 5. **After upgrading**: do their After upgrading steps, oldest version first.
 6. **Optional**: their Optional steps, after upgrading, if you need them.
 
@@ -202,12 +203,22 @@ the [2.x Update instructions](UPDATE_2_plus.md).
 
 ---
 
+### [v1.8.4](https://github.com/bilias/rqwatch/releases/tag/v1.8.4)
+Released 2026-09-07
+
+The last 1.x release, and the only one 2.x can be upgraded from. It has its own update guide,
+the [1.8+ Update instructions](UPDATE_1.8_plus.md).
+
+#### Before upgrading
+1. From 1.6.x, switch Rspamd to the multipart formatter first: see
+   [Rspamd metadata_exporter multipart formatter](UPDATE_1.7_plus.md#rspamd-metadata_exporter-multipart-formatter).
+
+#### Upgrade
+1. Instead of the Upgrade Guide, follow the [1.8+ Update instructions](UPDATE_1.8_plus.md).
+   They get the 1.8.4 code and run its database migrations.
+
+---
+
 ### Older versions
 
-Upgrade is supported from 1.8.4 and 2.x only.
-
-From 1.8.3 or earlier, upgrade to 1.8.4 first, then start with [v2.1.0](#v210):
-1. From 1.6.x, first switch Rspamd to the multipart formatter: see
-   [Rspamd metadata_exporter multipart formatter](UPDATE_1.7_plus.md#rspamd-metadata_exporter-multipart-formatter).
-2. Follow the [1.8+ Update instructions](UPDATE_1.8_plus.md). They get the 1.8.4 code and run
-   its database migrations.
+Upgrade to 2.x is supported from 1.8.4 only. From 1.6.x or 1.7.x, upgrade to [v1.8.4](#v184) first.
