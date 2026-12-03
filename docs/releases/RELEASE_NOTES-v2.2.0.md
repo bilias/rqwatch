@@ -1,72 +1,9 @@
 # WARNING
-Rqwatch 2.x+ contains updates to the database schema.
-
-**Upgrade is only supported from 1.8.4 and 2.x**.
-
 PHP 8.4 is now the default PHP version; 8.3 and 8.5 are also supported.\
 The documented MariaDB version is now 10.6 or later.
 
 # Upgrade
-
-## From 2.x
-- Follow the [Rqwatch Upgrade Guide](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE.md) to get the latest code
-- Run the database migrations:
-  ```
-  ./bin/cli.php db:migrate
-  ```
-  This applies three new migrations:
-  - `Map Hits`: a column on `custom_map_config` and two new tables. It is instant.
-    It also links the virus notification skip map (`$notification_skip_virus_map`) to the
-    symbol `RQWATCH_VIRUS_NO_NOTIFY`.
-  - `Mail Log Viruses`: a new table `mail_log_viruses`, filled from the stored symbols of
-    past virus mails in batches (about 10-15 seconds for ~32k virus mails). `mail_logs`
-    is not altered. Re-running it fills only the mails that are missing.
-  - `Mail Log Fuzzy Hits Mails`: a new table `mail_log_fuzzy_hits`, linking existing fuzzy hits to their mails.
-- Link your custom maps to the Rspamd symbols that read them, in the new **Rspamd Symbols**
-  field of each custom map definition. List every rule that reads the map file, including
-  composites built on its symbol. Built-in maps use `$map_symbols`; the defaults match `contrib/`.
-- Record the hits of past mail (see [Map Hits](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md#map-hits)):
-  ```
-  ./bin/cli.php db:map_hits_backfill -r -v      # the last 31 days
-  ./bin/cli.php db:map_hits_backfill -r -a -v   # the whole mail log
-  ```
-  About 5 ms per mail, so a full log of ~860k mails takes 70-90 minutes. Run it in `tmux`
-  or `screen`; it is safe next to live imports and can be re-run. Run it again after
-  changing map symbols.
-- Rspamd: the virus rule in `force_actions.conf` now has `priority = "high"`, so viruses are
-  discarded even from whitelisted senders (Rspamd 4.2.3+). See [Basic Maps](https://github.com/bilias/rqwatch/blob/master/docs/CONFIGURE.md#basic-maps).
-- Apache: replace the `<Location /api>` and `<Location /maps>` blocks with the `<Directory>`
-  blocks from [contrib/apache-rqwatch.conf](https://github.com/bilias/rqwatch/blob/master/contrib/apache-rqwatch.conf).
-  They match the directories rather than the URL, so they also apply under a subdirectory (`WEB_BASE`).
-- Apache: add `Header set X-Content-Type-Options "nosniff"`.\
-  See [contrib/apache-rqwatch.conf](https://github.com/bilias/rqwatch/blob/master/contrib/apache-rqwatch.conf).
-- (Apache Optional): add `ServerSignature Off`, `ServerTokens Prod` and `TraceEnable off`.\
-  See [contrib/apache-rqwatch.conf](https://github.com/bilias/rqwatch/blob/master/contrib/apache-rqwatch.conf).
-- OIDC: list in `OPENIDC_TRUSTED_HOSTS` any other host names users browse Rqwatch with.
-- Postfix: **enable long queue IDs, which do not repeat**. See
-  [Postfix](https://github.com/bilias/rqwatch/blob/master/docs/INSTALL.md#postfix).
-  ```
-  postconf -e enable_long_queue_ids=yes
-  postfix reload
-  ```
-- Check for mails that share one quarantine file (see Fixes). Each pair is a reused
-  queue ID; the file holds the last one's message:
-  ```
-  SELECT server, mail_location, COUNT(*) AS n, GROUP_CONCAT(id ORDER BY id) AS ids, SUM(mail_stored) AS stored
-    FROM mail_logs WHERE mail_location IS NOT NULL AND mail_location <> '0'
-    GROUP BY server, mail_location HAVING n > 1 AND stored > 0;
-  ```
-  For each, find which import wrote last (the importer logs `<qid> stored in quarantine`
-  and `saved in DB [id: N]`; normally the highest id), then mark the others not stored
-  and drop their notification links:
-  ```
-  UPDATE mail_logs SET mail_stored = 0 WHERE id IN (...);
-  DELETE FROM mail_log_tokens WHERE mail_log_id IN (...);
-  ```
-## From 1.8.x
-Follow [**From 1.8.x** in the 2.1.2 release notes](https://github.com/bilias/rqwatch/blob/master/docs/releases/RELEASE_NOTES-v2.1.2.md#from-18x).
-The same `db:migrate` run also applies to this release's migration.
-Then follow the steps of **From 2.x** above after `db:migrate`.
+Follow the [Upgrade notes](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#v220).
 
 # New Features
 - **Map hits**: Rqwatch records which maps and map entries matched each mail, from its Rspamd symbols.

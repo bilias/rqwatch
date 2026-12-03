@@ -3,6 +3,9 @@
 If installation has been done by git, which is the recommended way, then upgrade should
 be quite easy.
 
+**First** do the **Before upgrading** steps of the [Upgrade notes](UPGRADE_NOTES.md):
+some changes must be made before the new code is installed.
+
 First verify that you're on correct origin:
 ```
 [rqwatch]$ git remote -v
@@ -36,4 +39,4 @@ composer check-platform-reqs --no-dev
 composer dump-autoload -o
 ```
 
-You should also read the release notes carefully for important changes.
+Then do the **After upgrading** steps of the [Upgrade notes](UPGRADE_NOTES.md).
