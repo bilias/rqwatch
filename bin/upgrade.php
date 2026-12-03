@@ -361,6 +361,8 @@ final class Unfinished
 		public readonly string $back,
 		// its commit
 		public readonly string $head,
+		// whether vendor/ gets the dev packages; null in a record written before the tool knew it
+		public readonly ?bool $dev = null,
 	) {
 	}
 
@@ -386,7 +388,11 @@ final class Unfinished
 		if (!Versions::isRelease($fields['base'])) {
 			throw new Refused(self::FILE . " names no release. Remove it if no upgrade is unfinished.");
 		}
-		return new self($fields['base'], $fields['from'], $fields['back'], $fields['head']);
+		$dev = $data['dev'] ?? null;
+		if ($dev !== null && !is_bool($dev)) {
+			throw new Refused(self::FILE . " has a dev that is not true or false. Remove it if no upgrade is unfinished.");
+		}
+		return new self($fields['base'], $fields['from'], $fields['back'], $fields['head'], $dev);
 	}
 
 	public function write(string $dir): void {
@@ -394,7 +400,7 @@ final class Unfinished
 		if (!is_dir(dirname($path)) && !mkdir(dirname($path), 0750, true)) {
 			throw new RuntimeException('cannot make ' . dirname($path));
 		}
-		$json = json_encode(['base' => $this->base, 'from' => $this->from, 'back' => $this->back, 'head' => $this->head]);
+		$json = json_encode(['base' => $this->base, 'from' => $this->from, 'back' => $this->back, 'head' => $this->head, 'dev' => $this->dev]);
 		if ($json === false || file_put_contents($path, $json . "\n") === false) {
 			throw new RuntimeException("cannot write {$path}");
 		}
@@ -433,6 +439,8 @@ final class Plan
 		// the code is at the target already: only the steps after the switch are left
 		public readonly bool $atTarget,
 		public readonly array $again,
+		// vendor/ with the dev packages
+		public readonly bool $dev,
 	) {
 	}
 
@@ -535,14 +543,17 @@ final class Upgrade
 	 * highest release (release install) or the remote's master (master install).
 	 * @throws Refused
 	 */
-	public function plan(?string $to): Plan {
+	public function plan(?string $to, ?bool $dev = null): Plan {
 		$restore = $this->checkClean();
 		$head = $this->git->out(['rev-parse', 'HEAD']);
+		$top = $this->git->out(['rev-parse', '--show-toplevel']);
 		// an upgrade that switched the code and did not finish; back at its start, it is over
-		$unfinished = Unfinished::read($this->git->out(['rev-parse', '--show-toplevel']));
+		$unfinished = Unfinished::read($top);
 		if ($unfinished !== null && $unfinished->head === $head) {
 			$unfinished = null;
 		}
+		// vendor/ stays the kind it is: as asked, as the unfinished upgrade had it, or as installed
+		$dev ??= $unfinished->dev ?? self::installedDev($top);
 
 		$branch = $this->git->run(['symbolic-ref', '-q', '--short', 'HEAD']);
 		if ($branch->status === 0) {
@@ -621,12 +632,14 @@ final class Upgrade
 		$switch = $install === 'master' && $to === null
 			? new Step(['git', 'merge', '--ff-only', $ref], "git merge --ff-only {$ref}", true)
 			: new Step(['git', '-c', 'advice.detachedHead=false', 'checkout', $target], "git checkout {$target}", true);
+		$noDev = $dev ? [] : ['--no-dev'];
 		$commands = [
 			...$restore,
 			...($atTarget ? [] : [$switch]),
 			// the new version's requirements, from its lock file, before anything is installed
-			Step::of(['composer', 'check-platform-reqs', '--no-dev', '--lock']),
-			new Step(['composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'], 'composer install --no-dev --optimize-autoloader'),
+			Step::of(['composer', 'check-platform-reqs', ...$noDev, '--lock']),
+			new Step(['composer', 'install', ...$noDev, '--no-interaction', '--optimize-autoloader'],
+				implode(' ', ['composer', 'install', ...$noDev, '--optimize-autoloader'])),
 			// the PHP that runs this tool
 			new Step([PHP_BINARY, 'bin/cli.php', 'db:migrate'], './bin/cli.php db:migrate'),
 		];
@@ -635,11 +648,28 @@ final class Upgrade
 			$current,
 			$install === 'master' ? "git checkout --detach {$head}" : "git checkout {$current}",
 			$head,
+			$dev,
 		);
 		$again = ["git checkout {$this->remote}/master -- " . self::TOOL, 'php ' . self::TOOL];
 
 		return new Plan($install, $current, $target, $targetNote, $notes, $versions, $commands, $start->back, $warnings,
-			$start, $unfinished !== null, $atTarget, $again);
+			$start, $unfinished !== null, $atTarget, $again, $dev);
+	}
+
+	// Whether the installed vendor/ has the dev packages, as Composer 2 records it; none yet is production
+	private static function installedDev(string $top): bool {
+		$path = "{$top}/vendor/composer/installed.json";
+		if (!is_file($path)) {
+			return false;
+		}
+		$text = file_get_contents($path);
+		/** @var mixed $data */
+		$data = $text === false ? null : json_decode($text, true);
+		$dev = is_array($data) ? ($data['dev'] ?? null) : null;
+		if (!is_bool($dev)) {
+			throw new Refused('vendor/composer/installed.json does not say whether the dev packages are installed. Give --dev or --no-dev.');
+		}
+		return $dev;
 	}
 
 	// The notes of the remote's master: they hold every version, the newest included
@@ -720,6 +750,9 @@ final class Cli
 		  --check         only show the upgrade: versions, steps and commands
 		  --to=vX.Y.Z     stop at this release instead of the latest
 		  --remote=NAME   the git remote of Rqwatch (default: origin)
+		  --dev           install the dev packages too
+		  --no-dev        leave the dev packages out
+		                  (default: as vendor/ has them now; none for a new vendor/)
 		  -h, --help      this text
 
 		TXT;
@@ -735,6 +768,7 @@ final class Cli
 		$check = false;
 		$to = null;
 		$remote = 'origin';
+		$dev = null;
 		foreach (array_slice($argv, 1) as $arg) {
 			if (!is_string($arg)) {
 				fwrite($out, "An argument is not text.\n\n" . self::USAGE);
@@ -749,6 +783,13 @@ final class Cli
 				$to = substr($arg, 5);
 			} elseif (str_starts_with($arg, '--remote=')) {
 				$remote = substr($arg, 9);
+			} elseif ($arg === '--dev' || $arg === '--no-dev') {
+				$wanted = $arg === '--dev';
+				if ($dev !== null && $dev !== $wanted) {
+					fwrite($out, "Give --dev or --no-dev, not both.\n\n" . self::USAGE);
+					return 2;
+				}
+				$dev = $wanted;
 			} else {
 				fwrite($out, "Unknown argument: {$arg}\n\n" . self::USAGE);
 				return 2;
@@ -760,7 +801,7 @@ final class Cli
 			$git = new Git($dir);
 			self::checkPlace($git, $dir);
 			$remote = self::remote($git, $remote);
-			$plan = (new Upgrade($git, $remote))->plan($to);
+			$plan = (new Upgrade($git, $remote))->plan($to, $dev);
 		} catch (UpToDate $e) {
 			fwrite($out, $e->getMessage() . "\n");
 			return 0;
@@ -864,7 +905,7 @@ final class Cli
 
 	private static function summary(string $title, Plan $plan, string $dir, Paint $paint): string {
 		$text = $paint($title, Paint::TITLE) . "\n"
-			. $paint("Install:  {$dir} ({$plan->install})\n"
+			. $paint("Install:  {$dir} ({$plan->install}, " . ($plan->dev ? 'with' : 'without') . " dev packages)\n"
 				. "Current:  {$plan->current}" . ($plan->resumed ? " (the upgrade from {$plan->start->from} is not finished)" : '') . "\n"
 				. "Target:   {$plan->target} ({$plan->targetNote})\n"
 				. 'Versions: ' . ($plan->versions === [] ? 'none with notes' : implode(', ', $plan->versions)) . "\n", Paint::GREEN);

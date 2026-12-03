@@ -24,7 +24,10 @@
  does not start. An upgrade that switched the code and failed is kept in
  tmp/upgrade-from: the next run finishes it, without asking again, and with
  the notes from where it started. --check only reports, and leaves that
- record alone. Colors are for a terminal only.
+ record alone. vendor/ keeps the dev packages when it has them, as
+ composer's installed.json says, unless --dev or --no-dev says otherwise;
+ an unfinished upgrade keeps the kind it started with. Colors are for a
+ terminal only.
 */
 
 namespace Tests\Unit\Upgrade;
@@ -412,14 +415,70 @@ final class UpgradeToolTest extends TestCase
 		$report = Cli::report($this->upgrade($clone)->plan(null), $clone, new Paint(true));
 
 		self::assertStringStartsWith("\e[30;42mRqwatch upgrade check: nothing is changed.\e[0m\n\n\e[92mInstall:", $report);
-		self::assertStringContainsString("\e[92mInstall:  {$clone} (release)\n", $report);
+		self::assertStringContainsString("\e[92mInstall:  {$clone} (release, without dev packages)\n", $report);
 		self::assertStringContainsString("\nVersions: v2.1.1, v2.2.0\e[0m\n", $report);
 		self::assertStringContainsString("\n\e[93m=== Before upgrading ===\e[0m\n", $report);
 		self::assertStringContainsString("\n\e[93m=== Upgrade ===\e[0m\n", $report);
 	}
 
+	/** @return array<string, array{string|null, bool|null, bool}> */
+	public static function vendors(): array {
+		return [
+			'no vendor/: production' => [null, null, false],
+			'installed with dev packages' => ['{"packages": [], "dev": true}', null, true],
+			'installed without' => ['{"packages": [], "dev": false}', null, false],
+			'--no-dev over dev packages' => ['{"packages": [], "dev": true}', false, false],
+			'--dev over none' => ['{"packages": [], "dev": false}', true, true],
+		];
+	}
+
+	#[DataProvider('vendors')]
+	public function testVendorKeepsItsDevPackagesUnlessAskedOtherwise(?string $installed, ?bool $asked, bool $dev): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		if ($installed !== null) {
+			mkdir("{$clone}/vendor/composer", 0777, true);
+			file_put_contents("{$clone}/vendor/composer/installed.json", $installed);
+		}
+
+		$plan = $this->upgrade($clone)->plan(null, $asked);
+
+		self::assertSame($dev, $plan->dev);
+		$noDev = $dev ? '' : ' --no-dev';
+		self::assertSame(["composer check-platform-reqs{$noDev} --lock", "composer install{$noDev} --optimize-autoloader"],
+			array_slice($plan->shown(), 1, 2));
+		self::assertSame($dev, $plan->start->dev);
+		self::assertStringContainsString('(release, ' . ($dev ? 'with' : 'without') . " dev packages)\n", Cli::report($plan, $clone));
+	}
+
+	public function testAnInstalledJsonWithoutTheDevFlagIsRefused(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		mkdir("{$clone}/vendor/composer", 0777, true);
+		file_put_contents("{$clone}/vendor/composer/installed.json", '[]');
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('Give --dev or --no-dev.');
+		$this->upgrade($clone)->plan(null);
+	}
+
+	public function testFinishingKeepsTheKindOfVendorItStartedWith(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.1');
+		$start = (new Git($clone))->out(['rev-parse', 'v2.1.0']);
+		(new Unfinished('v2.1.0', 'v2.1.0', 'git checkout v2.1.0', $start, true))->write($clone);
+
+		// no vendor/ now, as after a composer install that failed
+		$plan = $this->upgrade($clone)->plan(null);
+
+		self::assertTrue($plan->dev);
+		self::assertSame('composer install --optimize-autoloader', $plan->shown()[1]);
+		self::assertTrue(Unfinished::read($clone)?->dev);
+	}
+
 	public function testWrongUsageIsRefusedBeforeAnything(): void {
 		$runner = new RecordingRunner();
+		self::assertSame(2, $this->main(['--dev', '--no-dev'], $this->root, $runner));
 		self::assertSame(2, $this->main(['--force'], $this->root, $runner));
 		self::assertSame(0, $this->main(['--help'], $this->root, $runner));
 		self::assertSame([], $runner->ran);
