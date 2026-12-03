@@ -33,7 +33,7 @@ PHP 8.5 is also tested in CI.
 ---
 
 ### v2.2.1
-Released 2026-11-30
+[Released 2026-11-30](https://github.com/bilias/rqwatch/releases/tag/v2.2.1)
 
 #### Before upgrading
 1. Replace example passwords and keys. Rqwatch does not start while `.env` or Rspamd's
@@ -81,7 +81,7 @@ Released 2026-11-30
 ---
 
 ### v2.2.0
-Released 2026-11-13
+[Released 2026-11-13](https://github.com/bilias/rqwatch/releases/tag/v2.2.0)
 
 #### Before upgrading
 1. With OpenID Connect: if users open Rqwatch under more than one host name, list the others
@@ -140,7 +140,7 @@ Released 2026-11-13
 ---
 
 ### v2.1.2
-Released 2026-10-13
+[Released 2026-10-13](https://github.com/bilias/rqwatch/releases/tag/v2.1.2)
 
 #### Before upgrading
 1. Replace `CHANGE_ME_` API passwords in `.env`. Mail import and remote get/release stop
