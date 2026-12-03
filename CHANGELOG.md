@@ -3,6 +3,7 @@
 ## Master Dev Branch
 
 ### 2026-12-03
+- bin/upgrade.php upgrades to the latest release, or master; it asks first when there are Before upgrading steps
 - bin/upgrade.php --check: shows what an upgrade to the latest release, or to master, would do
 - Redis: after a Redis error the next call connects again and asks Sentinel for the master
 - Redis: a command refused with READONLY (a failover) is sent once more on a new connection

@@ -31,7 +31,10 @@
  and any version whose notes have their own Upgrade step, are refused: they
  follow the manual guides.
 
- For now it only reports (--check) and changes nothing.
+ With --check it only reports. Without it, it shows the Before upgrading
+ steps and asks whether they are done (only when there are any), runs the
+ commands and stops at the first that fails, then shows the After upgrading
+ steps and links to the Optional ones.
 */
 
 namespace RqwatchUpgrade;
@@ -256,11 +259,70 @@ final class UpgradeNotes
 	}
 }
 
+// A command the upgrade runs, and how the admin reads it
+final class Step
+{
+	/** @param list<string> $command */
+	public function __construct(
+		public readonly array $command,
+		public readonly string $shown,
+		public readonly bool $switches = false,
+	) {
+	}
+
+	/** @param list<string> $command */
+	public static function of(array $command): self {
+		return new self($command, implode(' ', $command));
+	}
+}
+
+interface Runner
+{
+	/**
+	 * Runs a command with its output on the admin's terminal; its exit status.
+	 * @param list<string> $command
+	 */
+	public function run(array $command): int;
+
+	/**
+	 * Whether a command runs and succeeds, its output dropped.
+	 * @param list<string> $command
+	 */
+	public function works(array $command): bool;
+}
+
+// Commands in the Rqwatch directory, without a shell
+final class ProcessRunner implements Runner
+{
+	public function __construct(private readonly string $dir) {
+	}
+
+	#[\Override]
+	public function run(array $command): int {
+		return $this->exec($command, [0 => ['file', '/dev/null', 'r'], 1 => STDOUT, 2 => STDERR]);
+	}
+
+	#[\Override]
+	public function works(array $command): bool {
+		return $this->exec($command, [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']]) === 0;
+	}
+
+	/**
+	 * @param list<string> $command
+	 * @param array<int, list<string>|resource> $descriptors
+	 */
+	private function exec(array $command, array $descriptors): int {
+		$pipes = [];
+		$process = proc_open($command, $descriptors, $pipes, $this->dir);
+		return $process === false ? 127 : proc_close($process);
+	}
+}
+
 final class Plan
 {
 	/**
 	 * @param list<string> $versions the notes' blocks to follow, lowest first ("Unreleased" last)
-	 * @param list<string> $commands what the upgrade runs
+	 * @param list<Step> $commands what the upgrade runs, in order
 	 * @param list<string> $warnings what the admin should know before going on
 	 */
 	public function __construct(
@@ -274,6 +336,55 @@ final class Plan
 		public readonly string $back,
 		public readonly array $warnings,
 	) {
+	}
+
+	/** @return list<string> the commands as the admin reads them */
+	public function shown(): array {
+		return array_map(static fn(Step $step): string => $step->shown, $this->commands);
+	}
+
+	// Whether any of the versions has this step list
+	public function has(string $step): bool {
+		foreach ($this->versions as $version) {
+			if ($this->notes->step($version, $step) !== '') {
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+// Runs a plan's commands in order and stops at the first that fails
+final class Upgrader
+{
+	public function __construct(private readonly Runner $runner) {
+	}
+
+	/** @param resource $out */
+	public function run(Plan $plan, $out): bool {
+		$switched = false;
+		foreach ($plan->commands as $index => $step) {
+			fwrite($out, "\n==> {$step->shown}\n");
+			$status = $this->runner->run($step->command);
+			if ($status !== 0) {
+				fwrite($out, "\n" . self::failed($plan, $index, $status, $switched));
+				return false;
+			}
+			$switched = $switched || $step->switches;
+		}
+		return true;
+	}
+
+	private static function failed(Plan $plan, int $index, int $status, bool $switched): string {
+		$step = $plan->commands[$index];
+		if (!$switched) {
+			return "Failed: {$step->shown} (exit {$status}). The code was not changed.\n";
+		}
+		$left = array_slice($plan->shown(), $index);
+		return "Failed: {$step->shown} (exit {$status}). The code is now at {$plan->target}.\n"
+			. "Fix the cause, then run these from the Rqwatch directory:\n  " . implode("\n  ", $left) . "\n"
+			. "Or go back to the code you ran before: {$plan->back}\n"
+			. "The database is not rolled back.\n";
 	}
 }
 
@@ -366,13 +477,17 @@ final class Upgrade
 			$warnings[] = "The upgrade notes have no section for {$targetRelease}: check " . self::DOCS;
 		}
 
+		$switch = $install === 'master' && $to === null
+			? new Step(['git', 'merge', '--ff-only', $ref], "git merge --ff-only {$ref}", true)
+			: new Step(['git', '-c', 'advice.detachedHead=false', 'checkout', $target], "git checkout {$target}", true);
 		$commands = [
 			...$restore,
-			$install === 'master' && $to === null ? "git merge --ff-only {$ref}" : "git checkout {$target}",
-			'composer install --no-dev',
-			'composer check-platform-reqs --no-dev',
-			'./bin/cli.php db:migrate',
-			'composer dump-autoload -o    (only with OPcache enabled)',
+			$switch,
+			// the new version's requirements, from its lock file, before anything is installed
+			Step::of(['composer', 'check-platform-reqs', '--no-dev', '--lock']),
+			new Step(['composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'], 'composer install --no-dev --optimize-autoloader'),
+			// the PHP that runs this tool
+			new Step([PHP_BINARY, 'bin/cli.php', 'db:migrate'], './bin/cli.php db:migrate'),
 		];
 		$back = $install === 'master' ? "git checkout --detach {$head}" : "git checkout {$current}";
 
@@ -391,7 +506,7 @@ final class Upgrade
 	/**
 	 * No local changes but master's copy of this tool; the commands that put
 	 * the tool back as the current version has it, before the code is switched.
-	 * @return list<string>
+	 * @return list<Step>
 	 */
 	private function checkClean(): array {
 		$changed = $this->git->lines(['diff', '--name-only', 'HEAD', '--']);
@@ -399,8 +514,8 @@ final class Upgrade
 		if (in_array(self::TOOL, $changed, true) && $this->isRemoteTool()) {
 			$changed = array_values(array_diff($changed, [self::TOOL]));
 			$restore = $this->git->run(['cat-file', '-e', 'HEAD:' . self::TOOL])->status === 0
-				? ['git checkout HEAD -- ' . self::TOOL]
-				: ['git rm -q --cached ' . self::TOOL, 'rm ' . self::TOOL];
+				? [Step::of(['git', 'checkout', 'HEAD', '--', self::TOOL])]
+				: [Step::of(['git', 'rm', '-q', '--cached', self::TOOL]), new Step(['rm', '-f', self::TOOL], 'rm ' . self::TOOL)];
 		}
 		if ($changed !== []) {
 			// git's own words, with its hints; untracked files are left out, they do not block the upgrade
@@ -444,16 +559,17 @@ final class Upgrade
 final class Cli
 {
 	public const string USAGE = <<<'TXT'
-		Usage: php bin/upgrade.php --check [--to=vX.Y.Z] [--remote=NAME]
+		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z] [--remote=NAME]
 
 		Run it from the Rqwatch directory, as the owner of its files, after
 
 		  git fetch --tags origin
 		  git checkout origin/master -- bin/upgrade.php
 
-		It shows what an upgrade would do and changes nothing.
+		It upgrades to the latest release (or master, on a master install).
+		It asks first when there are steps to do before upgrading.
 
-		  --check         show the upgrade: versions, steps and commands
+		  --check         only show the upgrade: versions, steps and commands
 		  --to=vX.Y.Z     stop at this release instead of the latest
 		  --remote=NAME   the git remote of Rqwatch (default: origin)
 		  -h, --help      this text
@@ -461,11 +577,13 @@ final class Cli
 		TXT;
 
 	/**
-	 * Runs the tool; the exit status: 0 done or nothing to do, 1 refused, 2 wrong usage.
+	 * Runs the tool; the exit status: 0 done or nothing to do, 1 refused,
+	 * stopped or failed, 2 wrong usage.
 	 * @param array<array-key, mixed> $argv as the script got it, its name first
+	 * @param resource $in the admin's answers
 	 * @param resource $out
 	 */
-	public static function main(array $argv, string $dir, $out): int {
+	public static function main(array $argv, string $dir, $in, $out, Runner $runner): int {
 		$check = false;
 		$to = null;
 		$remote = 'origin';
@@ -488,11 +606,6 @@ final class Cli
 				return 2;
 			}
 		}
-		if (!$check) {
-			fwrite($out, "For now the tool only shows the upgrade: run it with --check.\n\n" . self::USAGE);
-			return 2;
-		}
-
 		try {
 			// the user first: git refuses a checkout another user owns, which reads as the wrong place
 			self::checkUser($dir);
@@ -504,20 +617,89 @@ final class Cli
 			fwrite($out, $e->getMessage() . "\n");
 			return 0;
 		} catch (Refused $e) {
-			$mark = stream_isatty($out) ? "\e[91m\u{2718} Refused:\e[0m" : 'Refused:';
-			fwrite($out, "{$mark} " . $e->getMessage() . "\n");
+			self::refused($out, $e->getMessage());
 			return 1;
 		} catch (RuntimeException $e) {
 			fwrite($out, 'Error: ' . $e->getMessage() . "\n");
 			return 1;
 		}
 
-		fwrite($out, self::report($plan, $dir, $remote));
+		if ($check) {
+			fwrite($out, self::report($plan, $dir, $remote));
+			return 0;
+		}
+		return self::upgrade($plan, $dir, $remote, $in, $out, $runner);
+	}
+
+	/**
+	 * The upgrade itself: the Before steps and the question when there are
+	 * any, the commands, then the After steps and the Optional links.
+	 * @param resource $in
+	 * @param resource $out
+	 */
+	private static function upgrade(Plan $plan, string $dir, string $remote, $in, $out, Runner $runner): int {
+		if (!$runner->works(['composer', '--version'])) {
+			self::refused($out, 'composer does not run here. Install it, or put it in the PATH, first.');
+			return 1;
+		}
+		fwrite($out, self::summary("Rqwatch upgrade.\n", $plan, $dir, $remote));
+		if ($plan->has('Before upgrading')) {
+			fwrite($out, self::steps('Before upgrading', $plan, true));
+			if (!self::confirm($in, $out, stream_isatty($in))) {
+				fwrite($out, "Stopped: nothing was changed.\n");
+				return 1;
+			}
+		}
+		if (!(new Upgrader($runner))->run($plan, $out)) {
+			return 1;
+		}
+		fwrite($out, "\nUpgraded to {$plan->target}.\n");
+		if ($plan->has('After upgrading')) {
+			fwrite($out, self::steps('After upgrading', $plan, true));
+		}
+		if ($plan->has('Optional')) {
+			fwrite($out, self::steps('Optional', $plan, false));
+		}
+		fwrite($out, "\nTo go back to the code you ran before: {$plan->back}\n"
+			. "The database is not rolled back.\n");
 		return 0;
 	}
 
+	/**
+	 * Whether the admin has done the Before steps: only "y" or "yes" says so,
+	 * and without a terminal there is no one to ask.
+	 * @param resource $in
+	 * @param resource $out
+	 */
+	public static function confirm($in, $out, bool $terminal): bool {
+		if (!$terminal) {
+			self::refused($out, 'The steps above come before the upgrade, and there is no terminal to ask whether they are done. Run it in a terminal.');
+			return false;
+		}
+		fwrite($out, "\nHave you done the \"Before upgrading\" steps above? [y/N] ");
+		$answer = fgets($in);
+		return $answer !== false && in_array(strtolower(trim($answer)), ['y', 'yes'], true);
+	}
+
+	/** @param resource $out */
+	private static function refused($out, string $message): void {
+		$mark = stream_isatty($out) ? "\e[91m\u{2718} Refused:\e[0m" : 'Refused:';
+		fwrite($out, "{$mark} {$message}\n");
+	}
+
 	public static function report(Plan $plan, string $dir, string $remote): string {
-		$text = "Rqwatch upgrade check: nothing is changed.\n"
+		$text = self::summary("Rqwatch upgrade check: nothing is changed.\n", $plan, $dir, $remote);
+		$text .= self::steps('Before upgrading', $plan, true);
+		$text .= "\n== Upgrade ==\nThese commands would run:\n  " . implode("\n  ", $plan->shown()) . "\n";
+		$text .= self::steps('After upgrading', $plan, true);
+		$text .= self::steps('Optional', $plan, true);
+		$text .= "\nTo go back to the code you run now: {$plan->back}\n"
+			. "The database is not rolled back.\n";
+		return $text;
+	}
+
+	private static function summary(string $title, Plan $plan, string $dir, string $remote): string {
+		$text = $title
 			. "It uses what the last git fetch --tags {$remote} brought.\n\n"
 			. "Install:  {$dir} ({$plan->install})\n"
 			. "Current:  {$plan->current}\n"
@@ -526,17 +708,11 @@ final class Cli
 		foreach ($plan->warnings as $warning) {
 			$text .= "Warning:  {$warning}\n";
 		}
-
-		$text .= self::steps('Before upgrading', $plan);
-		$text .= "\n== Upgrade ==\nThese commands would run:\n  " . implode("\n  ", $plan->commands) . "\n";
-		$text .= self::steps('After upgrading', $plan);
-		$text .= self::steps('Optional', $plan);
-		$text .= "\nTo go back to the code you run now: {$plan->back}\n"
-			. "The database is not rolled back.\n";
 		return $text;
 	}
 
-	private static function steps(string $step, Plan $plan): string {
+	// A step list of each version: its text, or only a link to it
+	private static function steps(string $step, Plan $plan, bool $full): string {
 		$text = "\n== {$step} ==\n";
 		$found = false;
 		foreach ($plan->versions as $version) {
@@ -546,7 +722,8 @@ final class Cli
 			}
 			$found = true;
 			$title = $version === 'Unreleased' ? 'Unreleased (may already be done)' : $version;
-			$text .= "-- {$title} --\n{$steps}\n";
+			$link = Upgrade::DOCS . '#' . strtolower(str_replace('.', '', $version));
+			$text .= $full ? "-- {$title} ({$link}) --\n{$steps}\n" : "{$title}: {$link}\n";
 		}
 		return $found ? $text : $text . "None.\n";
 	}
@@ -596,5 +773,6 @@ if (PHP_SAPI === 'cli' && is_string($script) && realpath($script) === __FILE__) 
 	/** @var mixed $given */
 	$given = $_SERVER['argv'] ?? null;
 	$cwd = getcwd();
-	exit(Cli::main(is_array($given) ? $given : [], $cwd === false ? '.' : $cwd, STDOUT));
+	$cwd = $cwd === false ? '.' : $cwd;
+	exit(Cli::main(is_array($given) ? $given : [], $cwd, STDIN, STDOUT, new ProcessRunner($cwd)));
 }

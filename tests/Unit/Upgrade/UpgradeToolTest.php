@@ -18,8 +18,10 @@
  and a version with its own Upgrade step are refused; being at the target
  is nothing to do. Master's copy of the tool, checked out to run it, is the
  one local change allowed, and the upgrade puts it back first; an edited
- copy is a local change. The tool only reports: without --check it does
- nothing.
+ copy is a local change. The upgrade asks only when there are Before steps,
+ and only a terminal can answer; it runs the commands in order and stops at
+ the first that fails, saying whether the code changed; without composer it
+ does not start. --check only reports.
 */
 
 namespace Tests\Unit\Upgrade;
@@ -83,6 +85,9 @@ final class UpgradeToolTest extends TestCase
 
 		#### After upgrading
 		1. v2.1.1 after.
+
+		#### Optional
+		- v2.1.1 optional.
 
 		---
 
@@ -181,7 +186,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame('v2.1.1', $plan->current);
 		self::assertSame('v2.2.0', $plan->target);
 		self::assertSame(['v2.2.0'], $plan->versions);
-		self::assertSame('git checkout v2.2.0', $plan->commands[0]);
+		self::assertSame('git checkout v2.2.0', $plan->shown()[0]);
 		self::assertSame('git checkout v2.1.1', $plan->back);
 		self::assertSame([], $plan->warnings);
 	}
@@ -209,7 +214,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringStartsWith('v2.2.0-', $plan->current);
 		self::assertSame('origin/master', $plan->target);
 		self::assertSame(['Unreleased'], $plan->versions);
-		self::assertSame('git merge --ff-only origin/master', $plan->commands[0]);
+		self::assertSame('git merge --ff-only origin/master', $plan->shown()[0]);
 		self::assertStringStartsWith('git checkout --detach ', $plan->back);
 	}
 
@@ -273,7 +278,7 @@ final class UpgradeToolTest extends TestCase
 
 		$plan = $this->upgrade($clone)->plan('v2.2.0');
 
-		self::assertSame(['git checkout HEAD -- bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->commands, 0, 2));
+		self::assertSame(['git checkout HEAD -- bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->shown(), 0, 2));
 	}
 
 	public function testMastersCopyOfANewToolIsRemovedBeforeTheSwitch(): void {
@@ -284,7 +289,7 @@ final class UpgradeToolTest extends TestCase
 
 		$plan = $this->upgrade($clone)->plan('v2.2.0');
 
-		self::assertSame(['git rm -q --cached bin/upgrade.php', 'rm bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->commands, 0, 3));
+		self::assertSame(['git rm -q --cached bin/upgrade.php', 'rm bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->shown(), 0, 3));
 	}
 
 	public function testAnEditedToolIsALocalChange(): void {
@@ -346,22 +351,142 @@ final class UpgradeToolTest extends TestCase
 		$report = Cli::report($this->upgrade($clone)->plan(null), $clone, 'origin');
 
 		self::assertStringContainsString("Current:  v2.1.0\nTarget:   v2.2.0 (highest release)\nVersions: v2.1.1, v2.2.0\n", $report);
-		self::assertStringContainsString("== Before upgrading ==\n-- v2.2.0 --\n1. v2.2.0 before.", $report);
-		self::assertStringContainsString("== After upgrading ==\n-- v2.1.1 --\n1. v2.1.1 after.\n-- v2.2.0 --\n1. v2.2.0 after.\n", $report);
+		$docs = Upgrade::DOCS;
+		self::assertStringContainsString("== Before upgrading ==\n-- v2.2.0 ({$docs}#v220) --\n1. v2.2.0 before.", $report);
+		self::assertStringContainsString("== After upgrading ==\n-- v2.1.1 ({$docs}#v211) --\n1. v2.1.1 after.\n-- v2.2.0 ({$docs}#v220) --\n1. v2.2.0 after.\n", $report);
+		self::assertStringContainsString("-- v2.2.0 ({$docs}#v220) --\n- v2.2.0 optional.", $report);
 		self::assertStringContainsString("  git checkout v2.2.0\n", $report);
 	}
 
-	public function testWithoutCheckTheToolDoesNothing(): void {
-		self::assertSame(2, $this->main([]));
-		self::assertSame(2, $this->main(['--check', '--force']));
-		self::assertSame(0, $this->main(['--help']));
+	public function testWrongUsageIsRefusedBeforeAnything(): void {
+		$runner = new RecordingRunner();
+		self::assertSame(2, $this->main(['--force'], $this->root, $runner));
+		self::assertSame(0, $this->main(['--help'], $this->root, $runner));
+		self::assertSame([], $runner->ran);
 	}
 
-	/** @param list<string> $args */
-	private function main(array $args): int {
+	public function testWithoutBeforeStepsTheUpgradeRunsWithoutAskingAndShowsTheAfterSteps(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner();
+
+		self::assertSame(0, $this->main([], $clone, $runner, $output));
+
+		self::assertSame([
+			['git', '-c', 'advice.detachedHead=false', 'checkout', 'v2.1.1'],
+			['composer', 'check-platform-reqs', '--no-dev', '--lock'],
+			['composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'],
+		], array_slice($runner->ran, 0, 3));
+		self::assertSame(['bin/cli.php', 'db:migrate'], array_slice($runner->ran[3], 1));
+		self::assertCount(4, $runner->ran);
+		self::assertStringNotContainsString('Have you done', $output);
+		self::assertStringContainsString("\n==> git checkout v2.1.1\n", $output);
+		self::assertStringContainsString("Upgraded to v2.1.1.\n\n== After upgrading ==\n-- v2.1.1 (" . Upgrade::DOCS . "#v211) --\n1. v2.1.1 after.\n", $output);
+		// the Optional steps only as a link
+		self::assertStringContainsString("\n== Optional ==\nv2.1.1: " . Upgrade::DOCS . "#v211\n", $output);
+		self::assertStringNotContainsString('v2.1.1 optional', $output);
+	}
+
+	public function testBeforeStepsWithoutATerminalStopTheUpgradeBeforeAnything(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.1.1');
+		$runner = new RecordingRunner();
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertSame([], $runner->ran);
+		self::assertStringContainsString("== Before upgrading ==\n-- v2.2.0 (", $output);
+		self::assertStringContainsString('no terminal to ask', $output);
+		self::assertStringContainsString("Stopped: nothing was changed.\n", $output);
+	}
+
+	public function testWithoutComposerTheUpgradeDoesNotStart(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner(false);
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertSame([], $runner->ran);
+		self::assertStringContainsString('composer does not run here', $output);
+	}
+
+	/** @return array<string, array{bool, string, bool}> */
+	public static function answers(): array {
+		return [
+			'y' => [true, "y\n", true],
+			'yes' => [true, "YES\n", true],
+			'enter' => [true, "\n", false],
+			'no' => [true, "n\n", false],
+			'anything else' => [true, "sure\n", false],
+			'end of input' => [true, '', false],
+			'no terminal' => [false, "y\n", false],
+		];
+	}
+
+	#[DataProvider('answers')]
+	public function testOnlyYOrYesOnATerminalSaysTheBeforeStepsAreDone(bool $terminal, string $answer, bool $done): void {
+		$in = fopen('php://memory', 'w+');
 		$out = fopen('php://memory', 'w+');
+		self::assertNotFalse($in);
 		self::assertNotFalse($out);
-		$status = Cli::main(['upgrade.php', ...$args], $this->root, $out);
+		fwrite($in, $answer);
+		rewind($in);
+
+		self::assertSame($done, Cli::confirm($in, $out, $terminal));
+	}
+
+	public function testAFailedCommandStopsTheUpgradeAndSaysWhatIsLeft(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner(true, 2);
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertCount(3, $runner->ran);
+		self::assertStringContainsString('Failed: composer install --no-dev --optimize-autoloader (exit 1). The code is now at v2.1.1.', $output);
+		self::assertStringContainsString("  composer install --no-dev --optimize-autoloader\n  ./bin/cli.php db:migrate\n", $output);
+		self::assertStringContainsString('git checkout v2.1.0', $output);
+		self::assertStringNotContainsString('Upgraded to', $output);
+	}
+
+	public function testAFailedSwitchLeavesTheCodeAsItWas(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner(true, 0);
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertCount(1, $runner->ran);
+		self::assertStringContainsString('Failed: git checkout v2.1.1 (exit 1). The code was not changed.', $output);
+	}
+
+	public function testAFailureBeforeTheSwitchLeavesTheCodeAsItWas(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$this->commit("{$this->root}/origin", Upgrade::TOOL, 'tool of master');
+		$clone = $this->clone('v2.1.0');
+		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
+		$runner = new RecordingRunner(true, 1);
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertCount(2, $runner->ran);
+		self::assertStringContainsString('Failed: rm bin/upgrade.php (exit 1). The code was not changed.', $output);
+	}
+
+	/**
+	 * @param list<string> $args
+	 * @param-out string $output
+	 */
+	private function main(array $args, string $dir, RecordingRunner $runner, ?string &$output = null): int {
+		$in = fopen('php://memory', 'w+');
+		$out = fopen('php://memory', 'w+');
+		self::assertNotFalse($in);
+		self::assertNotFalse($out);
+		$status = Cli::main(['upgrade.php', ...$args], $dir, $in, $out, $runner);
+		rewind($out);
+		$output = (string) stream_get_contents($out);
+		fclose($in);
 		fclose($out);
 		return $status;
 	}
@@ -381,8 +506,10 @@ final class UpgradeToolTest extends TestCase
 		$this->git($dir, ['init', '-q', '-b', 'master']);
 		mkdir("{$dir}/docs");
 		file_put_contents("{$dir}/docs/UPGRADE_NOTES.md", self::NOTES);
+		// the tool runs only in a checkout that has bin/cli.php
+		mkdir("{$dir}/bin");
+		file_put_contents("{$dir}/bin/cli.php", "<?php\n");
 		if ($tool !== null) {
-			mkdir("{$dir}/bin");
 			file_put_contents("{$dir}/" . Upgrade::TOOL, "{$tool}\n");
 		}
 		foreach ($tags as $tag) {
