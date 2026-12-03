@@ -24,18 +24,18 @@ In distributed mode, upgrade every server.
 
 ---
 
-## Unreleased
+### Unreleased
 
-### After upgrading
+#### After upgrading
 1. **Recommended**: move to PHP 8.4. PHP 8.3 is no longer supported (it still runs for now).
 PHP 8.5 is also tested in CI.
 
 ---
 
-## v2.2.1
+### v2.2.1
 Released 2026-11-30
 
-### Before upgrading
+#### Before upgrading
 1. Replace example passwords and keys. Rqwatch does not start while `.env` or Rspamd's
    `metadata_exporter.conf` still has a `CHANGE_ME_` value or an example value from before
    v1.8.4. The error names the key. Find them with:
@@ -58,7 +58,7 @@ Released 2026-11-30
    If users open Rqwatch on a port other than the default (443 for https, 80 for http),
    list that host with its port too, `WEB_HOST` included: `https://rqwatch.example.com:8443`.
 
-### After upgrading
+#### After upgrading
 1. Copy the four `contrib/rspamd/lua.local.d/rqwatch_*_from_rcpt_to_*.lua` files to Rspamd's
    `lua.local.d` on each mail server, and reload Rspamd. With them, a user's personal whitelist
    or blacklist entry no longer decides for the other recipients of a mail.
@@ -72,7 +72,7 @@ Released 2026-11-30
    in `config.local.php` to your own domains. Otherwise outside recipients of a quarantined
    mail are notified too, and can read and release it.
 
-### Optional
+#### Optional
 - In Rspamd's `local.d/multimap.conf`, write each Rqwatch map as
   `map = { url = "http://..."; watch_interval = 300; }`, as in `contrib/rspamd/local.d/multimap.conf`.
   Rspamd then checks the maps every 5 minutes. See [Basic Maps](CONFIGURE.md#basic-maps).
@@ -80,14 +80,14 @@ Released 2026-11-30
 
 ---
 
-## v2.2.0
+### v2.2.0
 Released 2026-11-13
 
-### Before upgrading
+#### Before upgrading
 1. With OpenID Connect: if users open Rqwatch under more than one host name, list the others
    in `OPENIDC_TRUSTED_HOSTS` in `.env`.
 
-### After upgrading
+#### After upgrading
 1. Postfix: enable long queue IDs, which do not repeat, on each mail server.
    See [Postfix](INSTALL.md#postfix).
    ```
@@ -129,7 +129,7 @@ Released 2026-11-13
    DELETE FROM mail_log_tokens WHERE mail_log_id IN (...);
    ```
 
-### Optional
+#### Optional
 - Apache: add `ServerSignature Off`, `ServerTokens Prod` and `TraceEnable off`.
 - If many users log in from one shared (NAT) address, add it to `LOGIN_IPS_WHITELIST` in `.env`:
   a successful login no longer resets the failed-login count.
@@ -139,10 +139,10 @@ Released 2026-11-13
 
 ---
 
-## v2.1.2
+### v2.1.2
 Released 2026-10-13
 
-### Before upgrading
+#### Before upgrading
 1. Replace `CHANGE_ME_` API passwords in `.env`. Mail import and remote get/release stop
    working until they are changed:
    ```
@@ -155,18 +155,18 @@ Released 2026-10-13
    ~860k mails), and under Galera writes stop on the whole cluster for that time.
    Imports that fail then are replayed later by `cron:import_spool`.
 
-### After upgrading
+#### After upgrading
 1. Apache: add the `<Location /maps>` block of [contrib/apache-rqwatch.conf](../contrib/apache-rqwatch.conf),
    and allow only the Rspamd servers that fetch maps over HTTP.
 2. Rspamd: add [force_actions.conf](../contrib/rspamd/local.d/force_actions.conf),
    with the expression changed to your antivirus symbols.
 
-### Optional
+#### Optional
 - Fuzzy learning, off by default. See [Rspamd Fuzzy Learning](CONFIGURE.md#rspamd-fuzzy-learning).
 
 ---
 
-## Older versions
+### Older versions
 
 Upgrade is supported from 1.8.4 and 2.x only.
 
