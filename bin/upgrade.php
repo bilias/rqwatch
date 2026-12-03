@@ -488,8 +488,8 @@ final class Upgrader
 			$status = $this->runner->run($step->command);
 			if ($status !== 0) {
 				// only the mark in red, as a refusal has it
-				$mark = $paint->on ? $paint("\u{2718} Failed:", Paint::RED) : 'Failed:';
-				fwrite($out, "\n{$mark} " . self::failed($plan, $index, $status, $switched));
+				$mark = $paint->on ? $paint("\u{2718} Failed", Paint::RED) : 'Failed';
+				fwrite($out, "\n{$mark}" . self::failed($plan, $index, $status, $switched));
 				return false;
 			}
 			$switched = $switched || $step->switches;
@@ -506,10 +506,10 @@ final class Upgrader
 			: "Why: see the output of the command above.\n";
 		$again = '  ' . implode("\n  ", $plan->again) . "\n";
 		if (!$switched) {
-			return "{$step->shown} (exit {$status}).\nThe code was not changed.\n\n{$why}\n"
+			return " (exit {$status}):\n  {$step->shown}\nThe code was not changed.\n\n{$why}\n"
 				. "Fix the cause, then run the upgrade again:\n{$again}\n";
 		}
-		return "{$step->shown} (exit {$status}).\nThe code is now at {$plan->target}.\n\n{$why}\n"
+		return " (exit {$status}):\n  {$step->shown}\nThe code is now at {$plan->target}.\n\n{$why}\n"
 			. "Fix the cause, then run the upgrade again, to finish it:\n{$again}"
 			. "Or go back to the code you ran before: {$plan->back}\n"
 			. "The database is not rolled back.\n\n";

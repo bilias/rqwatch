@@ -402,7 +402,7 @@ final class UpgradeToolTest extends TestCase
 
 		rewind($out);
 		$output = (string) stream_get_contents($out);
-		self::assertStringContainsString("\n\e[91m\u{2718} Failed:\e[0m git checkout v2.1.1 (exit 1).\nThe code was not changed.\n", $output);
+		self::assertStringContainsString("\n\e[91m\u{2718} Failed\e[0m (exit 1):\n  git checkout v2.1.1\nThe code was not changed.\n", $output);
 	}
 
 	public function testTheReportOnATerminalHasItsColors(): void {
@@ -504,7 +504,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertCount(3, $runner->ran);
-		self::assertStringContainsString("Failed: composer install --no-dev --optimize-autoloader (exit 1).\nThe code is now at v2.1.1.\n\nWhy: see the output of the command above.\n\n", $output);
+		self::assertStringContainsString("Failed (exit 1):\n  composer install --no-dev --optimize-autoloader\nThe code is now at v2.1.1.\n\nWhy: see the output of the command above.\n\n", $output);
 		// only Rqwatch's own commands write to its log
 		self::assertStringNotContainsString('logs/rqwatch.log', $output);
 		self::assertStringContainsString("Fix the cause, then run the upgrade again, to finish it:\n"
@@ -524,7 +524,7 @@ final class UpgradeToolTest extends TestCase
 
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
-		self::assertStringContainsString("Failed: ./bin/cli.php db:migrate (exit 1).\nThe code is now at v2.1.1.\n\n"
+		self::assertStringContainsString("Failed (exit 1):\n  ./bin/cli.php db:migrate\nThe code is now at v2.1.1.\n\n"
 			. "Why: see the output of the command above, and logs/rqwatch.log in the Rqwatch directory.\n\n"
 			. "Fix the cause, then run the upgrade again, to finish it:\n", $output);
 	}
@@ -537,7 +537,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertCount(1, $runner->ran);
-		self::assertStringContainsString("Failed: git checkout v2.1.1 (exit 1).\nThe code was not changed.\n", $output);
+		self::assertStringContainsString("Failed (exit 1):\n  git checkout v2.1.1\nThe code was not changed.\n", $output);
 		self::assertStringContainsString("Fix the cause, then run the upgrade again:\n", $output);
 		self::assertStringNotContainsString('go back', $output);
 	}
@@ -552,7 +552,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertCount(2, $runner->ran);
-		self::assertStringContainsString("Failed: rm bin/upgrade.php (exit 1).\nThe code was not changed.\n", $output);
+		self::assertStringContainsString("Failed (exit 1):\n  rm bin/upgrade.php\nThe code was not changed.\n", $output);
 	}
 
 	public function testARunAfterAFailureFinishesTheUpgrade(): void {
@@ -603,7 +603,7 @@ final class UpgradeToolTest extends TestCase
 
 		self::assertSame(1, $this->main([], $clone, new RecordingRunner(true, 0), $output));
 
-		self::assertStringContainsString("Failed: composer check-platform-reqs --no-dev --lock (exit 1).\nThe code is now at v2.1.1.\n", $output);
+		self::assertStringContainsString("Failed (exit 1):\n  composer check-platform-reqs --no-dev --lock\nThe code is now at v2.1.1.\n", $output);
 		self::assertNotNull(Unfinished::read($clone));
 	}
 
