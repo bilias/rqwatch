@@ -46,9 +46,6 @@ It:
 `--to=vX.Y.Z` stops at an earlier release, and `--no-fetch` uses what was fetched before.
 In distributed mode, upgrade every server.
 
-Run as root, `./bin/cli.php db:migrate` writes to `logs/rqwatch.log` as root: when that file
-does not exist yet, root creates it, and the web server cannot write it after that.
-
 ## Manual
 
 **First** do the **Before upgrading** steps of the [Upgrade notes](UPGRADE_NOTES.md):
