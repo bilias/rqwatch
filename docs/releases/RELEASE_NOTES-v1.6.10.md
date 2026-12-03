@@ -8,7 +8,7 @@
 Fixed https://github.com/bilias/rqwatch/issues/4
 - Enforce LDAP version 3
 Fixed https://github.com/bilias/rqwatch/issues/3
-- Add db indexes (https://github.com/bilias/rqwatch/contrib/updates/01-db-update-2026-01-23)
+- Add db indexes (https://github.com/bilias/rqwatch/blob/v1.6.10/contrib/updates/01-db-update-2026-01-23)
 - Increase rspamd stat timeout
 - Show statistics for users toggle
 - Wrap applyUserScope filters as one WHERE in DB (bug)
