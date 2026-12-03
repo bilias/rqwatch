@@ -81,7 +81,8 @@ the code change.
 
 ## 3. Get the 2.x code
 
-Follow the general [UPGRADE GUIDE](/docs/UPGRADE.md).
+Follow the [manual Upgrade Guide](/docs/UPGRADE.md#manual): the upgrade tool does not
+upgrade from 1.x.
 
 ## 4. Add the new cron job and check Redis
 

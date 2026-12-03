@@ -7,6 +7,16 @@ What changed in each version, and why, is in its release notes.
 
 ## How to upgrade
 
+From 2.x, the upgrade tool does it all: it shows the Before upgrading steps of the versions
+in between and asks whether they are done, upgrades, and ends with their After upgrading
+steps. See [Automatic](UPGRADE.md#automatic):
+```
+php bin/upgrade.php --check
+php bin/upgrade.php
+```
+
+By hand:
+
 1. Find the version you run now:
    ```
    git describe --tags
@@ -15,7 +25,7 @@ What changed in each version, and why, is in its release notes.
    [Unreleased](#unreleased) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
    [v2.1.1](#v211) | [v2.1.0](#v210) | [v1.8.4](#v184) | [Older versions](#older-versions)
 3. **Before upgrading**: do their Before upgrading steps, oldest version first.
-4. **Upgrade**: get the new code with the [Upgrade Guide](UPGRADE.md), once.
+4. **Upgrade**: get the new code with the [manual Upgrade Guide](UPGRADE.md#manual), once.
    Its `db:migrate` applies all database changes at once.
    A version with its own Upgrade step ([v2.1.0](#v210), [v1.8.4](#v184)) uses that instead.
    From older than 1.8.4, finish the upgrade to [v1.8.4](#v184) first, then go on to 2.x.
