@@ -24,3 +24,6 @@ Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRA
 - The PHP `ctype` extension is required (included in most PHP builds).
 - `symfony/expression-language` and `symfony/password-hasher` are no longer required.
 - Code reorganized into smaller classes, unused CSS rules and template classes removed.
+
+# Bug fixes
+- Log settings of config.local.php ($LOG_FILE, $LOG_FILE_LEVEL, $LOG_SYSLOG_) were ignored; Rqwatch logged with the defaults.

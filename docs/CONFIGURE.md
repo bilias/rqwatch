@@ -776,7 +776,10 @@ In all other cases, a call to the remote API server is made.
 ### Logging Settings
 - `$LOG_FILE` - Log file for Rqwatch\
   rqwatch user must have read/write access in the parent directory.\
-  Default is `rqwatch.log` inside `logs/` directory in Rqwatch main path.
+  Default is `rqwatch.log` inside `logs/` directory in Rqwatch main path.\
+  What is logged before the configuration is read (a missing or broken `.env`,
+  a Redis error at boot) always goes to the default file.\
+  A `$LOG_FILE` that cannot be written stops Rqwatch with "Application configuration error".
 
 - `$LOG_FILE_LEVEL` - Logging level for file logging\
   See [LoggerFactory.php](/app/Core/Logging/LoggerFactory.php) for all available levels.

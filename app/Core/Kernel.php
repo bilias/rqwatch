@@ -26,6 +26,7 @@ use App\Core\Cache\RedisCache;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\HttpFoundation\Response;
 
+use App\Core\Logging\LoggerFactory;
 use App\Core\Logging\LoggerService;
 use App\Core\Logging\SecretRedactor;
 use Psr\Log\LoggerInterface;
@@ -80,6 +81,8 @@ final class Kernel
 		// load config
 		$this->bootConfig($extra_cached_data);
 		$this->checkConfig();
+		// the loggers were made before the config was read: from here on they write as it says
+		$this->applyLogConfig();
 
 		// connect to db
 		$this->bootDatabase();
@@ -193,6 +196,15 @@ final class Kernel
 		}
 
 		$this->bootFailure("Application configuration error", cliMessage: $detail);
+	}
+
+	// a log setting that fails is refused as any config error is
+	private function applyLogConfig(): void {
+		try {
+			LoggerFactory::applyConfig($this->fileLogger, $this->syslogLogger);
+		} catch (RuntimeException $e) {
+			$this->refuseOnErrors('config', ['logging: ' . $e->getMessage()]);
+		}
 	}
 
 	/** @param array<string, mixed> $extra_cached_data */

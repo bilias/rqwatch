@@ -14,7 +14,9 @@
  cannot be reached logged, and the metadata importer (with Redis and the
  spool) going on without it; the required migrations all completed
  passing; the migration status warmed from the database; and the App
- registry made of what the boot set up. What ends the run (a refusal,
+ registry made of what the boot set up; the loggers, made before the
+ config, writing as it says once it is read, and a LOG_FILE that cannot be
+ written refused as a config error. What ends the run (a refusal,
  a connection) is the integration suite's.
 */
 
@@ -26,6 +28,7 @@ use App\Core\AppContainer;
 use App\Core\Cache\RedisCache;
 use App\Core\Database\MigrationStatus;
 use App\Core\Kernel;
+use App\Core\Logging\LoggerFactory;
 use App\Inventory\Migrations;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use PDO;
@@ -44,7 +47,7 @@ final class KernelBootStepsTest extends UnitTestCase
 	private function kernel(array $properties = []): Kernel {
 		$kernel = (new ReflectionClass(Kernel::class))->newInstanceWithoutConstructor();
 		/** @var mixed $value */
-		foreach (['fileLogger' => $this->log] + $properties as $name => $value) {
+		foreach ($properties + ['fileLogger' => $this->log] as $name => $value) {
 			(new ReflectionProperty(Kernel::class, $name))->setValue($kernel, $value);
 		}
 		return $kernel;
@@ -63,6 +66,39 @@ final class KernelBootStepsTest extends UnitTestCase
 		$this->assertSame([12.5, 2048], [Config::get('startTime'), Config::get('startMemory')]);
 		// from config/config.php
 		$this->assertSame('rqwatch_migration_status', Config::getString('migration_status_redis_key'));
+	}
+
+	// the loggers made before the config was read write where it says once it is
+	public function testLoggingFollowsTheConfig(): void {
+		$dir = sys_get_temp_dir() . '/rqwatch-kernel-log-' . bin2hex(random_bytes(6));
+		mkdir($dir);
+		Config::set('LOG_FILE', "{$dir}/default.log");
+		$fileLogger = LoggerFactory::createFileLogger();
+		$kernel = $this->kernel(['fileLogger' => $fileLogger, 'syslogLogger' => LoggerFactory::createSyslogLogger()]);
+		Config::set('LOG_FILE', "{$dir}/configured.log");
+
+		self::invoke($kernel, 'applyLogConfig');
+		$fileLogger->info('after the config');
+
+		$this->assertStringEndsWith("] INFO: after the config \n", (string) file_get_contents("{$dir}/configured.log"));
+		$this->assertFileDoesNotExist("{$dir}/default.log");
+		unlink("{$dir}/configured.log");
+		rmdir($dir);
+	}
+
+	// as any config error: logged, and the importer, which may go on degraded, goes on
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testALogFileThatCannotBeWrittenIsAConfigError(): void {
+		define('ALLOW_DEGRADED_DB', true);
+		$file = tempnam(sys_get_temp_dir(), 'rqwatch-');
+		$this->assertNotFalse($file);
+		Config::set('LOG_FILE', "{$file}/rqwatch.log");
+
+		self::invoke($this->kernel(['syslogLogger' => new RecordingLogger()]), 'applyLogConfig');
+
+		$this->assertSame(["critical config: logging: LOG_FILE '{$file}/rqwatch.log' cannot be written"], $this->log->lines);
+		unlink($file);
 	}
 
 	#[RunInSeparateProcess]

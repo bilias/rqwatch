@@ -181,13 +181,15 @@ $blacklist_symbol_patterns = array('RQWATCH_*_BL', 'RQWATCH_*_BLACKLIST');
 
 # Log file for Rqwatch
 # default is APP_ROOT/logs/rqwatch.log
+# What is logged before the config is read (a missing .env, a Redis error at
+# boot) always goes to the default file.
 $LOG_FILE = AppConfig::LOG_FILE;
 
 # Log levels
 # see LoggerFactory.php for all available options
-$LOG_FILE_LEVEL = "INFO";
-$LOG_SYSLOG_LEVEL ="DEBUG";
-$LOG_SYSLOG_FACILITY = "LOG_MAIL";
+$LOG_FILE_LEVEL = AppConfig::LOG_FILE_LEVEL;
+$LOG_SYSLOG_LEVEL = AppConfig::LOG_SYSLOG_LEVEL;
+$LOG_SYSLOG_FACILITY = AppConfig::LOG_SYSLOG_FACILITY;
 
 # Prefix to use in syslog
 $LOG_SYSLOG_PREFIX = AppConfig::SYSLOG_PREFIX;

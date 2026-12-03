@@ -16,6 +16,10 @@
  default) to LOG_FILE, creating its directory; the syslog logger takes its
  facility, prefix and level from config (LOG_MAIL, rqwatch, DEBUG by
  default). LoggerService builds the two unless it is given them.
+ applyConfig() makes loggers already made write as the config says now,
+ the same objects, so what holds them follows; a LOG_FILE that cannot be
+ written changes neither logger, and a logger that is not Monolog's is
+ left alone.
 */
 
 namespace Tests\Unit\Core;
@@ -30,6 +34,7 @@ use Monolog\Handler\SyslogHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use Monolog\LogRecord;
+use Psr\Log\LoggerInterface;
 use ReflectionProperty;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -83,11 +88,23 @@ final class LoggerFactoryTest extends UnitTestCase
 	#[\Override]
 	protected function tearDown(): void {
 		if ($this->dir !== '') {
-			@unlink("{$this->dir}/logs/rqwatch.log");
-			@rmdir("{$this->dir}/logs");
-			@rmdir($this->dir);
+			self::remove($this->dir);
 		}
 		parent::tearDown();
+	}
+
+	private static function remove(string $path): void {
+		if (is_file($path)) {
+			unlink($path);
+			return;
+		}
+		$entries = scandir($path);
+		foreach ($entries === false ? [] : $entries as $entry) {
+			if ($entry !== '.' && $entry !== '..') {
+				self::remove("{$path}/{$entry}");
+			}
+		}
+		rmdir($path);
 	}
 
 	// a log file in a directory that does not exist yet
@@ -180,6 +197,72 @@ final class LoggerFactoryTest extends UnitTestCase
 		$logger = LoggerFactory::createSyslogLogger();
 		$this->assertInstanceOf(Logger::class, $logger);
 		$this->assertSame(['rqtest', LOG_LOCAL3, Level::Warning, 'WARNING: one line '], self::syslog($logger));
+	}
+
+	public function testApplyConfigMovesTheLoggersAlreadyMade(): void {
+		$first = $this->logFile();
+		$fileLogger = LoggerFactory::createFileLogger();
+		$syslogLogger = LoggerFactory::createSyslogLogger();
+		$this->assertInstanceOf(Logger::class, $fileLogger);
+		$this->assertInstanceOf(Logger::class, $syslogLogger);
+		// as RedisCache and Config hold the Kernel's logger
+		$holder = new class ($fileLogger) {
+			public function __construct(public readonly LoggerInterface $logger) {
+			}
+		};
+		$moved = "{$this->dir}/moved/rqwatch.log";
+		Config::set('LOG_FILE', $moved);
+		Config::set('LOG_FILE_LEVEL', 'warning');
+		Config::set('LOG_SYSLOG_FACILITY', 'LOG_LOCAL3');
+		Config::set('LOG_SYSLOG_PREFIX', 'rqtest');
+		Config::set('LOG_SYSLOG_LEVEL', 'error');
+
+		LoggerFactory::applyConfig($fileLogger, $syslogLogger);
+
+		$holder->logger->info('not written');
+		$holder->logger->warning('moved');
+		$this->assertStringEndsWith("] WARNING: moved \n", (string) file_get_contents($moved));
+		$this->assertStringNotContainsString('not written', (string) file_get_contents($moved));
+		$this->assertFileDoesNotExist($first);
+		$this->assertSame(['rqtest', LOG_LOCAL3, Level::Error, 'WARNING: one line '], self::syslog($syslogLogger));
+		// the acting admin is still named
+		$this->assertCount(1, $fileLogger->getProcessors());
+		// a log file that exists is checked as itself: written to, it passes again
+		LoggerFactory::applyConfig($fileLogger, $syslogLogger);
+		$holder->logger->error('again');
+		$this->assertStringEndsWith("] ERROR: again \n", (string) file_get_contents($moved));
+	}
+
+	public function testApplyConfigRefusesALogFileThatCannotBeWrittenAndChangesNothing(): void {
+		$this->logFile();
+		$fileLogger = LoggerFactory::createFileLogger();
+		$syslogLogger = LoggerFactory::createSyslogLogger();
+		$this->assertInstanceOf(Logger::class, $fileLogger);
+		$this->assertInstanceOf(Logger::class, $syslogLogger);
+		$handlers = $fileLogger->getHandlers();
+		// a directory that cannot be made, whoever runs the test: a file is in its place
+		file_put_contents("{$this->dir}/a-file", '');
+		Config::set('LOG_FILE', "{$this->dir}/a-file/rqwatch.log");
+		Config::set('LOG_SYSLOG_PREFIX', 'rqtest');
+
+		try {
+			LoggerFactory::applyConfig($fileLogger, $syslogLogger);
+			$this->fail('an unwritable LOG_FILE was applied');
+		} catch (RuntimeException $e) {
+			$this->assertSame("LOG_FILE '{$this->dir}/a-file/rqwatch.log' cannot be written", $e->getMessage());
+		}
+		$this->assertSame($handlers, $fileLogger->getHandlers());
+		$this->assertSame('rqwatch', self::syslog($syslogLogger)[0]);
+	}
+
+	public function testApplyConfigLeavesALoggerThatIsNotMonologAlone(): void {
+		$this->logFile();
+		$syslog = new RecordingLogger();
+
+		LoggerFactory::applyConfig($this->log, $syslog);
+
+		$this->log->info('still recorded');
+		$this->assertSame(['info still recorded'], $this->log->lines);
 	}
 
 	public function testServiceGiven(): void {
