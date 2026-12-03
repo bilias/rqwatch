@@ -403,8 +403,10 @@ final class Upgrade
 				: ['git rm -q --cached ' . self::TOOL, 'rm ' . self::TOOL];
 		}
 		if ($changed !== []) {
-			throw new Refused("The checkout has local changes. Commit, stash or undo them first:\n  "
-				. implode("\n  ", array_slice($changed, 0, 10)));
+			// git's own words, with its hints; untracked files are left out, they do not block the upgrade
+			$status = $this->git->out(['status', '--untracked-files=no']);
+			$allowed = $restore === [] ? '' : "\n\n" . self::TOOL . " is master's copy of the upgrade tool: that change is allowed.";
+			throw new Refused("The checkout has local changes. Commit, stash or undo them first.\n\n{$status}{$allowed}");
 		}
 		return $restore;
 	}
@@ -502,7 +504,8 @@ final class Cli
 			fwrite($out, $e->getMessage() . "\n");
 			return 0;
 		} catch (Refused $e) {
-			fwrite($out, 'Refused: ' . $e->getMessage() . "\n");
+			$mark = stream_isatty($out) ? "\e[91m\u{2718} Refused:\e[0m" : 'Refused:';
+			fwrite($out, "{$mark} " . $e->getMessage() . "\n");
 			return 1;
 		} catch (RuntimeException $e) {
 			fwrite($out, 'Error: ' . $e->getMessage() . "\n");

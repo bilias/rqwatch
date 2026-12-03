@@ -254,9 +254,15 @@ final class UpgradeToolTest extends TestCase
 		$clone = $this->clone('v2.1.1');
 		file_put_contents("{$clone}/file.txt", "changed\n");
 
-		$this->expectException(Refused::class);
-		$this->expectExceptionMessage('local changes');
-		$this->upgrade($clone)->plan(null);
+		try {
+			$this->upgrade($clone)->plan(null);
+			self::fail('local changes were not refused');
+		} catch (Refused $e) {
+			// git status as git says it, in the admin's language: only the file name is sure
+			self::assertStringStartsWith("The checkout has local changes. Commit, stash or undo them first.\n\n", $e->getMessage());
+			self::assertStringContainsString('file.txt', $e->getMessage());
+			self::assertStringNotContainsString('upgrade tool', $e->getMessage());
+		}
 	}
 
 	public function testMastersCopyOfTheToolIsPutBackBeforeTheSwitch(): void {
@@ -289,7 +295,19 @@ final class UpgradeToolTest extends TestCase
 		file_put_contents("{$clone}/" . Upgrade::TOOL, "edited\n");
 
 		$this->expectException(Refused::class);
-		$this->expectExceptionMessage("first:\n  bin/upgrade.php");
+		$this->expectExceptionMessage('bin/upgrade.php');
+		$this->upgrade($clone)->plan('v2.2.0');
+	}
+
+	public function testAnotherChangeBesideMastersCopyOfTheToolIsRefused(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$this->commit("{$this->root}/origin", Upgrade::TOOL, 'tool of master');
+		$clone = $this->clone('v2.1.1');
+		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
+		file_put_contents("{$clone}/file.txt", "changed\n");
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage("bin/upgrade.php is master's copy of the upgrade tool: that change is allowed.");
 		$this->upgrade($clone)->plan('v2.2.0');
 	}
 
