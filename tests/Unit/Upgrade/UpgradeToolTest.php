@@ -473,10 +473,26 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertCount(3, $runner->ran);
-		self::assertStringContainsString('Failed: composer install --no-dev --optimize-autoloader (exit 1). The code is now at v2.1.1.', $output);
+		self::assertStringContainsString("Failed: composer install --no-dev --optimize-autoloader (exit 1).\nThe code is now at v2.1.1.\n\nWhy: see the output of the command above.\n\n", $output);
+		// only Rqwatch's own commands write to its log
+		self::assertStringNotContainsString('logs/rqwatch.log', $output);
 		self::assertStringContainsString("  composer install --no-dev --optimize-autoloader\n  ./bin/cli.php db:migrate\n", $output);
 		self::assertStringContainsString('git checkout v2.1.0', $output);
 		self::assertStringNotContainsString('Upgraded to', $output);
+	}
+
+	public function testAFailedMigrationPointsToTheRqwatchLog(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner(true, 3);
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertStringContainsString("Failed: ./bin/cli.php db:migrate (exit 1).\nThe code is now at v2.1.1.\n\n"
+			. "Why: see the output of the command above.\n"
+			. "Rqwatch also writes the details to its log: logs/rqwatch.log (or the file\n"
+			. "\$LOG_FILE sets in config/config.local.php), and to syslog.\n\n"
+			. "Fix the cause, then run these from the Rqwatch directory:\n  ./bin/cli.php db:migrate\n", $output);
 	}
 
 	public function testAFailedSwitchLeavesTheCodeAsItWas(): void {
@@ -487,7 +503,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertCount(1, $runner->ran);
-		self::assertStringContainsString('Failed: git checkout v2.1.1 (exit 1). The code was not changed.', $output);
+		self::assertStringContainsString("Failed: git checkout v2.1.1 (exit 1).\nThe code was not changed.\n", $output);
 	}
 
 	public function testAFailureBeforeTheSwitchLeavesTheCodeAsItWas(): void {
@@ -500,7 +516,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertCount(2, $runner->ran);
-		self::assertStringContainsString('Failed: rm bin/upgrade.php (exit 1). The code was not changed.', $output);
+		self::assertStringContainsString("Failed: rm bin/upgrade.php (exit 1).\nThe code was not changed.\n", $output);
 	}
 
 	/**

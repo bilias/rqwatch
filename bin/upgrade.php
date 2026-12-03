@@ -418,11 +418,16 @@ final class Upgrader
 
 	private static function failed(Plan $plan, int $index, int $status, bool $switched): string {
 		$step = $plan->commands[$index];
+		$why = "Why: see the output of the command above.\n";
+		if (str_starts_with($step->shown, './bin/cli.php')) {
+			$why .= "Rqwatch also writes the details to its log: logs/rqwatch.log (or the file\n"
+				. "\$LOG_FILE sets in config/config.local.php), and to syslog.\n";
+		}
 		if (!$switched) {
-			return "Failed: {$step->shown} (exit {$status}). The code was not changed.\n\n";
+			return "Failed: {$step->shown} (exit {$status}).\nThe code was not changed.\n\n{$why}\n";
 		}
 		$left = array_slice($plan->shown(), $index);
-		return "Failed: {$step->shown} (exit {$status}). The code is now at {$plan->target}.\n"
+		return "Failed: {$step->shown} (exit {$status}).\nThe code is now at {$plan->target}.\n\n{$why}\n"
 			. "Fix the cause, then run these from the Rqwatch directory:\n  " . implode("\n  ", $left) . "\n"
 			. "Or go back to the code you ran before: {$plan->back}\n"
 			. "The database is not rolled back.\n\n";
