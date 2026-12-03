@@ -24,7 +24,8 @@ In distributed mode, upgrade every server.
 ## Unreleased
 
 ### After upgrading
-1. **Recommended**: move to PHP 8.4 or 8.5. PHP 8.3 is no longer supported (it still runs for now).
+1. **Recommended**: move to PHP 8.4. PHP 8.3 is no longer supported (it still runs for now).
+PHP 8.5 is also tested in CI.
 
 ## v2.2.1
 
