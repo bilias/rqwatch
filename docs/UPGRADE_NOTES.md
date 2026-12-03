@@ -33,8 +33,8 @@ PHP 8.5 is also tested in CI.
 
 ---
 
-### v2.2.1
-[Released 2026-11-30](https://github.com/bilias/rqwatch/releases/tag/v2.2.1)
+### [v2.2.1](https://github.com/bilias/rqwatch/releases/tag/v2.2.1)
+Released 2026-11-30
 
 #### Before upgrading
 1. Replace example passwords and keys. Rqwatch does not start while `.env` or Rspamd's
@@ -81,8 +81,8 @@ PHP 8.5 is also tested in CI.
 
 ---
 
-### v2.2.0
-[Released 2026-11-13](https://github.com/bilias/rqwatch/releases/tag/v2.2.0)
+### [v2.2.0](https://github.com/bilias/rqwatch/releases/tag/v2.2.0)
+Released 2026-11-13
 
 #### Before upgrading
 1. With OpenID Connect: if users open Rqwatch under more than one host name, list the others
@@ -140,8 +140,8 @@ PHP 8.5 is also tested in CI.
 
 ---
 
-### v2.1.2
-[Released 2026-10-13](https://github.com/bilias/rqwatch/releases/tag/v2.1.2)
+### [v2.1.2](https://github.com/bilias/rqwatch/releases/tag/v2.1.2)
+Released 2026-10-13
 
 #### Before upgrading
 1. Replace `CHANGE_ME_` API passwords in `.env`. Mail import and remote get/release stop
@@ -167,8 +167,8 @@ PHP 8.5 is also tested in CI.
 
 ---
 
-### v2.1.1
-[Released 2026-10-05](https://github.com/bilias/rqwatch/releases/tag/v2.1.1)
+### [v2.1.1](https://github.com/bilias/rqwatch/releases/tag/v2.1.1)
+Released 2026-10-05
 
 #### After upgrading
 1. `$notification_days` now defaults to 7 (was 30). To keep 30, set it in `config.local.php`.
@@ -182,8 +182,8 @@ PHP 8.5 is also tested in CI.
 
 ---
 
-### v2.1.0
-[Released 2026-09-14](https://github.com/bilias/rqwatch/releases/tag/v2.1.0)
+### [v2.1.0](https://github.com/bilias/rqwatch/releases/tag/v2.1.0)
+Released 2026-09-14
 
 The first 2.x release removes old database columns, so it has its own update guide,
 the [2.x Update instructions](UPDATE_2_plus.md).
