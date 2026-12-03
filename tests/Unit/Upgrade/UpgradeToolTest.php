@@ -21,7 +21,10 @@
  copy is a local change. The upgrade asks only when there are Before steps,
  and only a terminal can answer; it runs the commands in order and stops at
  the first that fails, saying whether the code changed; without composer it
- does not start. --check only reports. Colors are for a terminal only.
+ does not start. An upgrade that switched the code and failed is kept in
+ tmp/upgrade-from: the next run finishes it, without asking again, and with
+ the notes from where it started. --check only reports, and leaves that
+ record alone. Colors are for a terminal only.
 */
 
 namespace Tests\Unit\Upgrade;
@@ -31,6 +34,7 @@ use PHPUnit\Framework\TestCase;
 use RqwatchUpgrade\Cli;
 use RqwatchUpgrade\Git;
 use RqwatchUpgrade\Paint;
+use RqwatchUpgrade\Unfinished;
 use RqwatchUpgrade\Refused;
 use RqwatchUpgrade\Upgrade;
 use RqwatchUpgrade\UpgradeNotes;
@@ -465,7 +469,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame($done, Cli::confirm($in, $out, $terminal));
 	}
 
-	public function testAFailedCommandStopsTheUpgradeAndSaysWhatIsLeft(): void {
+	public function testAFailedCommandStopsTheUpgradeAndSaysHowToFinish(): void {
 		$this->origin(['v2.1.0', 'v2.1.1']);
 		$clone = $this->clone('v2.1.0');
 		$runner = new RecordingRunner(true, 2);
@@ -476,7 +480,12 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringContainsString("Failed: composer install --no-dev --optimize-autoloader (exit 1).\nThe code is now at v2.1.1.\n\nWhy: see the output of the command above.\n\n", $output);
 		// only Rqwatch's own commands write to its log
 		self::assertStringNotContainsString('logs/rqwatch.log', $output);
-		self::assertStringContainsString("  composer install --no-dev --optimize-autoloader\n  ./bin/cli.php db:migrate\n", $output);
+		self::assertStringContainsString("Fix the cause, then run the upgrade again, to finish it:\n"
+			. "  git checkout origin/master -- bin/upgrade.php\n  php bin/upgrade.php\n", $output);
+		$start = Unfinished::read($clone);
+		self::assertNotNull($start);
+		self::assertSame('v2.1.0', $start->from);
+		self::assertSame('git checkout v2.1.0', $start->back);
 		self::assertStringContainsString('git checkout v2.1.0', $output);
 		self::assertStringNotContainsString('Upgraded to', $output);
 	}
@@ -489,10 +498,8 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertStringContainsString("Failed: ./bin/cli.php db:migrate (exit 1).\nThe code is now at v2.1.1.\n\n"
-			. "Why: see the output of the command above.\n"
-			. "Rqwatch also writes the details to its log: logs/rqwatch.log (or the file\n"
-			. "\$LOG_FILE sets in config/config.local.php), and to syslog.\n\n"
-			. "Fix the cause, then run these from the Rqwatch directory:\n  ./bin/cli.php db:migrate\n", $output);
+			. "Why: see the output of the command above, and logs/rqwatch.log in the Rqwatch directory.\n\n"
+			. "Fix the cause, then run the upgrade again, to finish it:\n", $output);
 	}
 
 	public function testAFailedSwitchLeavesTheCodeAsItWas(): void {
@@ -504,6 +511,8 @@ final class UpgradeToolTest extends TestCase
 
 		self::assertCount(1, $runner->ran);
 		self::assertStringContainsString("Failed: git checkout v2.1.1 (exit 1).\nThe code was not changed.\n", $output);
+		self::assertStringContainsString("Fix the cause, then run the upgrade again:\n", $output);
+		self::assertStringNotContainsString('go back', $output);
 	}
 
 	public function testAFailureBeforeTheSwitchLeavesTheCodeAsItWas(): void {
@@ -517,6 +526,95 @@ final class UpgradeToolTest extends TestCase
 
 		self::assertCount(2, $runner->ran);
 		self::assertStringContainsString("Failed: rm bin/upgrade.php (exit 1).\nThe code was not changed.\n", $output);
+	}
+
+	public function testARunAfterAFailureFinishesTheUpgrade(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		self::assertSame(1, $this->main([], $clone, new RecordingRunner(true, 2)));
+		// the switch the recording runner only noted
+		$this->git($clone, ['checkout', '-q', 'v2.1.1']);
+		$runner = new RecordingRunner();
+
+		self::assertSame(0, $this->main([], $clone, $runner, $output));
+
+		self::assertSame([
+			['composer', 'check-platform-reqs', '--no-dev', '--lock'],
+			['composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'],
+		], array_slice($runner->ran, 0, 2));
+		self::assertCount(3, $runner->ran);
+		self::assertStringContainsString("Current:  v2.1.1 (the upgrade from v2.1.0 is not finished)\n", $output);
+		self::assertStringContainsString("Finishing the upgrade from v2.1.0 to v2.1.1.\n", $output);
+		self::assertStringContainsString("Upgraded to v2.1.1.\n\n=== After upgrading ===\n-- v2.1.1 (", $output);
+		self::assertStringContainsString('To go back to the code you ran before: git checkout v2.1.0', $output);
+		self::assertNull(Unfinished::read($clone));
+		// finished: nothing is left to do
+		self::assertSame(0, $this->main([], $clone, new RecordingRunner(), $output));
+		self::assertStringContainsString('Already at v2.1.1: nothing to upgrade.', $output);
+	}
+
+	public function testFinishingDoesNotAskForTheBeforeStepsAgain(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.2.0');
+		$start = (new Git($clone))->out(['rev-parse', 'v2.1.1']);
+		(new Unfinished('v2.1.1', 'v2.1.1', 'git checkout v2.1.1', $start))->write($clone);
+		$runner = new RecordingRunner();
+
+		// no terminal, and v2.2.0 has Before steps: only a new upgrade would stop here
+		self::assertSame(0, $this->main([], $clone, $runner, $output));
+
+		self::assertCount(3, $runner->ran);
+		self::assertStringNotContainsString('=== Before upgrading ===', $output);
+		self::assertStringContainsString("Upgraded to v2.2.0.\n\n=== After upgrading ===\n-- v2.2.0 (", $output);
+	}
+
+	public function testAFailureWhileFinishingSaysTheCodeIsAtTheTarget(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.1');
+		$start = (new Git($clone))->out(['rev-parse', 'v2.1.0']);
+		(new Unfinished('v2.1.0', 'v2.1.0', 'git checkout v2.1.0', $start))->write($clone);
+
+		self::assertSame(1, $this->main([], $clone, new RecordingRunner(true, 0), $output));
+
+		self::assertStringContainsString("Failed: composer check-platform-reqs --no-dev --lock (exit 1).\nThe code is now at v2.1.1.\n", $output);
+		self::assertNotNull(Unfinished::read($clone));
+	}
+
+	public function testBackAtItsStartAnUnfinishedUpgradeIsOver(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$start = (new Git($clone))->out(['rev-parse', 'HEAD']);
+		(new Unfinished('v2.1.0', 'v2.1.0', 'git checkout v2.1.0', $start))->write($clone);
+
+		$plan = $this->upgrade($clone)->plan(null);
+
+		self::assertFalse($plan->resumed);
+		self::assertFalse($plan->atTarget);
+		self::assertSame('git checkout v2.1.1', $plan->shown()[0]);
+	}
+
+	public function testCheckLeavesTheUnfinishedUpgradeAlone(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.1');
+		$start = (new Git($clone))->out(['rev-parse', 'v2.1.0']);
+		(new Unfinished('v2.1.0', 'v2.1.0', 'git checkout v2.1.0', $start))->write($clone);
+
+		self::assertSame(0, $this->main(['--check'], $clone, new RecordingRunner(), $output));
+
+		self::assertStringContainsString("Current:  v2.1.1 (the upgrade from v2.1.0 is not finished)\n", $output);
+		self::assertStringContainsString("These commands would run:\n  composer check-platform-reqs --no-dev --lock\n", $output);
+		self::assertNotNull(Unfinished::read($clone));
+	}
+
+	public function testADamagedRecordOfAnUnfinishedUpgradeIsRefused(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		mkdir("{$clone}/tmp");
+		file_put_contents("{$clone}/" . Unfinished::FILE, "{\"base\": \"v2.1.0\"}\n");
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('tmp/upgrade-from has no from');
+		$this->upgrade($clone)->plan(null);
 	}
 
 	/**

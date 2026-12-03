@@ -347,12 +347,74 @@ final class ProcessRunner implements Runner
 	}
 }
 
+// Where an upgrade that has switched the code started, kept until it finishes
+final class Unfinished
+{
+	public const string FILE = 'tmp/upgrade-from';
+
+	public function __construct(
+		// the release the upgrade notes start after
+		public readonly string $base,
+		// the version as the admin read it
+		public readonly string $from,
+		// the command back to it
+		public readonly string $back,
+		// its commit
+		public readonly string $head,
+	) {
+	}
+
+	public static function read(string $dir): ?self {
+		$path = "{$dir}/" . self::FILE;
+		if (!is_file($path)) {
+			return null;
+		}
+		$text = file_get_contents($path);
+		/** @var mixed $data */
+		$data = $text === false ? null : json_decode($text, true);
+		if (!is_array($data)) {
+			throw new Refused(self::FILE . ' cannot be read. Remove it if no upgrade is unfinished.');
+		}
+		$fields = [];
+		foreach (['base', 'from', 'back', 'head'] as $key) {
+			$value = $data[$key] ?? null;
+			if (!is_string($value) || $value === '') {
+				throw new Refused(self::FILE . " has no {$key}. Remove it if no upgrade is unfinished.");
+			}
+			$fields[$key] = $value;
+		}
+		if (!Versions::isRelease($fields['base'])) {
+			throw new Refused(self::FILE . " names no release. Remove it if no upgrade is unfinished.");
+		}
+		return new self($fields['base'], $fields['from'], $fields['back'], $fields['head']);
+	}
+
+	public function write(string $dir): void {
+		$path = "{$dir}/" . self::FILE;
+		if (!is_dir(dirname($path)) && !mkdir(dirname($path), 0750, true)) {
+			throw new RuntimeException('cannot make ' . dirname($path));
+		}
+		$json = json_encode(['base' => $this->base, 'from' => $this->from, 'back' => $this->back, 'head' => $this->head]);
+		if ($json === false || file_put_contents($path, $json . "\n") === false) {
+			throw new RuntimeException("cannot write {$path}");
+		}
+	}
+
+	public static function forget(string $dir): void {
+		$path = "{$dir}/" . self::FILE;
+		if (is_file($path) && !unlink($path)) {
+			throw new RuntimeException("cannot remove {$path}");
+		}
+	}
+}
+
 final class Plan
 {
 	/**
 	 * @param list<string> $versions the notes' blocks to follow, lowest first ("Unreleased" last)
 	 * @param list<Step> $commands what the upgrade runs, in order
 	 * @param list<string> $warnings what the admin should know before going on
+	 * @param list<string> $again how to run the tool again, to finish
 	 */
 	public function __construct(
 		public readonly string $install,
@@ -364,6 +426,13 @@ final class Plan
 		public readonly array $commands,
 		public readonly string $back,
 		public readonly array $warnings,
+		// where the upgrade started: now, or an unfinished one's start
+		public readonly Unfinished $start,
+		// an unfinished upgrade goes on from where it stopped
+		public readonly bool $resumed,
+		// the code is at the target already: only the steps after the switch are left
+		public readonly bool $atTarget,
+		public readonly array $again,
 	) {
 	}
 
@@ -398,13 +467,23 @@ final class Plan
 // Runs a plan's commands in order and stops at the first that fails
 final class Upgrader
 {
-	public function __construct(private readonly Runner $runner) {
+	public function __construct(
+		private readonly Runner $runner,
+		private readonly string $dir,
+	) {
 	}
 
-	/** @param resource $out */
+	/**
+	 * The start is kept before the code switches and forgotten once all ran,
+	 * so a run after a failure finishes the upgrade.
+	 * @param resource $out
+	 */
 	public function run(Plan $plan, $out, Paint $paint): bool {
-		$switched = false;
+		$switched = $plan->atTarget;
 		foreach ($plan->commands as $index => $step) {
+			if ($step->switches) {
+				$plan->start->write($this->dir);
+			}
 			fwrite($out, "\n" . $paint("==> {$step->shown}\n", Paint::CYAN));
 			$status = $this->runner->run($step->command);
 			if ($status !== 0) {
@@ -413,22 +492,23 @@ final class Upgrader
 			}
 			$switched = $switched || $step->switches;
 		}
+		Unfinished::forget($this->dir);
 		return true;
 	}
 
 	private static function failed(Plan $plan, int $index, int $status, bool $switched): string {
 		$step = $plan->commands[$index];
-		$why = "Why: see the output of the command above.\n";
-		if (str_starts_with($step->shown, './bin/cli.php')) {
-			$why .= "Rqwatch also writes the details to its log: logs/rqwatch.log (or the file\n"
-				. "\$LOG_FILE sets in config/config.local.php), and to syslog.\n";
-		}
+		// Rqwatch's own commands also log why, in the Rqwatch directory
+		$why = str_starts_with($step->shown, './bin/cli.php')
+			? "Why: see the output of the command above, and logs/rqwatch.log in the Rqwatch directory.\n"
+			: "Why: see the output of the command above.\n";
+		$again = '  ' . implode("\n  ", $plan->again) . "\n";
 		if (!$switched) {
-			return "Failed: {$step->shown} (exit {$status}).\nThe code was not changed.\n\n{$why}\n";
+			return "Failed: {$step->shown} (exit {$status}).\nThe code was not changed.\n\n{$why}\n"
+				. "Fix the cause, then run the upgrade again:\n{$again}\n";
 		}
-		$left = array_slice($plan->shown(), $index);
 		return "Failed: {$step->shown} (exit {$status}).\nThe code is now at {$plan->target}.\n\n{$why}\n"
-			. "Fix the cause, then run these from the Rqwatch directory:\n  " . implode("\n  ", $left) . "\n"
+			. "Fix the cause, then run the upgrade again, to finish it:\n{$again}"
 			. "Or go back to the code you ran before: {$plan->back}\n"
 			. "The database is not rolled back.\n\n";
 	}
@@ -455,6 +535,12 @@ final class Upgrade
 	 */
 	public function plan(?string $to): Plan {
 		$restore = $this->checkClean();
+		$head = $this->git->out(['rev-parse', 'HEAD']);
+		// an upgrade that switched the code and did not finish; back at its start, it is over
+		$unfinished = Unfinished::read($this->git->out(['rev-parse', '--show-toplevel']));
+		if ($unfinished !== null && $unfinished->head === $head) {
+			$unfinished = null;
+		}
 
 		$branch = $this->git->run(['symbolic-ref', '-q', '--short', 'HEAD']);
 		if ($branch->status === 0) {
@@ -473,6 +559,8 @@ final class Upgrade
 			$install = 'release';
 			$base = $current;
 		}
+		// the notes start where the unfinished upgrade started
+		$base = $unfinished === null ? $base : $unfinished->base;
 		if (Versions::major($base) < 2) {
 			throw new Refused("Upgrades from {$base} are not done by this tool: follow " . self::DOCS . '#older-versions');
 		}
@@ -495,11 +583,11 @@ final class Upgrade
 			$targetNote = $this->git->out(['describe', '--tags', '--match', 'v[0-9]*', $ref]);
 		}
 
-		$head = $this->git->out(['rev-parse', 'HEAD']);
-		if ($head === $this->git->out(['rev-parse', "{$ref}^{commit}"])) {
+		$atTarget = $head === $this->git->out(['rev-parse', "{$ref}^{commit}"]);
+		if ($atTarget && $unfinished === null) {
 			throw new UpToDate("Already at {$target}: nothing to upgrade.");
 		}
-		if ($this->git->run(['merge-base', '--is-ancestor', 'HEAD', $ref])->status !== 0) {
+		if (!$atTarget && $this->git->run(['merge-base', '--is-ancestor', 'HEAD', $ref])->status !== 0) {
 			if ($install === 'master' && $to === null) {
 				throw new Refused("{$ref} does not contain the code you run now ({$current}): master was rewritten,"
 					. " or the checkout has commits of its own. If {$ref} is what you want, run: git reset --hard {$ref}");
@@ -528,16 +616,23 @@ final class Upgrade
 			: new Step(['git', '-c', 'advice.detachedHead=false', 'checkout', $target], "git checkout {$target}", true);
 		$commands = [
 			...$restore,
-			$switch,
+			...($atTarget ? [] : [$switch]),
 			// the new version's requirements, from its lock file, before anything is installed
 			Step::of(['composer', 'check-platform-reqs', '--no-dev', '--lock']),
 			new Step(['composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'], 'composer install --no-dev --optimize-autoloader'),
 			// the PHP that runs this tool
 			new Step([PHP_BINARY, 'bin/cli.php', 'db:migrate'], './bin/cli.php db:migrate'),
 		];
-		$back = $install === 'master' ? "git checkout --detach {$head}" : "git checkout {$current}";
+		$start = $unfinished ?? new Unfinished(
+			$base,
+			$current,
+			$install === 'master' ? "git checkout --detach {$head}" : "git checkout {$current}",
+			$head,
+		);
+		$again = ["git checkout {$this->remote}/master -- " . self::TOOL, 'php ' . self::TOOL];
 
-		return new Plan($install, $current, $target, $targetNote, $notes, $versions, $commands, $back, $warnings);
+		return new Plan($install, $current, $target, $targetNote, $notes, $versions, $commands, $start->back, $warnings,
+			$start, $unfinished !== null, $atTarget, $again);
 	}
 
 	// The notes of the remote's master: they hold every version, the newest included
@@ -690,14 +785,22 @@ final class Cli
 		}
 		$paint = Paint::for($out);
 		fwrite($out, self::summary("Rqwatch upgrade.\n", $plan, $dir, $paint));
-		if ($plan->has('Before upgrading')) {
+		if ($plan->atTarget) {
+			// the Before steps were answered when this upgrade started
+			fwrite($out, "\n" . $paint("Finishing the upgrade from {$plan->start->from} to {$plan->target}.\n", Paint::GREEN));
+		} elseif ($plan->has('Before upgrading')) {
 			fwrite($out, self::steps('Before upgrading', $plan, true, $paint));
 			if (!self::confirm($in, $out, stream_isatty($in))) {
 				fwrite($out, $paint("Stopped: nothing was changed.\n", Paint::RED));
 				return 1;
 			}
 		}
-		if (!(new Upgrader($runner))->run($plan, $out, $paint)) {
+		try {
+			if (!(new Upgrader($runner, $dir))->run($plan, $out, $paint)) {
+				return 1;
+			}
+		} catch (RuntimeException $e) {
+			fwrite($out, $paint('Error: ' . $e->getMessage() . "\n", Paint::RED));
 			return 1;
 		}
 		fwrite($out, "\n" . $paint("Upgraded to {$plan->target}.\n", Paint::GREEN));
@@ -755,7 +858,7 @@ final class Cli
 	private static function summary(string $title, Plan $plan, string $dir, Paint $paint): string {
 		$text = $paint($title, Paint::TITLE) . "\n"
 			. $paint("Install:  {$dir} ({$plan->install})\n"
-				. "Current:  {$plan->current}\n"
+				. "Current:  {$plan->current}" . ($plan->resumed ? " (the upgrade from {$plan->start->from} is not finished)" : '') . "\n"
 				. "Target:   {$plan->target} ({$plan->targetNote})\n"
 				. 'Versions: ' . ($plan->versions === [] ? 'none with notes' : implode(', ', $plan->versions)) . "\n", Paint::GREEN);
 		foreach ($plan->warnings as $warning) {
