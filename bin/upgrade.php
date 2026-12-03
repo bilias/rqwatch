@@ -15,8 +15,12 @@
  Rqwatch files, from the Rqwatch directory, after a fetch:
 
 	git fetch --tags origin
-	git show origin/master:bin/upgrade.php > /tmp/rqwatch-upgrade.php
-	php /tmp/rqwatch-upgrade.php --check
+	git checkout origin/master -- bin/upgrade.php
+	php bin/upgrade.php --check
+
+ The checkout then has master's copy of this file as a local change. That
+ one change is allowed, while it is master's copy; the upgrade puts the
+ file back as the current version has it before switching the code.
 
  It tells two kinds of install apart by what is checked out: a release tag
  (release install), which goes to the highest release tag, and the master
@@ -277,6 +281,8 @@ final class Upgrade
 {
 	public const string NOTES = 'docs/UPGRADE_NOTES.md';
 
+	public const string TOOL = 'bin/upgrade.php';
+
 	public const string DOCS = 'https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md';
 
 	public function __construct(
@@ -291,7 +297,7 @@ final class Upgrade
 	 * @throws Refused
 	 */
 	public function plan(?string $to): Plan {
-		$this->checkClean();
+		$restore = $this->checkClean();
 
 		$branch = $this->git->run(['symbolic-ref', '-q', '--short', 'HEAD']);
 		if ($branch->status === 0) {
@@ -361,6 +367,7 @@ final class Upgrade
 		}
 
 		$commands = [
+			...$restore,
 			$install === 'master' && $to === null ? "git merge --ff-only {$ref}" : "git checkout {$target}",
 			'composer install --no-dev',
 			'composer check-platform-reqs --no-dev',
@@ -381,12 +388,32 @@ final class Upgrade
 		return UpgradeNotes::parse($result->out);
 	}
 
-	private function checkClean(): void {
-		$changed = $this->git->lines(['status', '--porcelain', '--untracked-files=no']);
+	/**
+	 * No local changes but master's copy of this tool; the commands that put
+	 * the tool back as the current version has it, before the code is switched.
+	 * @return list<string>
+	 */
+	private function checkClean(): array {
+		$changed = $this->git->lines(['diff', '--name-only', 'HEAD', '--']);
+		$restore = [];
+		if (in_array(self::TOOL, $changed, true) && $this->isRemoteTool()) {
+			$changed = array_values(array_diff($changed, [self::TOOL]));
+			$restore = $this->git->run(['cat-file', '-e', 'HEAD:' . self::TOOL])->status === 0
+				? ['git checkout HEAD -- ' . self::TOOL]
+				: ['git rm -q --cached ' . self::TOOL, 'rm ' . self::TOOL];
+		}
 		if ($changed !== []) {
 			throw new Refused("The checkout has local changes. Commit, stash or undo them first:\n  "
 				. implode("\n  ", array_slice($changed, 0, 10)));
 		}
+		return $restore;
+	}
+
+	// The tool in the checkout is the remote master's copy, as fetched
+	private function isRemoteTool(): bool {
+		$fetched = $this->git->run(['rev-parse', '-q', '--verify', "{$this->remote}/master:" . self::TOOL]);
+		$local = $this->git->run(['hash-object', self::TOOL]);
+		return $fetched->status === 0 && $local->status === 0 && trim($fetched->out) === trim($local->out);
 	}
 
 	// The highest release tag the checked-out code contains
@@ -415,11 +442,14 @@ final class Upgrade
 final class Cli
 {
 	public const string USAGE = <<<'TXT'
-		Usage: php upgrade.php --check [--to=vX.Y.Z] [--remote=NAME]
+		Usage: php bin/upgrade.php --check [--to=vX.Y.Z] [--remote=NAME]
 
 		Run it from the Rqwatch directory, as the owner of its files, after
-		git fetch --tags origin. It shows what an upgrade would do and changes
-		nothing.
+
+		  git fetch --tags origin
+		  git checkout origin/master -- bin/upgrade.php
+
+		It shows what an upgrade would do and changes nothing.
 
 		  --check         show the upgrade: versions, steps and commands
 		  --to=vX.Y.Z     stop at this release instead of the latest

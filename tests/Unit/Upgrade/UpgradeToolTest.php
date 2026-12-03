@@ -16,7 +16,10 @@
  highest release, a master install to origin/master with the Unreleased
  notes; local changes, another branch, 1.x, a downgrade, a rewritten master
  and a version with its own Upgrade step are refused; being at the target
- is nothing to do. The tool only reports: without --check it does nothing.
+ is nothing to do. Master's copy of the tool, checked out to run it, is the
+ one local change allowed, and the upgrade puts it back first; an edited
+ copy is a local change. The tool only reports: without --check it does
+ nothing.
 */
 
 namespace Tests\Unit\Upgrade;
@@ -256,6 +259,40 @@ final class UpgradeToolTest extends TestCase
 		$this->upgrade($clone)->plan(null);
 	}
 
+	public function testMastersCopyOfTheToolIsPutBackBeforeTheSwitch(): void {
+		$this->origin(['v2.1.1', 'v2.2.0'], 0, 'tool of v2.x');
+		$this->commit("{$this->root}/origin", Upgrade::TOOL, 'tool of master');
+		$clone = $this->clone('v2.1.1');
+		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
+
+		$plan = $this->upgrade($clone)->plan('v2.2.0');
+
+		self::assertSame(['git checkout HEAD -- bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->commands, 0, 2));
+	}
+
+	public function testMastersCopyOfANewToolIsRemovedBeforeTheSwitch(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$this->commit("{$this->root}/origin", Upgrade::TOOL, 'tool of master');
+		$clone = $this->clone('v2.1.1');
+		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
+
+		$plan = $this->upgrade($clone)->plan('v2.2.0');
+
+		self::assertSame(['git rm -q --cached bin/upgrade.php', 'rm bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->commands, 0, 3));
+	}
+
+	public function testAnEditedToolIsALocalChange(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$this->commit("{$this->root}/origin", Upgrade::TOOL, 'tool of master');
+		$clone = $this->clone('v2.1.1');
+		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
+		file_put_contents("{$clone}/" . Upgrade::TOOL, "edited\n");
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage("first:\n  bin/upgrade.php");
+		$this->upgrade($clone)->plan('v2.2.0');
+	}
+
 	public function testAnotherBranchIsRefused(): void {
 		$this->origin(['v2.1.1', 'v2.2.0']);
 		$clone = $this->clone('master');
@@ -316,16 +353,20 @@ final class UpgradeToolTest extends TestCase
 	}
 
 	/**
-	 * An "origin" repository: one commit per tag, with the notes, then
-	 * $after more commits on master.
+	 * An "origin" repository: one commit per tag, with the notes and, when
+	 * given, the tool's text, then $after more commits on master.
 	 * @param list<string> $tags
 	 */
-	private function origin(array $tags, int $after = 0): void {
+	private function origin(array $tags, int $after = 0, ?string $tool = null): void {
 		$dir = "{$this->root}/origin";
 		mkdir($dir);
 		$this->git($dir, ['init', '-q', '-b', 'master']);
 		mkdir("{$dir}/docs");
 		file_put_contents("{$dir}/docs/UPGRADE_NOTES.md", self::NOTES);
+		if ($tool !== null) {
+			mkdir("{$dir}/bin");
+			file_put_contents("{$dir}/" . Upgrade::TOOL, "{$tool}\n");
+		}
 		foreach ($tags as $tag) {
 			$this->commit($dir, 'file.txt', $tag);
 			$this->git($dir, ['tag', $tag]);
@@ -345,6 +386,9 @@ final class UpgradeToolTest extends TestCase
 	}
 
 	private function commit(string $dir, string $file, string $text): void {
+		if (!is_dir(dirname("{$dir}/{$file}"))) {
+			mkdir(dirname("{$dir}/{$file}"));
+		}
 		file_put_contents("{$dir}/{$file}", "{$text}\n");
 		$this->git($dir, ['add', '-A']);
 		$this->git($dir, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', $text]);
