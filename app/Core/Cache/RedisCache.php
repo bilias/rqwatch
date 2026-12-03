@@ -16,7 +16,9 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
 
 use Redis;
+use RedisException;
 
+use Closure;
 use RuntimeException;
 use Throwable;
 
@@ -24,15 +26,39 @@ final class RedisCache implements CacheInterface
 {
 	private ?Redis $client = null;
 
+	/** @param (Closure(): Redis)|null $connect builds the client; null: from REDIS_DSN */
 	public function __construct(
 		private readonly LoggerInterface $logger,
+		private readonly ?Closure $connect = null,
 	) { }
 
+	/**
+	 * One command on the client; a Redis error drops the client first
+	 * @template T
+	 * @param Closure(Redis): T $command
+	 * @return T
+	 */
+	private function run(Closure $command): mixed {
+		try {
+			return $command($this->getConnection());
+		} catch (Throwable $e) {
+			$this->dropClientOn($e);
+			throw $e;
+		}
+	}
+
+	// the client may be bound to a node that is gone or now a replica:
+	// the next call connects again and asks Sentinel for the master
+	private function dropClientOn(Throwable $e): void {
+		if ($e instanceof RedisException) {
+			$this->client = null;
+		}
+	}
 
 	/** @return string|false */
 	#[\Override]
 	public function get(string $key): mixed {
-		$value = $this->getConnection()->get($key);
+		$value = $this->run(fn (Redis $redis) => $redis->get($key));
 		if (is_string($value) || $value === false) {
 			return $value;
 		}
@@ -44,30 +70,30 @@ final class RedisCache implements CacheInterface
 	#[\Override]
 	public function set(string $key, string $value, ?int $ttl = null): bool {
 		if ($ttl !== null) {
-			return (bool) $this->getConnection()->set(
+			return (bool) $this->run(fn (Redis $redis) => $redis->set(
 				$key,
 				$value,
 				['ex' => $ttl]
-			);
+			));
 		}
 
-		return (bool) $this->getConnection()->set($key, $value);
+		return (bool) $this->run(fn (Redis $redis) => $redis->set($key, $value));
 	}
 
 	#[\Override]
 	public function has(string $key): bool {
-		return $this->getConnection()->exists($key) > 0;
+		return $this->run(fn (Redis $redis) => $redis->exists($key)) > 0;
 	}
 
 	#[\Override]
 	public function delete(string $key): bool {
-		return $this->getConnection()->del($key) > 0;
+		return $this->run(fn (Redis $redis) => $redis->del($key)) > 0;
 	}
 
 	#[\Override]
 	public function ttl(string $key): ?int {
 		try {
-			$ttl = $this->getConnection()->ttl($key);
+			$ttl = $this->run(fn (Redis $redis) => $redis->ttl($key));
 
 			if (is_int($ttl) && $ttl >= 0) {
 				return $ttl;
@@ -92,7 +118,7 @@ final class RedisCache implements CacheInterface
 	#[\Override]
 	public function incr(string $key): ?int {
 		try {
-			$value = $this->getConnection()->incr($key);
+			$value = $this->run(fn (Redis $redis) => $redis->incr($key));
 			return is_int($value) ? $value : 0;
 		} catch (Throwable $e) {
 			$this->logger->error("RedisCache incr: " . $e->getMessage());
@@ -103,7 +129,7 @@ final class RedisCache implements CacheInterface
 	#[\Override]
 	public function expire(string $key, int $ttl): bool {
 		try {
-			return (bool) $this->getConnection()->expire($key, $ttl);
+			return (bool) $this->run(fn (Redis $redis) => $redis->expire($key, $ttl));
 		} catch (Throwable $e) {
 			$this->logger->error("RedisCache expire: " . $e->getMessage());
 			return false;
@@ -123,6 +149,7 @@ final class RedisCache implements CacheInterface
 				}
 			} while ($cursor != 0);
 		} catch (Throwable $e) {
+			$this->dropClientOn($e);
 			$this->logger->error("RedisCache countByPrefix: " . $e->getMessage());
 			throw $e;
 		}
@@ -145,6 +172,7 @@ final class RedisCache implements CacheInterface
 				}
 			} while ($cursor != 0);
 		} catch (Throwable $e) {
+			$this->dropClientOn($e);
 			$this->logger->error("RedisCache deleteByPrefix: " . $e->getMessage());
 			throw $e;
 		}
@@ -183,6 +211,7 @@ final class RedisCache implements CacheInterface
 				}
 			} while ($cursor != 0);
 		} catch (Throwable $e) {
+			$this->dropClientOn($e);
 			$this->logger->error("RedisCache listByPrefix: " . $e->getMessage());
 			throw $e;
 		}
@@ -193,9 +222,11 @@ final class RedisCache implements CacheInterface
 		if ($this->client === null) {
 		// Redis Sentinel connection via phpredis or predis
 			try {
-				$client = RedisAdapter::createConnection(
-					Helper::env_required('REDIS_DSN')
-				);
+				$client = $this->connect !== null
+					? ($this->connect)()
+					: RedisAdapter::createConnection(
+						Helper::env_required('REDIS_DSN')
+					);
 				if (!$client instanceof Redis) {
 					throw new RuntimeException('REDIS_DSN must give a phpredis Redis connection, got ' . get_debug_type($client));
 				}

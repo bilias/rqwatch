@@ -14,8 +14,10 @@
  exception, RedisCache::get() for a value, a missing key and MULTI mode,
  and RedisCache::incr() for a count, MULTI mode and an exception. set()
  with and without a TTL, has(), delete() and expire(); the prefix scans
- follow SCAN's cursor, and their errors are logged and thrown. A stub
- client replaces the lazy connection; the connection itself is built
+ follow SCAN's cursor, and their errors are logged and thrown. A Redis
+ error drops the client, so the next call connects again; other errors
+ and successful commands keep it. A stub client replaces the lazy
+ connection; the connection itself is built by the closure given, or
  lazily from REDIS_DSN, which must give a phpredis Redis client.
 */
 
@@ -74,7 +76,9 @@ final class RedisCacheTest extends UnitTestCase
 	public function testGetString(): void {
 		$redis = $this->createStub(Redis::class);
 		$redis->method('get')->willReturn('v');
-		$this->assertSame('v', $this->cache($redis)->get('k'));
+		$cache = $this->cache($redis);
+		$this->assertSame('v', $cache->get('k'));
+		$this->assertSame($redis, $this->client($cache), 'kept');
 	}
 
 	public function testGetMissing(): void {
@@ -160,6 +164,42 @@ final class RedisCacheTest extends UnitTestCase
 		$this->assertSame(['error RedisCache expire: Connection lost'], $this->log->lines);
 	}
 
+	/** @return array<string, array{string, Closure(RedisCache): mixed, bool}> phpredis method, the call, whether the error reaches the caller */
+	public static function commands(): array {
+		return [
+			'get' => ['get', fn (RedisCache $cache): mixed => $cache->get('k'), true],
+			'set' => ['set', fn (RedisCache $cache): bool => $cache->set('k', 'v'), true],
+			'set with a TTL' => ['set', fn (RedisCache $cache): bool => $cache->set('k', 'v', 60), true],
+			'has' => ['exists', fn (RedisCache $cache): bool => $cache->has('k'), true],
+			'delete' => ['del', fn (RedisCache $cache): bool => $cache->delete('k'), true],
+			'ttl' => ['ttl', fn (RedisCache $cache): ?int => $cache->ttl('k'), false],
+			'incr' => ['incr', fn (RedisCache $cache): ?int => $cache->incr('k'), false],
+			'expire' => ['expire', fn (RedisCache $cache): bool => $cache->expire('k', 60), false],
+		];
+	}
+
+	/**
+	 * the client may be bound to a node that is gone or now a replica:
+	 * it is dropped, so the next call connects again
+	 * @param Closure(RedisCache): mixed $call
+	 */
+	#[DataProvider('commands')]
+	public function testRedisErrorDropsTheClient(string $method, Closure $call, bool $throws): void {
+		$redis = $this->createStub(Redis::class);
+		$redis->method($method)->willThrowException(new RedisException("READONLY You can't write against a read only replica."));
+		$next = $this->createStub(Redis::class);
+		$cache = new RedisCache($this->log, fn (): Redis => $next);
+		(new ReflectionProperty(RedisCache::class, 'client'))->setValue($cache, $redis);
+		try {
+			$call($cache);
+			$this->assertFalse($throws, 'no exception');
+		} catch (RedisException $e) {
+			$this->assertTrue($throws, 'exception: ' . $e->getMessage());
+		}
+		$this->assertNull($this->client($cache));
+		$this->assertSame($next, $cache->getConnection(), 'connects again');
+	}
+
 	public function testCountByPrefix(): void {
 		$redis = $this->createMock(Redis::class);
 		$redis->expects($this->exactly(3))->method('scan')->with($this->anything(), 'p:*', 100)
@@ -186,19 +226,20 @@ final class RedisCacheTest extends UnitTestCase
 	public function testScanFails(): void {
 		$redis = $this->createStub(Redis::class);
 		$redis->method('scan')->willThrowException(new RedisException('Connection lost'));
-		$cache = $this->cache($redis);
 		$scans = [
-			'countByPrefix' => fn (): int => $cache->countByPrefix('p:'),
-			'deleteByPrefix' => fn (): int => $cache->deleteByPrefix('p:'),
-			'listByPrefix' => fn (): array => $cache->listByPrefix('p:'),
+			'countByPrefix' => fn (RedisCache $cache): int => $cache->countByPrefix('p:'),
+			'deleteByPrefix' => fn (RedisCache $cache): int => $cache->deleteByPrefix('p:'),
+			'listByPrefix' => fn (RedisCache $cache): array => $cache->listByPrefix('p:'),
 		];
 		foreach ($scans as $method => $scan) {
+			$cache = $this->cache($redis);
 			try {
-				$scan();
+				$scan($cache);
 				$this->fail("{$method}: no exception");
 			} catch (RedisException $e) {
 				$this->assertSame('Connection lost', $e->getMessage());
 			}
+			$this->assertNull($this->client($cache), "{$method}: dropped");
 		}
 		$this->assertSame([
 			'error RedisCache countByPrefix: Connection lost',
@@ -222,6 +263,20 @@ final class RedisCacheTest extends UnitTestCase
 		$cache = new RedisCache($this->log);
 		$client = $cache->getConnection();
 		$this->assertSame($client, $cache->getConnection(), 'built once');
+		$this->assertSame(['debug [RedisCache] Redis connection established'], $this->log->lines);
+	}
+
+	// the closure given builds the client, once
+	public function testConnect(): void {
+		$redis = $this->createStub(Redis::class);
+		$built = 0;
+		$cache = new RedisCache($this->log, function () use ($redis, &$built): Redis {
+			$built++;
+			return $redis;
+		});
+		$this->assertSame($redis, $cache->getConnection());
+		$this->assertSame($redis, $cache->getConnection());
+		$this->assertSame(1, $built);
 		$this->assertSame(['debug [RedisCache] Redis connection established'], $this->log->lines);
 	}
 
@@ -267,12 +322,15 @@ final class RedisCacheTest extends UnitTestCase
 		$redis = $this->createStub(Redis::class);
 		$redis->method('scan')->willReturnCallback(self::scanReplies([[['p:a'], 0]]));
 		$redis->method('ttl')->willReturn(false);
+		$cache = $this->cache($redis);
 		try {
-			$this->cache($redis)->listByPrefix('p:');
+			$cache->listByPrefix('p:');
 			$this->fail('no exception');
 		} catch (RuntimeException $e) {
 			$this->assertSame("TTL of a key under 'p:' failed: bool", $e->getMessage());
 		}
+		// not a Redis error: the client stays
+		$this->assertSame($redis, $this->client($cache));
 		$this->assertSame(["error RedisCache listByPrefix: TTL of a key under 'p:' failed: bool"], $this->log->lines);
 	}
 
@@ -291,6 +349,10 @@ final class RedisCacheTest extends UnitTestCase
 			[$keys, $iterator] = $batch;
 			return $keys;
 		};
+	}
+
+	private function client(RedisCache $cache): mixed {
+		return (new ReflectionProperty(RedisCache::class, 'client'))->getValue($cache);
 	}
 
 	private function cache(Redis $redis): RedisCache {

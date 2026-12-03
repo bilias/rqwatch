@@ -2,6 +2,9 @@
 
 ## Master Dev Branch
 
+### 2026-12-03
+- Redis: after a Redis error the next call connects again and asks Sentinel for the master
+
 ### 2026-12-02
 - Dependabot: a release is proposed once it is a week old
 - composer workflow-lint, actionlint, zizmor offline and CI zizmor

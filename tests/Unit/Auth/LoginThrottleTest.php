@@ -246,15 +246,19 @@ final class LoginThrottleTest extends UnitTestCase
 		$this->assertSame([], LoginThrottle::listCounters(null));
 	}
 
-	// Redis failing: logged by the cache, nothing listed
+	// Redis failing: logged by the cache, nothing listed; the second list connects again
 	public function testListsRedisDown(): void {
 		$redis = $this->createStub(Redis::class);
 		$redis->method('scan')->willThrowException(new RedisException('Connection lost'));
-		$cache = new RedisCache($this->log);
+		$cache = new RedisCache($this->log, fn (): Redis => $redis);
 		(new ReflectionProperty(RedisCache::class, 'client'))->setValue($cache, $redis);
 		$this->assertSame([], LoginThrottle::listBlocked($cache));
 		$this->assertSame([], LoginThrottle::listCounters($cache));
-		$this->assertSame(['error RedisCache listByPrefix: Connection lost', 'error RedisCache listByPrefix: Connection lost'], $this->log->lines);
+		$this->assertSame([
+			'error RedisCache listByPrefix: Connection lost',
+			'debug [RedisCache] Redis connection established',
+			'error RedisCache listByPrefix: Connection lost',
+		], $this->log->lines);
 	}
 
 	public function testClearIp(): void {

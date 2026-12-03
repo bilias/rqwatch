@@ -121,7 +121,8 @@ final class SpoolDrainTest extends UnitTestCase
 			$this->sets[] = [$key, is_string($value) ? $value : get_debug_type($value), $options];
 			return true;
 		});
-		$cache = new RedisCache($this->log);
+		// the stub from the start, and again when a Redis error drops it
+		$cache = new RedisCache($this->log, fn (): Redis => $redis);
 		(new ReflectionProperty(RedisCache::class, 'client'))->setValue($cache, $redis);
 
 		App::swap(new AppContainer(0.0, 0, $this->log, $this->log, $this->db->capsule, new MigrationStatus(null, $this->log), $cache, false));
