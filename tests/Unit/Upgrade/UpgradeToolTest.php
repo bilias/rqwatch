@@ -26,8 +26,9 @@
  the notes from where it started. --check only reports, and leaves that
  record alone. vendor/ keeps the dev packages when it has them, as
  composer's installed.json says, unless --dev or --no-dev says otherwise;
- an unfinished upgrade keeps the kind it started with. Colors are for a
- terminal only.
+ an unfinished upgrade keeps the kind it started with. The tool fetches
+ first, and runs only as the remote master's copy of itself, unless
+ --no-fetch. Colors are for a terminal only.
 */
 
 namespace Tests\Unit\Upgrade;
@@ -477,6 +478,55 @@ final class UpgradeToolTest extends TestCase
 		self::assertTrue(Unfinished::read($clone)?->dev);
 	}
 
+	public function testTheToolFetchesFirst(): void {
+		$this->origin(['v2.1.0']);
+		$clone = $this->clone('v2.1.0');
+		// released after the clone was made
+		$this->commit("{$this->root}/origin", 'file.txt', 'v2.1.1');
+		$this->git("{$this->root}/origin", ['tag', 'v2.1.1']);
+
+		self::assertSame(0, $this->main(['--check', '--no-fetch'], $clone, new RecordingRunner(), $output));
+		self::assertStringContainsString('Already at v2.1.0: nothing to upgrade.', $output);
+
+		self::assertSame(0, $this->main(['--check'], $clone, new RecordingRunner(), $output));
+		self::assertStringContainsString("Target:   v2.1.1 (highest release)\n", $output);
+	}
+
+	public function testAFailedFetchStopsTheToolUnlessNoFetch(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$this->git($clone, ['remote', 'set-url', 'origin', "{$this->root}/gone"]);
+
+		self::assertSame(1, $this->main(['--check'], $clone, new RecordingRunner(), $output));
+		self::assertStringContainsString("Refused: git fetch --tags origin failed:\n", $output);
+		self::assertStringContainsString('run it with --no-fetch to use what was fetched before.', $output);
+
+		self::assertSame(0, $this->main(['--check', '--no-fetch'], $clone, new RecordingRunner(), $output));
+		self::assertStringContainsString("Target:   v2.1.1 (highest release)\n", $output);
+	}
+
+	public function testOnlyTheRemoteMastersCopyOfTheToolRuns(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$this->commit("{$this->root}/origin", Upgrade::TOOL, 'tool of master');
+		$clone = $this->clone('v2.1.0');
+		$older = "{$this->root}/older-tool.php";
+		file_put_contents($older, "an older tool\n");
+
+		self::assertSame(1, $this->main(['--check'], $clone, new RecordingRunner(), $output, $older));
+		self::assertStringContainsString("Refused: This upgrade tool is not the one on origin/master. Take that one, and run it:\n"
+			. "  git checkout origin/master -- bin/upgrade.php\n  php bin/upgrade.php\n", $output);
+
+		// as the admin takes it
+		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
+		self::assertSame(0, $this->main(['--check'], $clone, new RecordingRunner(), $output, "{$clone}/" . Upgrade::TOOL));
+		self::assertStringContainsString("Target:   v2.1.1 (highest release)\n", $output);
+
+		// --no-fetch runs the copy as it is
+		$this->git($clone, ['rm', '-q', '--cached', Upgrade::TOOL]);
+		unlink("{$clone}/" . Upgrade::TOOL);
+		self::assertSame(0, $this->main(['--check', '--no-fetch'], $clone, new RecordingRunner(), $output, $older));
+	}
+
 	public function testWrongUsageIsRefusedBeforeAnything(): void {
 		$runner = new RecordingRunner();
 		self::assertSame(2, $this->main(['--dev', '--no-dev'], $this->root, $runner));
@@ -609,7 +659,8 @@ final class UpgradeToolTest extends TestCase
 		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
 		$runner = new RecordingRunner(true, 1);
 
-		self::assertSame(1, $this->main([], $clone, $runner, $output));
+		// the copy of the tool the admin checked out and runs
+		self::assertSame(1, $this->main([], $clone, $runner, $output, "{$clone}/" . Upgrade::TOOL));
 
 		self::assertCount(2, $runner->ran);
 		self::assertStringContainsString("Failed (exit 1):\n  rm bin/upgrade.php\nThe code was not changed.\n", $output);
@@ -708,12 +759,12 @@ final class UpgradeToolTest extends TestCase
 	 * @param list<string> $args
 	 * @param-out string $output
 	 */
-	private function main(array $args, string $dir, RecordingRunner $runner, ?string &$output = null): int {
+	private function main(array $args, string $dir, RecordingRunner $runner, ?string &$output = null, ?string $tool = null): int {
 		$in = fopen('php://memory', 'w+');
 		$out = fopen('php://memory', 'w+');
 		self::assertNotFalse($in);
 		self::assertNotFalse($out);
-		$status = Cli::main(['upgrade.php', ...$args], $dir, $in, $out, $runner);
+		$status = Cli::main(['upgrade.php', ...$args], $dir, $in, $out, $runner, $tool);
 		rewind($out);
 		$output = (string) stream_get_contents($out);
 		fclose($in);

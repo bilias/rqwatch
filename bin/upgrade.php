@@ -12,11 +12,16 @@
 /*
  The upgrade tool. It stands alone: nothing from vendor/ or app/, so the
  newest copy runs on any installed version. Run it as the owner of the
- Rqwatch files, from the Rqwatch directory, after a fetch:
+ Rqwatch files, from the Rqwatch directory:
+
+	php bin/upgrade.php --check
+
+ It first fetches from the remote, then runs only as the remote master's
+ copy of itself: an older or changed copy stops and shows how to take the
+ newest. A version without this file gets it the same way:
 
 	git fetch --tags origin
 	git checkout origin/master -- bin/upgrade.php
-	php bin/upgrade.php --check
 
  The checkout then has master's copy of this file as a local change. That
  one change is allowed, while it is master's copy; the upgrade puts the
@@ -737,9 +742,11 @@ final class Upgrade
 final class Cli
 {
 	public const string USAGE = <<<'TXT'
-		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z] [--remote=NAME]
+		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z] [--remote=NAME] [--no-fetch]
 
-		Run it from the Rqwatch directory, as the owner of its files, after
+		Run it from the Rqwatch directory, as the owner of its files. It fetches
+		from the remote first, and runs only as the remote master's copy of
+		itself; to take that copy:
 
 		  git fetch --tags origin
 		  git checkout origin/master -- bin/upgrade.php
@@ -750,6 +757,7 @@ final class Cli
 		  --check         only show the upgrade: versions, steps and commands
 		  --to=vX.Y.Z     stop at this release instead of the latest
 		  --remote=NAME   the git remote of Rqwatch (default: origin)
+		  --no-fetch      use what was fetched before, and run this copy of the tool
 		  --dev           install the dev packages too
 		  --no-dev        leave the dev packages out
 		                  (default: as vendor/ has them now; none for a new vendor/)
@@ -763,9 +771,11 @@ final class Cli
 	 * @param array<array-key, mixed> $argv as the script got it, its name first
 	 * @param resource $in the admin's answers
 	 * @param resource $out
+	 * @param string|null $tool this tool's file, compared with the remote master's
 	 */
-	public static function main(array $argv, string $dir, $in, $out, Runner $runner): int {
+	public static function main(array $argv, string $dir, $in, $out, Runner $runner, ?string $tool = null): int {
 		$check = false;
+		$fetch = true;
 		$to = null;
 		$remote = 'origin';
 		$dev = null;
@@ -779,6 +789,8 @@ final class Cli
 				return 0;
 			} elseif ($arg === '--check') {
 				$check = true;
+			} elseif ($arg === '--no-fetch') {
+				$fetch = false;
 			} elseif (str_starts_with($arg, '--to=')) {
 				$to = substr($arg, 5);
 			} elseif (str_starts_with($arg, '--remote=')) {
@@ -801,6 +813,10 @@ final class Cli
 			$git = new Git($dir);
 			self::checkPlace($git, $dir);
 			$remote = self::remote($git, $remote);
+			if ($fetch) {
+				self::fetch($git, $remote);
+				self::checkTool($git, $remote, $tool ?? __FILE__);
+			}
 			$plan = (new Upgrade($git, $remote))->plan($to, $dev);
 		} catch (UpToDate $e) {
 			fwrite($out, $e->getMessage() . "\n");
@@ -930,6 +946,30 @@ final class Cli
 			$text .= $full ? "-- {$title} ({$link}) --\n{$steps}\n" : "{$title}: {$link}\n";
 		}
 		return $found ? $text : $text . "None.\n";
+	}
+
+	// What the remote has now: its releases and its master
+	private static function fetch(Git $git, string $remote): void {
+		$result = $git->run(['fetch', '--tags', '--quiet', $remote]);
+		if ($result->status !== 0) {
+			throw new Refused("git fetch --tags {$remote} failed:\n" . trim($result->err)
+				. "\n\nFix that, or run it with --no-fetch to use what was fetched before.");
+		}
+	}
+
+	// Only the remote master's copy of the tool upgrades: it knows the newest versions and their steps
+	private static function checkTool(Git $git, string $remote, string $tool): void {
+		$master = $git->run(['rev-parse', '-q', '--verify', "{$remote}/master:" . Upgrade::TOOL]);
+		if ($master->status !== 0) {
+			// a remote master without the tool has none to compare with
+			return;
+		}
+		$self = $git->run(['hash-object', $tool]);
+		if ($self->status !== 0 || trim($self->out) !== trim($master->out)) {
+			throw new Refused("This upgrade tool is not the one on {$remote}/master. Take that one, and run it:\n"
+				. "  git checkout {$remote}/master -- " . Upgrade::TOOL . "\n  php " . Upgrade::TOOL
+				. "\n\n(--no-fetch runs this copy as it is, without fetching.)");
+		}
 	}
 
 	// The Rqwatch checkout itself, not a directory inside it or another repository
