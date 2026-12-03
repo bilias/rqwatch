@@ -1,0 +1,563 @@
+#!/usr/bin/env php
+<?php declare(strict_types=1);
+/*
+ Rqwatch
+ Copyright (C) 2026 Giannis Kapetanakis
+
+ This Source Code Form is subject to the terms of the Mozilla Public
+ License, v. 2.0. If a copy of the MPL was not distributed with this
+ file, You can obtain one at http://mozilla.org/MPL/2.0/.
+*/
+
+/*
+ The upgrade tool. It stands alone: nothing from vendor/ or app/, so the
+ newest copy runs on any installed version. Run it as the owner of the
+ Rqwatch files, from the Rqwatch directory, after a fetch:
+
+	git fetch --tags origin
+	git show origin/master:bin/upgrade.php > /tmp/rqwatch-upgrade.php
+	php /tmp/rqwatch-upgrade.php --check
+
+ It tells two kinds of install apart by what is checked out: a release tag
+ (release install), which goes to the highest release tag, and the master
+ branch (master install), which goes to the remote's master. It never moves
+ to code that does not contain the current commit, so it cannot downgrade.
+ The steps for the admin come from docs/UPGRADE_NOTES.md of the remote's
+ master, for the versions newer than the current one. Upgrades from 1.x,
+ and any version whose notes have their own Upgrade step, are refused: they
+ follow the manual guides.
+
+ For now it only reports (--check) and changes nothing.
+*/
+
+namespace RqwatchUpgrade;
+
+use RuntimeException;
+
+// An upgrade the tool will not do, with the reason for the admin
+final class Refused extends RuntimeException
+{
+}
+
+// Nothing to do: not an error
+final class UpToDate extends RuntimeException
+{
+}
+
+final class GitResult
+{
+	public function __construct(
+		public readonly int $status,
+		public readonly string $out,
+		public readonly string $err,
+	) {
+	}
+}
+
+// git in one directory, without a shell and without a terminal to prompt on
+final class Git
+{
+	public function __construct(private readonly string $dir) {
+	}
+
+	/** @param list<string> $args */
+	public function run(array $args): GitResult {
+		$pipes = [];
+		$process = proc_open(
+			['git', ...$args],
+			[0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+			$pipes,
+			$this->dir
+		);
+		if ($process === false) {
+			throw new RuntimeException('git could not be started');
+		}
+		$out = self::read($pipes[1] ?? null);
+		$err = self::read($pipes[2] ?? null);
+		return new GitResult(proc_close($process), $out, $err);
+	}
+
+	// All of a pipe; git's output is small, so stdout is read whole before stderr
+	private static function read(mixed $pipe): string {
+		if (!is_resource($pipe)) {
+			throw new RuntimeException('git gave no output pipe');
+		}
+		$text = stream_get_contents($pipe);
+		fclose($pipe);
+		if ($text === false) {
+			throw new RuntimeException('git output could not be read');
+		}
+		return $text;
+	}
+
+	/**
+	 * The output of a git command that must succeed, without its final line feed.
+	 * @param list<string> $args
+	 */
+	public function out(array $args): string {
+		$result = $this->run($args);
+		if ($result->status !== 0) {
+			throw new RuntimeException('git ' . implode(' ', $args) . ' failed: ' . trim($result->err));
+		}
+		return rtrim($result->out, "\n");
+	}
+
+	/**
+	 * The lines of a git command's output, empty ones left out.
+	 * @param list<string> $args
+	 * @return list<string>
+	 */
+	public function lines(array $args): array {
+		$out = $this->out($args);
+		return $out === '' ? [] : array_values(array_filter(explode("\n", $out), static fn(string $line): bool => $line !== ''));
+	}
+}
+
+// Release tags: vMAJOR.MINOR.PATCH, nothing more
+final class Versions
+{
+	/** @return list{int, int, int}|null */
+	public static function parse(string $tag): ?array {
+		if (preg_match('/^v(\d+)\.(\d+)\.(\d+)$/D', $tag, $match) !== 1) {
+			return null;
+		}
+		return [(int) $match[1], (int) $match[2], (int) $match[3]];
+	}
+
+	public static function isRelease(string $tag): bool {
+		return self::parse($tag) !== null;
+	}
+
+	// <0, 0 or >0 as $a is lower than, the same as or higher than $b; both are release tags
+	public static function compare(string $a, string $b): int {
+		$left = self::parse($a);
+		$right = self::parse($b);
+		if ($left === null || $right === null) {
+			throw new RuntimeException("not a release tag: {$a} or {$b}");
+		}
+		return $left <=> $right;
+	}
+
+	/**
+	 * The release tags among $tags, lowest first.
+	 * @param list<string> $tags
+	 * @return list<string>
+	 */
+	public static function releases(array $tags): array {
+		$releases = array_values(array_filter($tags, self::isRelease(...)));
+		usort($releases, self::compare(...));
+		return $releases;
+	}
+
+	/** @param list<string> $tags */
+	public static function highest(array $tags): ?string {
+		$releases = self::releases($tags);
+		return $releases === [] ? null : $releases[count($releases) - 1];
+	}
+
+	public static function major(string $tag): int {
+		$version = self::parse($tag);
+		if ($version === null) {
+			throw new RuntimeException("not a release tag: {$tag}");
+		}
+		return $version[0];
+	}
+}
+
+/*
+ docs/UPGRADE_NOTES.md read as blocks: each ### heading is a block, named by
+ its version tag ("### [v2.2.1](...)" is v2.2.1) or by its text ("Unreleased",
+ "Older versions"), and each #### heading in it is a step list ("Before
+ upgrading", "After upgrading", "Optional", "Upgrade") with its text.
+*/
+final class UpgradeNotes
+{
+	/** @param array<string, array<string, string>> $blocks */
+	private function __construct(private readonly array $blocks) {
+	}
+
+	public static function parse(string $markdown): self {
+		$blocks = [];
+		$block = null;
+		$step = null;
+		$fence = false;
+		$lines = preg_split('/\r\n|\n|\r/', $markdown);
+		foreach ($lines === false ? [] : $lines as $line) {
+			if (preg_match('/^\s*```/', $line) === 1) {
+				$fence = !$fence;
+			}
+			if (!$fence && str_starts_with($line, '#### ') && $block !== null) {
+				$step = trim(substr($line, 5));
+				$blocks[$block][$step] = '';
+				continue;
+			}
+			if (!$fence && str_starts_with($line, '### ')) {
+				$block = self::blockName(trim(substr($line, 4)));
+				$blocks[$block] = [];
+				$step = null;
+				continue;
+			}
+			if (!$fence && (str_starts_with($line, '## ') || str_starts_with($line, '# '))) {
+				$block = null;
+				$step = null;
+				continue;
+			}
+			if ($block !== null && $step !== null) {
+				$blocks[$block][$step] = ($blocks[$block][$step] ?? '') . $line . "\n";
+			}
+		}
+		foreach ($blocks as $name => $steps) {
+			foreach ($steps as $title => $text) {
+				// the block's separator is not part of its last step
+				$blocks[$name][$title] = trim(preg_replace('/\n---\s*$/D', '', rtrim($text)) ?? $text);
+			}
+		}
+		return new self($blocks);
+	}
+
+	private static function blockName(string $heading): string {
+		if (preg_match('/^\[(v\d+\.\d+\.\d+)\]\(/', $heading, $match) === 1) {
+			return $match[1];
+		}
+		return $heading;
+	}
+
+	public function has(string $block): bool {
+		return isset($this->blocks[$block]);
+	}
+
+	// A step list's text, empty when the block does not have it
+	public function step(string $block, string $step): string {
+		return $this->blocks[$block][$step] ?? '';
+	}
+
+	/**
+	 * The release blocks newer than $from and up to $to (all newer ones when
+	 * $to is null), lowest first.
+	 * @return list<string>
+	 */
+	public function between(string $from, ?string $to): array {
+		$versions = [];
+		foreach (array_keys($this->blocks) as $name) {
+			if (!Versions::isRelease($name) || Versions::compare($name, $from) <= 0) {
+				continue;
+			}
+			if ($to !== null && Versions::compare($name, $to) > 0) {
+				continue;
+			}
+			$versions[] = $name;
+		}
+		usort($versions, Versions::compare(...));
+		return $versions;
+	}
+}
+
+final class Plan
+{
+	/**
+	 * @param list<string> $versions the notes' blocks to follow, lowest first ("Unreleased" last)
+	 * @param list<string> $commands what the upgrade runs
+	 * @param list<string> $warnings what the admin should know before going on
+	 */
+	public function __construct(
+		public readonly string $install,
+		public readonly string $current,
+		public readonly string $target,
+		public readonly string $targetNote,
+		public readonly UpgradeNotes $notes,
+		public readonly array $versions,
+		public readonly array $commands,
+		public readonly string $back,
+		public readonly array $warnings,
+	) {
+	}
+}
+
+final class Upgrade
+{
+	public const string NOTES = 'docs/UPGRADE_NOTES.md';
+
+	public const string DOCS = 'https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md';
+
+	public function __construct(
+		private readonly Git $git,
+		private readonly string $remote,
+	) {
+	}
+
+	/**
+	 * What an upgrade would do. $to is a release tag to stop at, null for the
+	 * highest release (release install) or the remote's master (master install).
+	 * @throws Refused
+	 */
+	public function plan(?string $to): Plan {
+		$this->checkClean();
+
+		$branch = $this->git->run(['symbolic-ref', '-q', '--short', 'HEAD']);
+		if ($branch->status === 0) {
+			$name = trim($branch->out);
+			if ($name !== 'master') {
+				throw new Refused("The branch '{$name}' is checked out. Only a release tag or master can be upgraded.");
+			}
+			$install = 'master';
+			$base = $this->lastRelease();
+			$current = $this->git->out(['describe', '--tags', '--match', 'v[0-9]*']);
+		} else {
+			$current = Versions::highest($this->git->lines(['tag', '--points-at', 'HEAD'])) ?? '';
+			if ($current === '') {
+				throw new Refused('The checkout is not a release tag or master. Check out the release you run, or master, first.');
+			}
+			$install = 'release';
+			$base = $current;
+		}
+		if (Versions::major($base) < 2) {
+			throw new Refused("Upgrades from {$base} are not done by this tool: follow " . self::DOCS . '#older-versions');
+		}
+
+		$tags = $this->git->lines(['tag', '-l', 'v*']);
+		if ($to !== null) {
+			$target = $this->releaseTag($tags, $to);
+			$ref = $target;
+			$targetNote = 'asked for';
+		} elseif ($install === 'release') {
+			$target = Versions::highest($tags) ?? $current;
+			$ref = $target;
+			$targetNote = 'highest release';
+		} else {
+			$ref = "{$this->remote}/master";
+			if ($this->git->run(['rev-parse', '-q', '--verify', "refs/remotes/{$ref}"])->status !== 0) {
+				throw new Refused("There is no {$ref}: run git fetch --tags {$this->remote} first.");
+			}
+			$target = $ref;
+			$targetNote = $this->git->out(['describe', '--tags', '--match', 'v[0-9]*', $ref]);
+		}
+
+		$head = $this->git->out(['rev-parse', 'HEAD']);
+		if ($head === $this->git->out(['rev-parse', "{$ref}^{commit}"])) {
+			throw new UpToDate("Already at {$target}: nothing to upgrade.");
+		}
+		if ($this->git->run(['merge-base', '--is-ancestor', 'HEAD', $ref])->status !== 0) {
+			if ($install === 'master' && $to === null) {
+				throw new Refused("{$ref} does not contain the code you run now ({$current}): master was rewritten,"
+					. " or the checkout has commits of its own. If {$ref} is what you want, run: git reset --hard {$ref}");
+			}
+			throw new Refused("{$target} does not contain the code you run now ({$current}). The tool never downgrades.");
+		}
+
+		$notes = $this->notes();
+		$targetRelease = Versions::isRelease($target) ? $target : null;
+		$versions = $notes->between($base, $targetRelease);
+		if ($targetRelease === null && $notes->has('Unreleased')) {
+			$versions[] = 'Unreleased';
+		}
+		foreach ($versions as $version) {
+			if ($notes->step($version, 'Upgrade') !== '') {
+				throw new Refused("{$version} has its own upgrade steps: follow " . self::DOCS);
+			}
+		}
+		$warnings = [];
+		if ($targetRelease !== null && !$notes->has($targetRelease)) {
+			$warnings[] = "The upgrade notes have no section for {$targetRelease}: check " . self::DOCS;
+		}
+
+		$commands = [
+			$install === 'master' && $to === null ? "git merge --ff-only {$ref}" : "git checkout {$target}",
+			'composer install --no-dev',
+			'composer check-platform-reqs --no-dev',
+			'./bin/cli.php db:migrate',
+			'composer dump-autoload -o    (only with OPcache enabled)',
+		];
+		$back = $install === 'master' ? "git checkout --detach {$head}" : "git checkout {$current}";
+
+		return new Plan($install, $current, $target, $targetNote, $notes, $versions, $commands, $back, $warnings);
+	}
+
+	// The notes of the remote's master: they hold every version, the newest included
+	public function notes(): UpgradeNotes {
+		$result = $this->git->run(['show', "{$this->remote}/master:" . self::NOTES]);
+		if ($result->status !== 0) {
+			throw new Refused("Cannot read the upgrade notes from {$this->remote}/master: run git fetch --tags {$this->remote} first.");
+		}
+		return UpgradeNotes::parse($result->out);
+	}
+
+	private function checkClean(): void {
+		$changed = $this->git->lines(['status', '--porcelain', '--untracked-files=no']);
+		if ($changed !== []) {
+			throw new Refused("The checkout has local changes. Commit, stash or undo them first:\n  "
+				. implode("\n  ", array_slice($changed, 0, 10)));
+		}
+	}
+
+	// The highest release tag the checked-out code contains
+	private function lastRelease(): string {
+		$tag = Versions::highest($this->git->lines(['tag', '--merged', 'HEAD', '-l', 'v*']));
+		if ($tag === null) {
+			throw new Refused('The checkout contains no release tag. Run git fetch --tags ' . $this->remote . ' first.');
+		}
+		return $tag;
+	}
+
+	/**
+	 * The tag of $tags that $wanted names; the tag's own text is used from here on.
+	 * @param list<string> $tags
+	 */
+	private function releaseTag(array $tags, string $wanted): string {
+		foreach (Versions::releases($tags) as $tag) {
+			if ($tag === $wanted) {
+				return $tag;
+			}
+		}
+		throw new Refused("There is no release {$wanted}. Run git fetch --tags {$this->remote}, or give a tag like v2.2.2.");
+	}
+}
+
+final class Cli
+{
+	public const string USAGE = <<<'TXT'
+		Usage: php upgrade.php --check [--to=vX.Y.Z] [--remote=NAME]
+
+		Run it from the Rqwatch directory, as the owner of its files, after
+		git fetch --tags origin. It shows what an upgrade would do and changes
+		nothing.
+
+		  --check         show the upgrade: versions, steps and commands
+		  --to=vX.Y.Z     stop at this release instead of the latest
+		  --remote=NAME   the git remote of Rqwatch (default: origin)
+		  -h, --help      this text
+
+		TXT;
+
+	/**
+	 * Runs the tool; the exit status: 0 done or nothing to do, 1 refused, 2 wrong usage.
+	 * @param array<array-key, mixed> $argv as the script got it, its name first
+	 * @param resource $out
+	 */
+	public static function main(array $argv, string $dir, $out): int {
+		$check = false;
+		$to = null;
+		$remote = 'origin';
+		foreach (array_slice($argv, 1) as $arg) {
+			if (!is_string($arg)) {
+				fwrite($out, "An argument is not text.\n\n" . self::USAGE);
+				return 2;
+			}
+			if ($arg === '-h' || $arg === '--help') {
+				fwrite($out, self::USAGE);
+				return 0;
+			} elseif ($arg === '--check') {
+				$check = true;
+			} elseif (str_starts_with($arg, '--to=')) {
+				$to = substr($arg, 5);
+			} elseif (str_starts_with($arg, '--remote=')) {
+				$remote = substr($arg, 9);
+			} else {
+				fwrite($out, "Unknown argument: {$arg}\n\n" . self::USAGE);
+				return 2;
+			}
+		}
+		if (!$check) {
+			fwrite($out, "For now the tool only shows the upgrade: run it with --check.\n\n" . self::USAGE);
+			return 2;
+		}
+
+		try {
+			// the user first: git refuses a checkout another user owns, which reads as the wrong place
+			self::checkUser($dir);
+			$git = new Git($dir);
+			self::checkPlace($git, $dir);
+			$remote = self::remote($git, $remote);
+			$plan = (new Upgrade($git, $remote))->plan($to);
+		} catch (UpToDate $e) {
+			fwrite($out, $e->getMessage() . "\n");
+			return 0;
+		} catch (Refused $e) {
+			fwrite($out, 'Refused: ' . $e->getMessage() . "\n");
+			return 1;
+		} catch (RuntimeException $e) {
+			fwrite($out, 'Error: ' . $e->getMessage() . "\n");
+			return 1;
+		}
+
+		fwrite($out, self::report($plan, $dir, $remote));
+		return 0;
+	}
+
+	public static function report(Plan $plan, string $dir, string $remote): string {
+		$text = "Rqwatch upgrade check: nothing is changed.\n"
+			. "It uses what the last git fetch --tags {$remote} brought.\n\n"
+			. "Install:  {$dir} ({$plan->install})\n"
+			. "Current:  {$plan->current}\n"
+			. "Target:   {$plan->target} ({$plan->targetNote})\n"
+			. 'Versions: ' . ($plan->versions === [] ? 'none with notes' : implode(', ', $plan->versions)) . "\n";
+		foreach ($plan->warnings as $warning) {
+			$text .= "Warning:  {$warning}\n";
+		}
+
+		$text .= self::steps('Before upgrading', $plan);
+		$text .= "\n== Upgrade ==\nThese commands would run:\n  " . implode("\n  ", $plan->commands) . "\n";
+		$text .= self::steps('After upgrading', $plan);
+		$text .= self::steps('Optional', $plan);
+		$text .= "\nTo go back to the code you run now: {$plan->back}\n"
+			. "The database is not rolled back.\n";
+		return $text;
+	}
+
+	private static function steps(string $step, Plan $plan): string {
+		$text = "\n== {$step} ==\n";
+		$found = false;
+		foreach ($plan->versions as $version) {
+			$steps = $plan->notes->step($version, $step);
+			if ($steps === '') {
+				continue;
+			}
+			$found = true;
+			$title = $version === 'Unreleased' ? 'Unreleased (may already be done)' : $version;
+			$text .= "-- {$title} --\n{$steps}\n";
+		}
+		return $found ? $text : $text . "None.\n";
+	}
+
+	// The Rqwatch checkout itself, not a directory inside it or another repository
+	private static function checkPlace(Git $git, string $dir): void {
+		$top = $git->run(['rev-parse', '--show-toplevel']);
+		$real = realpath($dir);
+		if ($top->status !== 0 || $real === false || realpath(trim($top->out)) !== $real || !is_file("{$real}/bin/cli.php")) {
+			throw new Refused('Run it from the Rqwatch directory, e.g. cd /var/www/html/rqwatch');
+		}
+	}
+
+	// As the owner of the files, never root: files root writes would stay root's
+	private static function checkUser(string $dir): void {
+		if (!function_exists('posix_geteuid')) {
+			return;
+		}
+		$uid = posix_geteuid();
+		$owner = fileowner($dir);
+		if ($uid === 0) {
+			throw new Refused('Run it as the owner of the Rqwatch files (e.g. rqwatch), not as root.');
+		}
+		if ($owner !== false && $owner !== $uid) {
+			$user = function_exists('posix_getpwuid') ? posix_getpwuid($owner) : false;
+			$name = $user === false ? (string) $owner : $user['name'];
+			throw new Refused("Run it as {$name}, the owner of {$dir}.");
+		}
+	}
+
+	// The remote's own name from git, so nothing typed goes into a git command
+	private static function remote(Git $git, string $wanted): string {
+		foreach ($git->lines(['remote']) as $remote) {
+			if ($remote === $wanted) {
+				return $remote;
+			}
+		}
+		throw new Refused("There is no git remote '{$wanted}'. Give the remote of Rqwatch with --remote=NAME.");
+	}
+}
+
+// Run only as a script, not when a test loads the classes
+$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
+if (PHP_SAPI === 'cli' && is_string($script) && realpath($script) === __FILE__) {
+	$cwd = getcwd();
+	exit(Cli::main($argv, $cwd === false ? '.' : $cwd, STDOUT));
+}

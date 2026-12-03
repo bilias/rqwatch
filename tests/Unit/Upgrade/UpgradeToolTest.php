@@ -1,0 +1,374 @@
+<?php declare(strict_types=1);
+/*
+ Rqwatch
+ Copyright (C) 2026 Giannis Kapetanakis
+
+ This Source Code Form is subject to the terms of the Mozilla Public
+ License, v. 2.0. If a copy of the MPL was not distributed with this
+ file, You can obtain one at http://mozilla.org/MPL/2.0/.
+*/
+
+/*
+ bin/upgrade.php, the upgrade tool: release tags are vX.Y.Z and sort by
+ number; the upgrade notes are read as version blocks and their step lists,
+ headings inside code blocks left alone. The plan, on throwaway git
+ repositories (an "origin" and a clone of it): a release install goes to the
+ highest release, a master install to origin/master with the Unreleased
+ notes; local changes, another branch, 1.x, a downgrade, a rewritten master
+ and a version with its own Upgrade step are refused; being at the target
+ is nothing to do. The tool only reports: without --check it does nothing.
+*/
+
+namespace Tests\Unit\Upgrade;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use RqwatchUpgrade\Cli;
+use RqwatchUpgrade\Git;
+use RqwatchUpgrade\Refused;
+use RqwatchUpgrade\Upgrade;
+use RqwatchUpgrade\UpgradeNotes;
+use RqwatchUpgrade\UpToDate;
+use RqwatchUpgrade\Versions;
+use RuntimeException;
+
+require_once __DIR__ . '/../../../bin/upgrade.php';
+
+final class UpgradeToolTest extends TestCase
+{
+	private const string NOTES = <<<'MD'
+		# Upgrade notes
+
+		## How to upgrade
+
+		1. Find the version you run now.
+
+		---
+
+		### Unreleased
+
+		#### After upgrading
+		1. Unreleased after.
+
+		---
+
+		### [v2.2.0](https://example.com/v2.2.0)
+		Released 2026-11-13
+
+		#### Before upgrading
+		1. v2.2.0 before.
+		   ```
+		   ### not a heading
+		   #### not a step
+		   ```
+
+		#### After upgrading
+		1. v2.2.0 after.
+
+		#### Optional
+		- v2.2.0 optional.
+
+		```
+		# a comment
+		### not a heading either
+		```
+
+		---
+
+		### [v2.1.1](https://example.com/v2.1.1)
+		Released 2026-10-05
+
+		#### After upgrading
+		1. v2.1.1 after.
+
+		---
+
+		### [v2.1.0](https://example.com/v2.1.0)
+
+		#### Upgrade
+		1. The 2.x guide.
+
+		---
+
+		### Older versions
+
+		From 1.x, see the guides.
+
+		MD;
+
+	private string $root = '';
+
+	#[\Override]
+	protected function setUp(): void {
+		parent::setUp();
+		$this->root = sys_get_temp_dir() . '/rqwatch-upgrade-' . bin2hex(random_bytes(6));
+		mkdir($this->root);
+	}
+
+	#[\Override]
+	protected function tearDown(): void {
+		$this->remove($this->root);
+		parent::tearDown();
+	}
+
+	/** @return array<string, array{string, list{int, int, int}|null}> */
+	public static function tags(): array {
+		return [
+			'release' => ['v2.2.1', [2, 2, 1]],
+			'two digits' => ['v2.10.0', [2, 10, 0]],
+			'no v' => ['2.2.1', null],
+			'two parts' => ['v2.2', null],
+			'pre-release' => ['v2.3.0-rc1', null],
+			'final line feed' => ["v2.2.1\n", null],
+		];
+	}
+
+	/** @param list{int, int, int}|null $expected */
+	#[DataProvider('tags')]
+	public function testReleaseTagsAreVMajorMinorPatch(string $tag, ?array $expected): void {
+		self::assertSame($expected, Versions::parse($tag));
+		self::assertSame($expected !== null, Versions::isRelease($tag));
+	}
+
+	public function testReleasesSortByNumberNotText(): void {
+		$tags = ['v2.9.0', 'v2.10.0', 'v1.8.4', 'v2.3.0-rc1', 'v2.2.1'];
+		self::assertSame(['v1.8.4', 'v2.2.1', 'v2.9.0', 'v2.10.0'], Versions::releases($tags));
+		self::assertSame('v2.10.0', Versions::highest($tags));
+		self::assertNull(Versions::highest(['latest', 'v2']));
+		self::assertSame(2, Versions::major('v2.10.0'));
+	}
+
+	public function testComparingANonReleaseTagFails(): void {
+		$this->expectException(RuntimeException::class);
+		Versions::compare('v2.2.1', 'master');
+	}
+
+	public function testNotesAreReadAsVersionBlocksAndSteps(): void {
+		$notes = UpgradeNotes::parse(self::NOTES);
+
+		self::assertTrue($notes->has('Unreleased'));
+		self::assertTrue($notes->has('v2.2.0'));
+		self::assertTrue($notes->has('Older versions'));
+		self::assertFalse($notes->has('How to upgrade'));
+		self::assertSame("1. v2.2.0 before.\n   ```\n   ### not a heading\n   #### not a step\n   ```", $notes->step('v2.2.0', 'Before upgrading'));
+		self::assertSame('1. v2.2.0 after.', $notes->step('v2.2.0', 'After upgrading'));
+		self::assertSame("- v2.2.0 optional.\n\n```\n# a comment\n### not a heading either\n```", $notes->step('v2.2.0', 'Optional'));
+		// the block's separator does not end its last step
+		self::assertSame('1. v2.1.1 after.', $notes->step('v2.1.1', 'After upgrading'));
+		self::assertSame('1. The 2.x guide.', $notes->step('v2.1.0', 'Upgrade'));
+		self::assertSame('', $notes->step('v2.1.1', 'Before upgrading'));
+		self::assertSame('', $notes->step('v9.9.9', 'Before upgrading'));
+	}
+
+	public function testNotesBetweenTwoVersionsAreTheNewerOnesUpToTheTarget(): void {
+		$notes = UpgradeNotes::parse(self::NOTES);
+
+		self::assertSame(['v2.1.1', 'v2.2.0'], $notes->between('v2.1.0', null));
+		self::assertSame(['v2.1.1'], $notes->between('v2.1.0', 'v2.1.1'));
+		self::assertSame([], $notes->between('v2.2.0', null));
+	}
+
+	public function testAReleaseInstallGoesToTheHighestRelease(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.1.1');
+
+		$plan = $this->upgrade($clone)->plan(null);
+
+		self::assertSame('release', $plan->install);
+		self::assertSame('v2.1.1', $plan->current);
+		self::assertSame('v2.2.0', $plan->target);
+		self::assertSame(['v2.2.0'], $plan->versions);
+		self::assertSame('git checkout v2.2.0', $plan->commands[0]);
+		self::assertSame('git checkout v2.1.1', $plan->back);
+		self::assertSame([], $plan->warnings);
+	}
+
+	public function testATargetWithoutNotesIsAWarning(): void {
+		$this->origin(['v2.1.1', 'v2.2.0', 'v2.2.5']);
+		$clone = $this->clone('v2.2.0');
+
+		$plan = $this->upgrade($clone)->plan(null);
+
+		self::assertSame('v2.2.5', $plan->target);
+		self::assertSame([], $plan->versions);
+		self::assertCount(1, $plan->warnings);
+		self::assertStringContainsString('no section for v2.2.5', $plan->warnings[0]);
+	}
+
+	public function testAMasterInstallGoesToTheRemoteMasterWithTheUnreleasedNotes(): void {
+		$this->origin(['v2.1.1', 'v2.2.0'], 2);
+		$clone = $this->clone('master');
+		$this->git($clone, ['reset', '-q', '--hard', 'HEAD~1']);
+
+		$plan = $this->upgrade($clone)->plan(null);
+
+		self::assertSame('master', $plan->install);
+		self::assertStringStartsWith('v2.2.0-', $plan->current);
+		self::assertSame('origin/master', $plan->target);
+		self::assertSame(['Unreleased'], $plan->versions);
+		self::assertSame('git merge --ff-only origin/master', $plan->commands[0]);
+		self::assertStringStartsWith('git checkout --detach ', $plan->back);
+	}
+
+	public function testARewrittenMasterIsRefusedWithTheCommandToRun(): void {
+		$this->origin(['v2.1.1', 'v2.2.0'], 1);
+		$clone = $this->clone('master');
+		$this->commit($clone, 'own.txt', 'a commit of its own');
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('git reset --hard origin/master');
+		$this->upgrade($clone)->plan(null);
+	}
+
+	public function testADowngradeIsRefused(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.2.0');
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('never downgrades');
+		$this->upgrade($clone)->plan('v2.1.1');
+	}
+
+	public function testAnUnknownTargetIsRefused(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.1.1');
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('no release v9.9.9');
+		$this->upgrade($clone)->plan('v9.9.9');
+	}
+
+	public function testBeingAtTheTargetIsNothingToDo(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.2.0');
+
+		$this->expectException(UpToDate::class);
+		$this->upgrade($clone)->plan(null);
+	}
+
+	public function testLocalChangesAreRefused(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.1.1');
+		file_put_contents("{$clone}/file.txt", "changed\n");
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('local changes');
+		$this->upgrade($clone)->plan(null);
+	}
+
+	public function testAnotherBranchIsRefused(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('master');
+		$this->git($clone, ['checkout', '-q', '-b', 'local']);
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage("The branch 'local'");
+		$this->upgrade($clone)->plan(null);
+	}
+
+	public function testUpgradesFrom1xAreRefused(): void {
+		$this->origin(['v1.8.4', 'v2.2.0']);
+		$clone = $this->clone('v1.8.4');
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('Upgrades from v1.8.4');
+		$this->upgrade($clone)->plan(null);
+	}
+
+	public function testAVersionWithItsOwnUpgradeStepIsRefused(): void {
+		$this->origin(['v2.0.9', 'v2.1.0']);
+		$clone = $this->clone('v2.0.9');
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('v2.1.0 has its own upgrade steps');
+		$this->upgrade($clone)->plan(null);
+	}
+
+	public function testTheReportHasTheStepsOfEachVersion(): void {
+		$this->origin(['v2.1.0', 'v2.2.0']);
+		$clone = $this->clone('v2.1.0');
+
+		$report = Cli::report($this->upgrade($clone)->plan(null), $clone, 'origin');
+
+		self::assertStringContainsString("Current:  v2.1.0\nTarget:   v2.2.0 (highest release)\nVersions: v2.1.1, v2.2.0\n", $report);
+		self::assertStringContainsString("== Before upgrading ==\n-- v2.2.0 --\n1. v2.2.0 before.", $report);
+		self::assertStringContainsString("== After upgrading ==\n-- v2.1.1 --\n1. v2.1.1 after.\n-- v2.2.0 --\n1. v2.2.0 after.\n", $report);
+		self::assertStringContainsString("  git checkout v2.2.0\n", $report);
+	}
+
+	public function testWithoutCheckTheToolDoesNothing(): void {
+		self::assertSame(2, $this->main([]));
+		self::assertSame(2, $this->main(['--check', '--force']));
+		self::assertSame(0, $this->main(['--help']));
+	}
+
+	/** @param list<string> $args */
+	private function main(array $args): int {
+		$out = fopen('php://memory', 'w+');
+		self::assertNotFalse($out);
+		$status = Cli::main(['upgrade.php', ...$args], $this->root, $out);
+		fclose($out);
+		return $status;
+	}
+
+	private function upgrade(string $dir): Upgrade {
+		return new Upgrade(new Git($dir), 'origin');
+	}
+
+	/**
+	 * An "origin" repository: one commit per tag, with the notes, then
+	 * $after more commits on master.
+	 * @param list<string> $tags
+	 */
+	private function origin(array $tags, int $after = 0): void {
+		$dir = "{$this->root}/origin";
+		mkdir($dir);
+		$this->git($dir, ['init', '-q', '-b', 'master']);
+		mkdir("{$dir}/docs");
+		file_put_contents("{$dir}/docs/UPGRADE_NOTES.md", self::NOTES);
+		foreach ($tags as $tag) {
+			$this->commit($dir, 'file.txt', $tag);
+			$this->git($dir, ['tag', $tag]);
+		}
+		for ($i = 1; $i <= $after; $i++) {
+			$this->commit($dir, 'file.txt', "after {$i}");
+		}
+	}
+
+	private function clone(string $checkout): string {
+		$dir = "{$this->root}/clone";
+		$this->git($this->root, ['clone', '-q', "{$this->root}/origin", $dir]);
+		if ($checkout !== 'master') {
+			$this->git($dir, ['checkout', '-q', '--detach', $checkout]);
+		}
+		return $dir;
+	}
+
+	private function commit(string $dir, string $file, string $text): void {
+		file_put_contents("{$dir}/{$file}", "{$text}\n");
+		$this->git($dir, ['add', '-A']);
+		$this->git($dir, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', $text]);
+	}
+
+	/** @param list<string> $args */
+	private function git(string $dir, array $args): void {
+		(new Git($dir))->out($args);
+	}
+
+	private function remove(string $path): void {
+		if (is_link($path) || is_file($path)) {
+			unlink($path);
+			return;
+		}
+		if (!is_dir($path)) {
+			return;
+		}
+		$entries = scandir($path);
+		foreach ($entries === false ? [] : $entries as $entry) {
+			if ($entry !== '.' && $entry !== '..') {
+				$this->remove("{$path}/{$entry}");
+			}
+		}
+		rmdir($path);
+	}
+}

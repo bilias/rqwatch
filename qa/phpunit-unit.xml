@@ -63,6 +63,10 @@
 		<testsuite name="forms">
 			<directory>../tests/Unit/Forms</directory>
 		</testsuite>
+		<!-- bin/upgrade.php, on throwaway git repositories -->
+		<testsuite name="upgrade">
+			<directory>../tests/Unit/Upgrade</directory>
+		</testsuite>
 	</testsuites>
 	<source>
 		<include>
