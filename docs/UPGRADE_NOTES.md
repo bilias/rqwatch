@@ -1,38 +1,43 @@
 # Upgrade notes
 
 What an admin has to change when upgrading Rqwatch: `.env`, `config.local.php`,
-Apache, Rspamd, Postfix and cron. Newest version first.
+Apache, Rspamd, Postfix and cron.\
+Newest version first.
 
 What changed in each version, and why, is in its release notes.
 
 ## How to upgrade
 
-From 2.x, the upgrade tool does it all: it shows the Before upgrading steps of the versions
-in between and asks whether they are done, upgrades, and ends with their After upgrading
-steps. See [Automatic](UPGRADE.md#automatic):
+From 2.x, the upgrade tool does it all:
+- shows the **Before upgrading** steps of the versions in between and asks whether they are done
+- upgrades
+- ends with their **After upgrading** steps.
+
+### Automatic ([Guide](UPGRADE.md#automatic)):
 ```
 php bin/upgrade.php --check
 php bin/upgrade.php
 ```
 
-By hand:
+### By hand:
 
 1. Find the version you run now:
    ```
    git describe --tags
    ```
-2. Take every version below that is newer than yours, up to the one you are installing:\
+2. Read the upgrade notes for every version below that is newer than yours,
+   up to the one you are installing:\
    [Unreleased](#unreleased) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
    [v2.1.1](#v211) | [v2.1.0](#v210) | [v1.8.4](#v184) | [Older versions](#older-versions)
 3. **Before upgrading**: do their Before upgrading steps, oldest version first.
 4. **Upgrade**: get the new code with the [manual Upgrade Guide](UPGRADE.md#manual), once.
-   Its `db:migrate` applies all database changes at once.
-   A version with its own Upgrade step ([v2.1.0](#v210), [v1.8.4](#v184)) uses that instead.
+   Its `db:migrate` applies all database changes at once.\
+   Versions [v2.1.0](#v210) and [v1.8.4](#v184) have their own Upgrade guide. Use that instead.\
    From older than 1.8.4, finish the upgrade to [v1.8.4](#v184) first, then go on to 2.x.
 5. **After upgrading**: do their After upgrading steps, oldest version first.
 6. **Optional**: their Optional steps, after upgrading, if you need them.
 
-In distributed mode, upgrade every server.
+In distributed mode, upgrade every server (APIs first).
 
 ---
 
