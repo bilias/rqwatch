@@ -11,7 +11,7 @@
 /*
  The release commit's edits (composer release -- X.Y.Z): VERSION in
  AppConfig, the CHANGELOG heading, the version's block in the upgrade notes
- (from Unreleased, or "Nothing to change." without one) and their index, and
+ (from Development, or "Nothing to change." without one) and their index, and
  the release the docs check out. It checks first and changes nothing on a
  refusal; it neither commits nor tags, and prints the commands that do.
 */
@@ -33,6 +33,9 @@ final class Release
 	public const string CHANGELOG = 'CHANGELOG.md';
 
 	public const string NOTES = 'docs/UPGRADE_NOTES.md';
+
+	// the upgrade notes' block of the steps on master since the last release
+	public const string DEVELOPMENT = 'Development';
 
 	// the docs that check out the latest release by its tag, besides the upgrade notes
 	public const array PINNED = ['docs/INSTALL.md', 'docs/DB_MIGRATION.md'];
@@ -81,9 +84,9 @@ final class Release
 			throw new Refused(self::NOTES . " already has v{$version}.");
 		}
 		$heading = "### [v{$version}](" . self::REPO . "/releases/tag/v{$version})\nReleased {$date}";
-		$new = preg_replace('/^### Unreleased$/m', $heading, $text, -1, $count);
+		$new = preg_replace('/^### ' . self::DEVELOPMENT . '$/m', $heading, $text, -1, $count);
 		if ($new === null || $count > 1) {
-			throw new Refused(self::NOTES . ' has more than one Unreleased block.');
+			throw new Refused(self::NOTES . ' has more than one ' . self::DEVELOPMENT . ' block.');
 		}
 		if ($count === 0) {
 			// no admin steps: a block all the same, or the upgrade tool warns that the notes miss the version
@@ -117,11 +120,11 @@ final class Release
 	}
 
 	/**
-	 * The index's blocks in order: Unreleased, the versions, Older versions
+	 * The index's blocks in order: Development, the versions, Older versions
 	 * @return list<string>
 	 */
 	public static function blocks(string $text): array {
-		preg_match_all('/^### (Unreleased|Older versions|\[(v\d+\.\d+\.\d+)\]\(.*)$/m', $text, $matches, PREG_SET_ORDER);
+		preg_match_all('/^### (' . self::DEVELOPMENT . '|Older versions|\[(v\d+\.\d+\.\d+)\]\(.*)$/m', $text, $matches, PREG_SET_ORDER);
 		$blocks = [];
 		foreach ($matches as $match) {
 			$blocks[] = ($match[2] ?? '') !== '' ? $match[2] : $match[1];

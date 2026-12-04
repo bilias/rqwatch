@@ -178,7 +178,7 @@ final class Versions
 
 /*
  docs/UPGRADE_NOTES.md read as blocks: each ### heading is a block, named by
- its version tag ("### [v2.2.1](...)" is v2.2.1) or by its text ("Unreleased",
+ its version tag ("### [v2.2.1](...)" is v2.2.1) or by its text ("Development",
  "Older versions"), and each #### heading in it is a step list ("Before
  upgrading", "After upgrading", "Optional", "Upgrade") with its text.
 */
@@ -436,7 +436,7 @@ final class Unfinished
 final class Plan
 {
 	/**
-	 * @param list<string> $versions the notes' blocks to follow, lowest first ("Unreleased" last)
+	 * @param list<string> $versions the notes' blocks to follow, lowest first ("Development" last)
 	 * @param list<Step> $commands what the upgrade runs, in order
 	 * @param list<string> $warnings what the admin should know before going on
 	 * @param list<string> $again how to run the tool again, to finish
@@ -595,6 +595,9 @@ final class Upgrade
 
 	public const string DOCS = 'https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md';
 
+	// the block of the steps on master since the last release: a master install follows it too
+	public const string DEVELOPMENT = 'Development';
+
 	public function __construct(
 		private readonly Git $git,
 		private readonly string $remote,
@@ -691,8 +694,8 @@ final class Upgrade
 		$notes = $this->notes();
 		$targetRelease = Versions::isRelease($target) ? $target : null;
 		$versions = $notes->between($base, $targetRelease);
-		if ($targetRelease === null && $notes->has('Unreleased')) {
-			$versions[] = 'Unreleased';
+		if ($targetRelease === null && $notes->has(self::DEVELOPMENT)) {
+			$versions[] = self::DEVELOPMENT;
 		}
 		foreach ($versions as $version) {
 			if ($notes->step($version, 'Upgrade') !== '') {
@@ -1033,7 +1036,7 @@ final class Cli
 				continue;
 			}
 			$found = true;
-			$title = $version === 'Unreleased' ? 'Unreleased (may already be done)' : $version;
+			$title = $version === Upgrade::DEVELOPMENT ? Upgrade::DEVELOPMENT . ' (may already be done)' : $version;
 			$link = Upgrade::DOCS . '#' . strtolower(str_replace('.', '', $version));
 			$text .= $full ? "-- {$title} ({$link}) --\n{$steps}\n" : "{$title}: {$link}\n";
 		}

@@ -34,7 +34,7 @@ run it again to finish. Its options: `php bin/upgrade.php -h`.
    ```
 2. **Before upgrading**: do the Before upgrading steps of every version below that is newer
    than yours, oldest first, up to the one you are installing:\
-   [Unreleased](#unreleased) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
+   [Development](#development) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
    [v2.1.1](#v211) | [v2.1.0](#v210) | [v1.8.4](#v184) | [Older versions](#older-versions)
 3. **Upgrade**: get the new code, its dependencies and its database changes:
    ```
@@ -54,9 +54,11 @@ In distributed mode, upgrade every server, API servers first.
 What each version needs from the admin: `.env`, `config.local.php`, Apache, Rspamd, Postfix
 and cron. Newest version first. What changed, and why, is in each version's release notes.
 
+## Version
+
 ---
 
-### Unreleased
+### Development
 
 #### Before upgrading
 1. If `config.local.php` sets `$LOG_FILE`, Rqwatch now writes its log there, no longer to

@@ -10,7 +10,7 @@
 
 /*
  qa/release.php, the release commit's edits: VERSION, the CHANGELOG heading,
- the upgrade notes' block (Unreleased renamed, or "Nothing to change.") and
+ the upgrade notes' block (Development renamed, or "Nothing to change.") and
  their index made again from the blocks, and the release the docs check out.
  A version already there, a missing heading and a checkout with changes to
  its files or a tag as high are refused, and then nothing is written.
@@ -42,15 +42,17 @@ final class ReleaseTest extends TestCase
 		1. Find the version you run now.
 		2. **Before upgrading**: do the Before upgrading steps of every version below that is newer
 		   than yours, oldest first, up to the one you are installing:\
-		   [Unreleased](#unreleased) | [v2.2.1](#v221) | [Older versions](#older-versions)
+		   [Development](#development) | [v2.2.1](#v221) | [Older versions](#older-versions)
 		3. **Upgrade**:
 		   ```
 		   git checkout v2.2.1
 		   ```
 
+		## Version
+
 		---
 
-		### Unreleased
+		### Development
 
 		#### Before upgrading
 		1. A step.
@@ -130,17 +132,17 @@ final class ReleaseTest extends TestCase
 		Release::changelog("# CHANGELOG\n\n## Version v2.2.1 - Released: 2026-11-30\n", '2.2.2', '2026-12-04');
 	}
 
-	public function testUnreleasedBecomesTheVersionAndTheIndexFollows(): void {
+	public function testDevelopmentBecomesTheVersionAndTheIndexFollows(): void {
 		$notes = Release::upgradeNotes(self::NOTES, '2.2.2', '2026-12-04');
 
-		self::assertStringNotContainsString('Unreleased', $notes);
+		self::assertStringNotContainsString('Development', $notes);
 		self::assertStringContainsString("---\n\n### [v2.2.2](https://github.com/bilias/rqwatch/releases/tag/v2.2.2)\nReleased 2026-12-04\n\n"
 			. "#### Before upgrading\n1. A step.\n", $notes);
 		self::assertStringContainsString("up to the one you are installing:\\\n"
 			. "   [v2.2.2](#v222) | [v2.2.1](#v221) | [Older versions](#older-versions)\n3. ", $notes);
 	}
 
-	public function testWithoutUnreleasedTheVersionSaysNothingToChange(): void {
+	public function testWithoutDevelopmentTheVersionSaysNothingToChange(): void {
 		$released = Release::upgradeNotes(self::NOTES, '2.2.2', '2026-12-04');
 
 		$notes = Release::upgradeNotes($released, '2.2.3', '2026-12-20');
@@ -152,10 +154,10 @@ final class ReleaseTest extends TestCase
 
 	/** @return array<string, array{string, string}> */
 	public static function badNotes(): array {
-		$released = str_replace('### Unreleased', '### [v2.2.2](https://github.com/bilias/rqwatch/releases/tag/v2.2.2)', self::NOTES);
+		$released = str_replace('### Development', '### [v2.2.2](https://github.com/bilias/rqwatch/releases/tag/v2.2.2)', self::NOTES);
 		return [
 			'the version is there' => [$released, 'already has v2.2.2'],
-			'two Unreleased' => [self::NOTES . "### Unreleased\n", 'more than one Unreleased block'],
+			'two Development' => [self::NOTES . "### Development\n", 'more than one Development block'],
 			'no version block' => ["# Upgrade notes\n\n### Older versions\n", 'has no version block'],
 			'no index' => [str_replace('up to the one you are installing:\\', 'up to yours:', self::NOTES), 'has no version index'],
 		];
@@ -169,14 +171,14 @@ final class ReleaseTest extends TestCase
 	}
 
 	public function testTheIndexListsOnlyTheVersionBlocks(): void {
-		self::assertSame(['Unreleased', 'v2.2.1', 'Older versions'], Release::blocks(self::NOTES));
+		self::assertSame(['Development', 'v2.2.1', 'Older versions'], Release::blocks(self::NOTES));
 	}
 
 	public function testTheIndexWrapsAsTheNotesHaveIt(): void {
-		$blocks = ['Unreleased', 'v2.2.1', 'v2.2.0', 'v2.1.2', 'v2.1.1', 'v2.1.0', 'v1.8.4', 'Older versions'];
+		$blocks = ['Development', 'v2.2.1', 'v2.2.0', 'v2.1.2', 'v2.1.1', 'v2.1.0', 'v1.8.4', 'Older versions'];
 
 		self::assertSame([
-			'   [Unreleased](#unreleased) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |',
+			'   [Development](#development) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |',
 			'   [v2.1.1](#v211) | [v2.1.0](#v210) | [v1.8.4](#v184) | [Older versions](#older-versions)',
 		], Release::index($blocks));
 	}

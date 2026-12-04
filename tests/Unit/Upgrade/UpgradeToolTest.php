@@ -13,7 +13,7 @@
  number; the upgrade notes are read as version blocks and their step lists,
  headings inside code blocks left alone. The plan, on throwaway git
  repositories (an "origin" and a clone of it): a release install goes to the
- highest release, a master install to origin/master with the Unreleased
+ highest release, a master install to origin/master with the Development
  notes; local changes, another branch, 1.x, a downgrade, a rewritten master
  and a version with its own Upgrade step are refused; being at the target
  is nothing to do. Master's copy of the tool, checked out to run it, is the
@@ -63,10 +63,10 @@ final class UpgradeToolTest extends TestCase
 
 		---
 
-		### Unreleased
+		### Development
 
 		#### After upgrading
-		1. Unreleased after.
+		1. Development after.
 
 		---
 
@@ -167,7 +167,7 @@ final class UpgradeToolTest extends TestCase
 	public function testNotesAreReadAsVersionBlocksAndSteps(): void {
 		$notes = UpgradeNotes::parse(self::NOTES);
 
-		self::assertTrue($notes->has('Unreleased'));
+		self::assertTrue($notes->has('Development'));
 		self::assertTrue($notes->has('v2.2.0'));
 		self::assertTrue($notes->has('Older versions'));
 		self::assertFalse($notes->has('How to upgrade'));
@@ -194,8 +194,8 @@ final class UpgradeToolTest extends TestCase
 		// a level up: the versions are ## and their steps ###
 		$up = (string) preg_replace('/^#(#{2,3}) /m', '$1 ', self::NOTES);
 		self::assertFalse(UpgradeNotes::parse($up)->hasReleases());
-		// only Unreleased and Older versions
-		self::assertFalse(UpgradeNotes::parse("### Unreleased\n#### Before upgrading\n1. A step.\n\n### Older versions\n")->hasReleases());
+		// only Development and Older versions
+		self::assertFalse(UpgradeNotes::parse("### Development\n#### Before upgrading\n1. A step.\n\n### Older versions\n")->hasReleases());
 	}
 
 	public function testUnreadableNotesStopTheUpgradeBeforeAnything(): void {
@@ -242,7 +242,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringContainsString('no section for v2.2.5', $plan->warnings[0]);
 	}
 
-	public function testAMasterInstallGoesToTheRemoteMasterWithTheUnreleasedNotes(): void {
+	public function testAMasterInstallGoesToTheRemoteMasterWithTheDevelopmentNotes(): void {
 		$this->origin(['v2.1.1', 'v2.2.0'], 2);
 		$clone = $this->clone('master');
 		$this->git($clone, ['reset', '-q', '--hard', 'HEAD~1']);
@@ -252,7 +252,10 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame('master', $plan->install);
 		self::assertStringStartsWith('v2.2.0-', $plan->current);
 		self::assertSame('origin/master', $plan->target);
-		self::assertSame(['Unreleased'], $plan->versions);
+		self::assertSame(['Development'], $plan->versions);
+		// its steps may be done already, by an earlier upgrade on master
+		self::assertStringContainsString("-- Development (may already be done) (" . Upgrade::DOCS . "#development) --\n1. Development after.\n",
+			Cli::report($plan, $clone));
 		self::assertSame(['composer check-platform-reqs --no-dev --lock (for origin/master)', 'git merge --ff-only origin/master'],
 			array_slice($plan->shown(), 0, 2));
 		self::assertStringStartsWith('git checkout --detach ', $plan->back);
