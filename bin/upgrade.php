@@ -631,7 +631,10 @@ final class Upgrade
 				}
 				throw new Refused("{$ref} does not contain the code you run now ({$current}): master was rewritten,"
 					. " or the checkout has commits of its own.\n\nIf {$ref} is what you want, run:\n"
-					. "  git fetch --tags {$this->remote}\n  git reset --hard {$ref}");
+					. "  git fetch --tags {$this->remote}\n"
+					. "  git reset --hard $(git merge-base HEAD {$ref})\n"
+					. "  git checkout {$ref} -- " . self::TOOL . "\n"
+					. '  php ' . self::TOOL);
 			}
 			throw new Refused("{$target} does not contain the code you run now ({$current}). The tool never downgrades.");
 		}

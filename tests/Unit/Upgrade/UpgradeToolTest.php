@@ -240,18 +240,26 @@ final class UpgradeToolTest extends TestCase
 		$this->upgrade($clone)->plan(null);
 	}
 
-	public function testARewrittenMasterIsRefusedWithTheCommandToRun(): void {
-		$this->origin(['v2.1.1', 'v2.2.0'], 1);
-		$clone = $this->clone('master');
-		$this->commit($clone, 'own.txt', 'a commit of its own');
-		// master rewritten on the remote: the clone's commit is not on it, nor its own on the clone
-		$this->git("{$this->root}/origin", ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--amend', '-m', 'rewritten']);
-		$this->git($clone, ['fetch', '-q', 'origin']);
+	public function testARewrittenMasterIsRefusedWithTheCommandsToRun(): void {
+		$clone = $this->rewrittenMaster();
 
 		$this->expectException(Refused::class);
 		$this->expectExceptionMessage("commits of its own.\n\nIf origin/master is what you want, run:\n"
-			. "  git fetch --tags origin\n  git reset --hard origin/master");
+			. "  git fetch --tags origin\n"
+			. "  git reset --hard $(git merge-base HEAD origin/master)\n"
+			. "  git checkout origin/master -- bin/upgrade.php\n"
+			. '  php bin/upgrade.php');
 		$this->upgrade($clone)->plan(null);
+	}
+
+	public function testAfterTheRewrittenMasterResetTheUpgradeRunsInFull(): void {
+		$clone = $this->rewrittenMaster();
+		$base = (new Git($clone))->out(['merge-base', 'HEAD', 'origin/master']);
+		$this->git($clone, ['reset', '-q', '--hard', $base]);
+
+		$plan = $this->upgrade($clone)->plan(null);
+		self::assertSame('git merge --ff-only origin/master', $plan->shown()[0]);
+		self::assertContains('./bin/cli.php db:migrate', $plan->shown());
 	}
 
 	public function testADowngradeIsRefused(): void {
@@ -868,6 +876,17 @@ final class UpgradeToolTest extends TestCase
 		for ($i = 1; $i <= $after; $i++) {
 			$this->commit($dir, 'file.txt', "after {$i}");
 		}
+	}
+
+	// A master clone with a commit of its own, and a remote master rewritten under it
+	private function rewrittenMaster(): string {
+		$this->origin(['v2.1.1', 'v2.2.0'], 1);
+		$clone = $this->clone('master');
+		$this->commit($clone, 'own.txt', 'a commit of its own');
+		// the clone's commit is not on the remote's master, nor the remote's on the clone
+		$this->git("{$this->root}/origin", ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--amend', '-m', 'rewritten']);
+		$this->git($clone, ['fetch', '-q', 'origin']);
+		return $clone;
 	}
 
 	private function clone(string $checkout): string {
