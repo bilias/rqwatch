@@ -38,8 +38,8 @@ The upgrade goes to the latest release, or to `origin/master` on an install that
 It:
 - shows the **Before upgrading** steps of the [Upgrade notes](UPGRADE_NOTES.md) and asks whether
   they are done, when there are any
-- gets the new code, checks the PHP requirements, installs the dependencies and runs the
-  database migrations
+- checks that PHP has what the new version needs, then gets the new code, installs the
+  dependencies and runs the database migrations
 - stops at the first command that fails; run it again, once the cause is fixed, to finish
 - ends with the **After upgrading** steps, and links to the **Optional** ones
 

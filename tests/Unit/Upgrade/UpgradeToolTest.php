@@ -22,7 +22,8 @@
  and only a terminal can answer; it runs the commands in order and stops at
  the first that fails, saying whether the code changed; without composer it
  does not start. Composer, the first in the PATH, runs with the tool's PHP,
- and one that is not a PHP script is refused. An upgrade that switched the code and failed is kept in
+ and one that is not a PHP script is refused. The target's PHP requirements
+ are checked first, from its composer files in a directory of their own. An upgrade that switched the code and failed is kept in
  tmp/upgrade-from: the next run finishes it, without asking again, and with
  the notes from where it started; a record the code is not at or after is
  refused. --check only reports, and leaves that record alone. vendor/
@@ -198,7 +199,8 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame('v2.1.1', $plan->current);
 		self::assertSame('v2.2.0', $plan->target);
 		self::assertSame(['v2.2.0'], $plan->versions);
-		self::assertSame('git checkout v2.2.0', $plan->shown()[0]);
+		// the PHP requirements of the target first, before anything changes
+		self::assertSame(['composer check-platform-reqs --no-dev --lock (for v2.2.0)', 'git checkout v2.2.0'], array_slice($plan->shown(), 0, 2));
 		self::assertSame('git checkout v2.1.1', $plan->back);
 		self::assertSame([], $plan->warnings);
 	}
@@ -226,7 +228,8 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringStartsWith('v2.2.0-', $plan->current);
 		self::assertSame('origin/master', $plan->target);
 		self::assertSame(['Unreleased'], $plan->versions);
-		self::assertSame('git merge --ff-only origin/master', $plan->shown()[0]);
+		self::assertSame(['composer check-platform-reqs --no-dev --lock (for origin/master)', 'git merge --ff-only origin/master'],
+			array_slice($plan->shown(), 0, 2));
 		self::assertStringStartsWith('git checkout --detach ', $plan->back);
 	}
 
@@ -258,7 +261,7 @@ final class UpgradeToolTest extends TestCase
 		$this->git($clone, ['reset', '-q', '--hard', $base]);
 
 		$plan = $this->upgrade($clone)->plan(null);
-		self::assertSame('git merge --ff-only origin/master', $plan->shown()[0]);
+		self::assertSame('git merge --ff-only origin/master', $plan->shown()[1]);
 		self::assertContains('./bin/cli.php db:migrate', $plan->shown());
 	}
 
@@ -312,7 +315,7 @@ final class UpgradeToolTest extends TestCase
 
 		$plan = $this->upgrade($clone)->plan('v2.2.0');
 
-		self::assertSame(['git checkout HEAD -- bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->shown(), 0, 2));
+		self::assertSame(['git checkout HEAD -- bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->shown(), 1, 2));
 	}
 
 	public function testMastersCopyOfANewToolIsRemovedBeforeTheSwitch(): void {
@@ -323,7 +326,7 @@ final class UpgradeToolTest extends TestCase
 
 		$plan = $this->upgrade($clone)->plan('v2.2.0');
 
-		self::assertSame(['git rm -q --cached bin/upgrade.php', 'rm bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->shown(), 0, 3));
+		self::assertSame(['git rm -q --cached bin/upgrade.php', 'rm bin/upgrade.php', 'git checkout v2.2.0'], array_slice($plan->shown(), 1, 3));
 		// --check says how to undo the tool's checkout, and ends with a blank line
 		self::assertStringEndsWith("After the upgrade, to go back to the code you run now: git checkout v2.1.1\n"
 			. "The database is not rolled back.\n\n"
@@ -409,11 +412,12 @@ final class UpgradeToolTest extends TestCase
 
 	public function testOnATerminalOnlyTheFailedMarkIsRed(): void {
 		$this->origin(['v2.1.0', 'v2.1.1']);
-		$plan = $this->upgrade($this->clone('v2.1.0'))->plan(null);
+		$clone = $this->clone('v2.1.0');
+		$plan = $this->upgrade($clone)->plan(null);
 		$out = fopen('php://memory', 'w+');
 		self::assertNotFalse($out);
 
-		self::assertFalse((new Upgrader(new RecordingRunner(true, 0), $this->root))->run($plan, $out, new Paint(true)));
+		self::assertFalse((new Upgrader(new RecordingRunner(true, 1), $clone))->run($plan, $out, new Paint(true)));
 
 		rewind($out);
 		$output = (string) stream_get_contents($out);
@@ -457,8 +461,8 @@ final class UpgradeToolTest extends TestCase
 
 		self::assertSame($dev, $plan->dev);
 		$noDev = $dev ? '' : ' --no-dev';
-		self::assertSame(["composer check-platform-reqs{$noDev} --lock", "composer install{$noDev} --optimize-autoloader"],
-			array_slice($plan->shown(), 1, 2));
+		self::assertSame(["composer check-platform-reqs{$noDev} --lock (for v2.1.1)", "composer install{$noDev} --optimize-autoloader"],
+			[$plan->shown()[0], $plan->shown()[2]]);
 		self::assertSame($dev, $plan->start->dev);
 		// only dev packages are named: without them is the usual install
 		self::assertStringContainsString('(release' . ($dev ? ', with dev packages' : '') . ")\n", Cli::report($plan, $clone));
@@ -591,9 +595,9 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(0, $this->main([], $clone, $runner, $output, null, ['/usr/bin/php84', '/usr/bin/composer']));
 
 		self::assertSame([
-			['/usr/bin/php84', '/usr/bin/composer', 'check-platform-reqs', '--no-dev', '--lock'],
+			['/usr/bin/php84', '/usr/bin/composer', 'check-platform-reqs', '--no-dev', '--lock', '--working-dir=TMP'],
 			['/usr/bin/php84', '/usr/bin/composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'],
-		], array_slice($runner->ran, 1, 2));
+		], [$runner->ran[0], $runner->ran[2]]);
 		// shown as the admin would type them
 		self::assertStringContainsString("\n==> composer install --no-dev --optimize-autoloader\n", $output);
 	}
@@ -606,12 +610,15 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(0, $this->main([], $clone, $runner, $output));
 
 		self::assertSame([
+			['composer', 'check-platform-reqs', '--no-dev', '--lock', '--working-dir=TMP'],
 			['git', '-c', 'advice.detachedHead=false', 'checkout', 'v2.1.1'],
-			['composer', 'check-platform-reqs', '--no-dev', '--lock'],
 			['composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'],
 		], array_slice($runner->ran, 0, 3));
 		self::assertSame(['bin/cli.php', 'db:migrate'], array_slice($runner->ran[3], 1));
 		self::assertCount(4, $runner->ran);
+		// the requirements are v2.1.1's, from a directory of their own that is gone after
+		self::assertSame([['{"name": "v2.1.1"}', '{"lock": "v2.1.1"}']], $runner->composerFiles);
+		self::assertDirectoryDoesNotExist($runner->workDirs[0]);
 		self::assertStringNotContainsString('Have you done', $output);
 		self::assertStringContainsString("\n==> git checkout v2.1.1\n", $output);
 		self::assertStringContainsString("Upgraded to v2.1.1.\n\n=== After upgrading ===\n-- v2.1.1 (" . Upgrade::DOCS . "#v211) --\n1. v2.1.1 after.\n", $output);
@@ -702,7 +709,7 @@ final class UpgradeToolTest extends TestCase
 			. "Fix the cause, then run the upgrade again, to finish it:\n", $output);
 	}
 
-	public function testAFailedSwitchLeavesTheCodeAsItWas(): void {
+	public function testAFailedRequirementsCheckLeavesTheCodeAsItWas(): void {
 		$this->origin(['v2.1.0', 'v2.1.1']);
 		$clone = $this->clone('v2.1.0');
 		$runner = new RecordingRunner(true, 0);
@@ -710,6 +717,35 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(1, $this->main([], $clone, $runner, $output));
 
 		self::assertCount(1, $runner->ran);
+		self::assertStringContainsString("Failed (exit 1):\n  composer check-platform-reqs --no-dev --lock (for v2.1.1)\nThe code was not changed.\n", $output);
+		self::assertSame('v2.1.0', (new Git($clone))->out(['describe', '--tags']));
+		self::assertNull(Unfinished::read($clone));
+		self::assertDirectoryDoesNotExist($runner->workDirs[0]);
+	}
+
+	public function testATargetWithoutComposerFilesStopsBeforeTheSwitch(): void {
+		$this->origin(['v2.1.0']);
+		$this->git("{$this->root}/origin", ['rm', '-q', 'composer.lock']);
+		$this->commit("{$this->root}/origin", 'file.txt', 'v2.1.1');
+		$this->git("{$this->root}/origin", ['tag', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner();
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertSame([], $runner->ran);
+		self::assertStringContainsString('Error: v2.1.1 has no composer.lock', $output);
+		self::assertSame('v2.1.0', (new Git($clone))->out(['describe', '--tags']));
+	}
+
+	public function testAFailedSwitchLeavesTheCodeAsItWas(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner(true, 1);
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertCount(2, $runner->ran);
 		self::assertStringContainsString("Failed (exit 1):\n  git checkout v2.1.1\nThe code was not changed.\n", $output);
 		self::assertStringContainsString("Fix the cause, then run the upgrade again:\n", $output);
 		self::assertStringNotContainsString('go back', $output);
@@ -720,12 +756,12 @@ final class UpgradeToolTest extends TestCase
 		$this->commit("{$this->root}/origin", Upgrade::TOOL, 'tool of master');
 		$clone = $this->clone('v2.1.0');
 		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
-		$runner = new RecordingRunner(true, 1);
+		$runner = new RecordingRunner(true, 2);
 
 		// the copy of the tool the admin checked out and runs
 		self::assertSame(1, $this->main([], $clone, $runner, $output, "{$clone}/" . Upgrade::TOOL));
 
-		self::assertCount(2, $runner->ran);
+		self::assertCount(3, $runner->ran);
 		self::assertStringContainsString("Failed (exit 1):\n  rm bin/upgrade.php\nThe code was not changed.\n", $output);
 	}
 
@@ -740,7 +776,7 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(0, $this->main([], $clone, $runner, $output));
 
 		self::assertSame([
-			['composer', 'check-platform-reqs', '--no-dev', '--lock'],
+			['composer', 'check-platform-reqs', '--no-dev', '--lock', '--working-dir=TMP'],
 			['composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'],
 		], array_slice($runner->ran, 0, 2));
 		self::assertCount(3, $runner->ran);
@@ -777,7 +813,7 @@ final class UpgradeToolTest extends TestCase
 
 		self::assertSame(1, $this->main([], $clone, new RecordingRunner(true, 0), $output));
 
-		self::assertStringContainsString("Failed (exit 1):\n  composer check-platform-reqs --no-dev --lock\nThe code is now at v2.1.1.\n", $output);
+		self::assertStringContainsString("Failed (exit 1):\n  composer check-platform-reqs --no-dev --lock (for v2.1.1)\nThe code is now at v2.1.1.\n", $output);
 		self::assertNotNull(Unfinished::read($clone));
 	}
 
@@ -791,7 +827,7 @@ final class UpgradeToolTest extends TestCase
 
 		self::assertFalse($plan->resumed);
 		self::assertFalse($plan->atTarget);
-		self::assertSame('git checkout v2.1.1', $plan->shown()[0]);
+		self::assertSame('git checkout v2.1.1', $plan->shown()[1]);
 	}
 
 	public function testCheckLeavesTheUnfinishedUpgradeAlone(): void {
@@ -803,7 +839,10 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame(0, $this->main(['--check'], $clone, new RecordingRunner(), $output));
 
 		self::assertStringContainsString("Current:  v2.1.1 (the upgrade from v2.1.0 is not finished)\n", $output);
-		self::assertStringContainsString("These commands would run:\n  composer check-platform-reqs --no-dev --lock\n", $output);
+		self::assertStringContainsString("These commands would run:\n  composer check-platform-reqs --no-dev --lock (for v2.1.1)\n"
+			. "  composer install --no-dev --optimize-autoloader\n  ./bin/cli.php db:migrate\n", $output);
+		// with no switch, the commands are not taken for ones that undo the tool's checkout
+		self::assertStringNotContainsString('To undo the checkout', $output);
 		self::assertNotNull(Unfinished::read($clone));
 	}
 
@@ -870,6 +909,9 @@ final class UpgradeToolTest extends TestCase
 			file_put_contents("{$dir}/" . Upgrade::TOOL, "{$tool}\n");
 		}
 		foreach ($tags as $tag) {
+			// each release's own composer files, for the requirements check
+			file_put_contents("{$dir}/composer.json", "{\"name\": \"{$tag}\"}");
+			file_put_contents("{$dir}/composer.lock", "{\"lock\": \"{$tag}\"}");
 			$this->commit($dir, 'file.txt', $tag);
 			$this->git($dir, ['tag', $tag]);
 		}

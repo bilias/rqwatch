@@ -17,8 +17,14 @@ require_once __DIR__ . '/../../../bin/upgrade.php';
 // keeps the commands the upgrade would run, and fails the one asked to
 final class RecordingRunner implements Runner
 {
-	/** @var list<list<string>> */
+	/** @var list<list<string>> a --working-dir given as --working-dir=TMP */
 	public array $ran = [];
+
+	/** @var list<string> each --working-dir */
+	public array $workDirs = [];
+
+	/** @var list<array{string, string}> composer.json and composer.lock in each --working-dir */
+	public array $composerFiles = [];
 
 	/** @param int|null $failAt the index of the command that fails, null for none */
 	public function __construct(
@@ -29,7 +35,17 @@ final class RecordingRunner implements Runner
 
 	#[\Override]
 	public function run(array $command): int {
-		$this->ran[] = $command;
+		$ran = [];
+		foreach ($command as $arg) {
+			if (str_starts_with($arg, '--working-dir=')) {
+				$dir = substr($arg, strlen('--working-dir='));
+				$this->workDirs[] = $dir;
+				$this->composerFiles[] = [(string) file_get_contents("{$dir}/composer.json"), (string) file_get_contents("{$dir}/composer.lock")];
+				$arg = '--working-dir=TMP';
+			}
+			$ran[] = $arg;
+		}
+		$this->ran[] = $ran;
 		return count($this->ran) - 1 === $this->failAt ? 1 : 0;
 	}
 

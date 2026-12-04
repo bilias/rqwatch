@@ -301,6 +301,10 @@ final class Step
 		public readonly array $command,
 		public readonly string $shown,
 		public readonly bool $switches = false,
+		// a git ref: the command runs in a directory of its own with that ref's composer.json and composer.lock
+		public readonly ?string $from = null,
+		// it puts master's copy of the tool back, before the code switches
+		public readonly bool $restores = false,
 	) {
 	}
 
@@ -454,14 +458,13 @@ final class Plan
 		return array_map(static fn(Step $step): string => $step->shown, $this->commands);
 	}
 
-	/** @return list<string> the commands before the code switch: they put the tool back */
+	/** @return list<string> the commands that put the tool back */
 	public function restore(): array {
 		$restore = [];
 		foreach ($this->commands as $step) {
-			if ($step->switches) {
-				break;
+			if ($step->restores) {
+				$restore[] = $step->shown;
 			}
-			$restore[] = $step->shown;
 		}
 		return $restore;
 	}
@@ -500,7 +503,8 @@ final class Upgrader
 				$plan->start->write($this->dir);
 			}
 			fwrite($out, "\n" . $paint("==> {$step->shown}\n", Paint::CYAN));
-			$status = $this->runner->run($this->command($step->command));
+			$command = $this->command($step->command);
+			$status = $step->from === null ? $this->runner->run($command) : $this->runFrom($step->from, $command);
 			if ($status !== 0) {
 				// only the mark in red, as a refusal has it
 				$mark = $paint->on ? $paint("\u{2718} Failed", Paint::RED) : 'Failed';
@@ -511,6 +515,39 @@ final class Upgrader
 		}
 		Unfinished::forget($this->dir);
 		return true;
+	}
+
+	/**
+	 * A command run in a directory of its own that has $ref's composer.json
+	 * and composer.lock, so it reads them before the code changes
+	 * @param list<string> $command
+	 */
+	private function runFrom(string $ref, array $command): int {
+		$files = ['composer.json', 'composer.lock'];
+		$path = tempnam(sys_get_temp_dir(), 'rqwatch-upgrade-');
+		if ($path === false || !unlink($path) || !mkdir($path, 0700)) {
+			throw new RuntimeException('cannot make a temporary directory in ' . sys_get_temp_dir());
+		}
+		try {
+			$git = new Git($this->dir);
+			foreach ($files as $file) {
+				$text = $git->run(['show', "{$ref}:{$file}"]);
+				if ($text->status !== 0) {
+					throw new RuntimeException("{$ref} has no {$file}");
+				}
+				if (file_put_contents("{$path}/{$file}", $text->out) === false) {
+					throw new RuntimeException("cannot write {$path}/{$file}");
+				}
+			}
+			return $this->runner->run([...$command, "--working-dir={$path}"]);
+		} finally {
+			foreach ($files as $file) {
+				if (is_file("{$path}/{$file}")) {
+					unlink("{$path}/{$file}");
+				}
+			}
+			rmdir($path);
+		}
 	}
 
 	/**
@@ -659,11 +696,12 @@ final class Upgrade
 			? new Step(['git', 'merge', '--ff-only', $ref], "git merge --ff-only {$ref}", true)
 			: new Step(['git', '-c', 'advice.detachedHead=false', 'checkout', $target], "git checkout {$target}", true);
 		$noDev = $dev ? [] : ['--no-dev'];
+		$platform = ['composer', 'check-platform-reqs', ...$noDev, '--lock'];
 		$commands = [
+			// the new version's PHP requirements, from its own lock file, before anything changes
+			new Step($platform, implode(' ', $platform) . " (for {$target})", from: $ref),
 			...$restore,
 			...($atTarget ? [] : [$switch]),
-			// the new version's requirements, from its lock file, before anything is installed
-			Step::of(['composer', 'check-platform-reqs', ...$noDev, '--lock']),
 			new Step(['composer', 'install', ...$noDev, '--no-interaction', '--optimize-autoloader'],
 				implode(' ', ['composer', 'install', ...$noDev, '--optimize-autoloader'])),
 			// the PHP that runs this tool
@@ -718,8 +756,11 @@ final class Upgrade
 		if (in_array(self::TOOL, $changed, true) && $this->isRemoteTool()) {
 			$changed = array_values(array_diff($changed, [self::TOOL]));
 			$restore = $this->git->run(['cat-file', '-e', 'HEAD:' . self::TOOL])->status === 0
-				? [Step::of(['git', 'checkout', 'HEAD', '--', self::TOOL])]
-				: [Step::of(['git', 'rm', '-q', '--cached', self::TOOL]), new Step(['rm', '-f', self::TOOL], 'rm ' . self::TOOL)];
+				? [new Step(['git', 'checkout', 'HEAD', '--', self::TOOL], 'git checkout HEAD -- ' . self::TOOL, restores: true)]
+				: [
+					new Step(['git', 'rm', '-q', '--cached', self::TOOL], 'git rm -q --cached ' . self::TOOL, restores: true),
+					new Step(['rm', '-f', self::TOOL], 'rm ' . self::TOOL, restores: true),
+				];
 		}
 		if ($changed !== []) {
 			// git's own words, with its hints; untracked files are left out, they do not block the upgrade
