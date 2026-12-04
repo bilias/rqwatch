@@ -32,7 +32,7 @@ php bin/upgrade.php --check
 php bin/upgrade.php
 ```
 
-The upgrade tool:
+**The upgrade tool**:
 - shows the **Before upgrading** steps of the [Upgrade notes](UPGRADE_NOTES.md) and asks whether
   they are done, when there are any
 - checks that PHP has what the new version needs, then gets the new code, installs the
@@ -40,10 +40,18 @@ The upgrade tool:
 - stops at the first command that fails; run it again, once the cause is fixed, to finish
 - ends with the **After upgrading** steps, and links to the **Optional** ones
 
-- `--to=vX.Y.Z` stops at an earlier release
-- `--no-fetch` uses what was fetched before
+```
+./bin/upgrade.php -h
+  --check         only show the upgrade: versions, steps and commands
+  --to=vX.Y.Z     stop at this release instead of the latest
+  --remote=NAME   the git remote of Rqwatch (default: origin)
+  --no-fetch      use what was fetched before, and run this copy of the tool
+  --dev           install the dev packages too
+  --no-dev        leave the dev packages out
+                  (default: as vendor/ has them now; none for a new vendor/)
+```
 
-n distributed mode, upgrade every server (API servers first).
+In distributed mode, upgrade every server (API servers first).
 
 ## Manual
 
