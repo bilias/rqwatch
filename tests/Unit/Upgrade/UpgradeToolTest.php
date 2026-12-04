@@ -189,6 +189,31 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame([], $notes->between('v2.2.0', null));
 	}
 
+	public function testNotesWithTheirHeadingsAtAnotherLevelHaveNoReleases(): void {
+		self::assertTrue(UpgradeNotes::parse(self::NOTES)->hasReleases());
+		// a level up: the versions are ## and their steps ###
+		$up = (string) preg_replace('/^#(#{2,3}) /m', '$1 ', self::NOTES);
+		self::assertFalse(UpgradeNotes::parse($up)->hasReleases());
+		// only Unreleased and Older versions
+		self::assertFalse(UpgradeNotes::parse("### Unreleased\n#### Before upgrading\n1. A step.\n\n### Older versions\n")->hasReleases());
+	}
+
+	public function testUnreadableNotesStopTheUpgradeBeforeAnything(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$origin = "{$this->root}/origin";
+		$notes = (string) file_get_contents("{$origin}/" . Upgrade::NOTES);
+		file_put_contents("{$origin}/" . Upgrade::NOTES, (string) preg_replace('/^#(#{2,3}) /m', '$1 ', $notes));
+		$this->commit($origin, 'file.txt', 'notes a level up');
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner();
+
+		self::assertSame(1, $this->main([], $clone, $runner, $output));
+
+		self::assertSame([], $runner->ran);
+		self::assertStringContainsString('Refused: The upgrade notes on origin/master could not be read: they have no version sections,'
+			. " so their steps cannot be shown. Nothing was changed.\n", $output);
+	}
+
 	public function testAReleaseInstallGoesToTheHighestRelease(): void {
 		$this->origin(['v2.1.1', 'v2.2.0']);
 		$clone = $this->clone('v2.1.1');

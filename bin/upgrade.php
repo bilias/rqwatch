@@ -238,6 +238,16 @@ final class UpgradeNotes
 		return isset($this->blocks[$block]);
 	}
 
+	// Whether any block is a release: without one, the notes were not read as version blocks
+	public function hasReleases(): bool {
+		foreach (array_keys($this->blocks) as $name) {
+			if (Versions::isRelease($name)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// A step list's text, empty when the block does not have it
 	public function step(string $block, string $step): string {
 		return $this->blocks[$block][$step] ?? '';
@@ -744,7 +754,13 @@ final class Upgrade
 		if ($result->status !== 0) {
 			throw new Refused("Cannot read the upgrade notes from {$this->remote}/master: run git fetch --tags {$this->remote} first.");
 		}
-		return UpgradeNotes::parse($result->out);
+		$notes = UpgradeNotes::parse($result->out);
+		// with headings at another level no version is found, and no step would be shown or asked
+		if (!$notes->hasReleases()) {
+			throw new Refused("The upgrade notes on {$this->remote}/master could not be read: they have no version sections,"
+				. ' so their steps cannot be shown. Nothing was changed.');
+		}
+		return $notes;
 	}
 
 	/**
