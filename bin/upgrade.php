@@ -557,6 +557,12 @@ final class Upgrade
 		if ($unfinished !== null && $unfinished->head === $head) {
 			$unfinished = null;
 		}
+		// a failed upgrade leaves the code at or after its start; elsewhere the record is stale
+		if ($unfinished !== null && $this->git->run(['merge-base', '--is-ancestor', $unfinished->head, 'HEAD'])->status !== 0) {
+			$now = $this->git->out(['describe', '--tags', '--always', '--match', 'v[0-9]*']);
+			throw new Refused(Unfinished::FILE . " is from an upgrade that started at {$unfinished->from},"
+				. " but the code you run now ({$now}) does not come after it. Remove it if no upgrade is unfinished.");
+		}
 		// vendor/ stays the kind it is: as asked, as the unfinished upgrade had it, or as installed
 		$dev ??= $unfinished->dev ?? self::installedDev($top);
 

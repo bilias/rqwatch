@@ -23,9 +23,10 @@
  the first that fails, saying whether the code changed; without composer it
  does not start. An upgrade that switched the code and failed is kept in
  tmp/upgrade-from: the next run finishes it, without asking again, and with
- the notes from where it started. --check only reports, and leaves that
- record alone. vendor/ keeps the dev packages when it has them, as
- composer's installed.json says, unless --dev or --no-dev says otherwise;
+ the notes from where it started; a record the code is not at or after is
+ refused. --check only reports, and leaves that record alone. vendor/
+ keeps the dev packages when it has them, as composer's installed.json
+ says, unless --dev or --no-dev says otherwise;
  an unfinished upgrade keeps the kind it started with. The tool fetches
  first, and runs only as the remote master's copy of itself, unless
  --no-fetch. Colors are for a terminal only.
@@ -755,6 +756,18 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringContainsString("Current:  v2.1.1 (the upgrade from v2.1.0 is not finished)\n", $output);
 		self::assertStringContainsString("These commands would run:\n  composer check-platform-reqs --no-dev --lock\n", $output);
 		self::assertNotNull(Unfinished::read($clone));
+	}
+
+	public function testARecordOfAnUpgradeStartedAfterTheCodeIsRefused(): void {
+		$this->origin(['v2.1.0', 'v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.1.0');
+		$start = (new Git($clone))->out(['rev-parse', 'v2.1.1']);
+		(new Unfinished('v2.1.1', 'v2.1.1', 'git checkout v2.1.1', $start))->write($clone);
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('tmp/upgrade-from is from an upgrade that started at v2.1.1,'
+			. ' but the code you run now (v2.1.0) does not come after it. Remove it if no upgrade is unfinished.');
+		$this->upgrade($clone)->plan(null);
 	}
 
 	public function testADamagedRecordOfAnUnfinishedUpgradeIsRefused(): void {
