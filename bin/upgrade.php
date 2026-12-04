@@ -634,7 +634,9 @@ final class Upgrade
 		// the notes start where the unfinished upgrade started
 		$base = $unfinished === null ? $base : $unfinished->base;
 		if (Versions::major($base) < 2) {
-			throw new Refused("Upgrades from {$base} are not done by this tool: follow " . self::DOCS . '#older-versions');
+			// 1.8.x goes on with v2.1.0's own upgrade steps; older ones go to 1.8.4 first
+			$next = Versions::compare($base, 'v1.8.0') >= 0 ? '#v210' : '#older-versions';
+			throw new Refused("Upgrades from {$base} are not done by this tool: follow " . self::DOCS . $next);
 		}
 
 		$tags = $this->git->lines(['tag', '-l', 'v*']);

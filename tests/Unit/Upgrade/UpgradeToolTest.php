@@ -368,12 +368,21 @@ final class UpgradeToolTest extends TestCase
 		$this->upgrade($clone)->plan(null);
 	}
 
-	public function testUpgradesFrom1xAreRefused(): void {
-		$this->origin(['v1.8.4', 'v2.2.0']);
-		$clone = $this->clone('v1.8.4');
+	/** @return array<string, array{string, string}> */
+	public static function oneX(): array {
+		return [
+			'1.8.x: on to v2.1.0' => ['v1.8.0', '#v210'],
+			'1.7.x: to v1.8.4 first' => ['v1.7.9', '#older-versions'],
+		];
+	}
+
+	#[DataProvider('oneX')]
+	public function testUpgradesFrom1xAreRefusedWithTheirNextStep(string $from, string $notes): void {
+		$this->origin([$from, 'v2.2.0']);
+		$clone = $this->clone($from);
 
 		$this->expectException(Refused::class);
-		$this->expectExceptionMessage('Upgrades from v1.8.4');
+		$this->expectExceptionMessage("Upgrades from {$from} are not done by this tool: follow " . Upgrade::DOCS . $notes);
 		$this->upgrade($clone)->plan(null);
 	}
 
