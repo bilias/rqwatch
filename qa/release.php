@@ -34,8 +34,8 @@ final class Release
 
 	public const string NOTES = 'docs/UPGRADE_NOTES.md';
 
-	// the docs that check out the latest release by its tag
-	public const array PINNED = ['docs/UPGRADE.md', 'docs/INSTALL.md', 'docs/DB_MIGRATION.md'];
+	// the docs that check out the latest release by its tag, besides the upgrade notes
+	public const array PINNED = ['docs/INSTALL.md', 'docs/DB_MIGRATION.md'];
 
 	// the widest line of the version index in the upgrade notes, before its " |"
 	private const int INDEX_WIDTH = 90;
@@ -166,7 +166,8 @@ final class Release
 		$edits = [
 			self::APP_CONFIG => self::appConfig(self::read($dir, self::APP_CONFIG), $version),
 			self::CHANGELOG => self::changelog(self::read($dir, self::CHANGELOG), $version, $date),
-			self::NOTES => self::upgradeNotes(self::read($dir, self::NOTES), $version, $date),
+			// the upgrade by hand checks out the release too
+			self::NOTES => self::pinned(self::upgradeNotes(self::read($dir, self::NOTES), $version, $date), $version, self::NOTES),
 		];
 		foreach (self::PINNED as $file) {
 			$edits[$file] = self::pinned(self::read($dir, $file), $version, $file);

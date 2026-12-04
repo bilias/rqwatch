@@ -32,7 +32,7 @@ final class ReleaseTest extends TestCase
 
 		## How to upgrade
 
-		### Automatic ([Guide](UPGRADE.md#automatic)):
+		### With the upgrade tool (from 2.x)
 		```
 		php bin/upgrade.php
 		```
@@ -40,10 +40,13 @@ final class ReleaseTest extends TestCase
 		### By hand:
 
 		1. Find the version you run now.
-		2. Read the upgrade notes for every version below that is newer than yours,
-		   up to the one you are installing:\
+		2. **Before upgrading**: do the Before upgrading steps of every version below that is newer
+		   than yours, oldest first, up to the one you are installing:\
 		   [Unreleased](#unreleased) | [v2.2.1](#v221) | [Older versions](#older-versions)
-		3. **Before upgrading**: do their Before upgrading steps.
+		3. **Upgrade**:
+		   ```
+		   git checkout v2.2.1
+		   ```
 
 		---
 
@@ -199,6 +202,7 @@ final class ReleaseTest extends TestCase
 		self::assertStringContainsString("VERSION = '2.2.2';", $this->file(Release::APP_CONFIG));
 		self::assertStringContainsString('## Version v2.2.2 - Released: 2026-12-04', $this->file(Release::CHANGELOG));
 		self::assertStringContainsString('### [v2.2.2](', $this->file(Release::NOTES));
+		self::assertStringContainsString("   git checkout v2.2.2\n", $this->file(Release::NOTES));
 		foreach (Release::PINNED as $file) {
 			self::assertSame("git checkout v2.2.2\n", $this->file($file));
 		}

@@ -59,7 +59,7 @@ with extra tools to make the most of Rspamd’s powerful anti-spam capabilities.
    * [Mail API](#mail-api)
    * [CLI](#cli)
 * [<a href="docs/INSTALL.md">Installation</a>](docs/INSTALL.md)
-* [<a href="docs/UPGRADE.md">Upgrade</a>](docs/UPGRADE.md)
+* [<a href="docs/UPGRADE_NOTES.md">Upgrade</a>](docs/UPGRADE_NOTES.md)
 * [<a href="docs/CONFIGURE.md">Configuration</a>](docs/CONFIGURE.md)
 * [<a href="docs/SCREENSHOTS.md">Screenshots</a>](docs/SCREENSHOTS.md)
 * [INFO](#info)
@@ -226,7 +226,7 @@ The Mail API is used in [Distributed](docs/DISTRIBUTED.md) mode, where Web compo
 
 # [Installation](docs/INSTALL.md)
 
-# [Upgrade](docs/UPGRADE.md)
+# [Upgrade](docs/UPGRADE_NOTES.md)
 
 # [Configuration](docs/CONFIGURE.md)
 

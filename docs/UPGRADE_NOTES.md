@@ -1,45 +1,58 @@
-# Upgrade notes
+# Upgrade
 
-What an admin has to change when upgrading Rqwatch: `.env`, `config.local.php`,
-Apache, Rspamd, Postfix and cron.\
-Newest version first.
+As the owner of the Rqwatch directory: the `rqwatch` user, or root where root owns it:
+```
+su - rqwatch -s /bin/bash
 
-What changed in each version, and why, is in its release notes.
+cd /var/www/html/rqwatch/
+
+# origin must be https://github.com/bilias/rqwatch/
+git remote -v
+```
 
 ## How to upgrade
 
-From 2.x, the upgrade tool does it all:
-- shows the **Before upgrading** steps of the versions in between and asks whether they are done
-- upgrades
-- ends with their **After upgrading** steps.
-
-### Automatic ([Guide](UPGRADE.md#automatic)):
+### With the upgrade tool (from 2.x)
 ```
 git fetch --tags origin
 git checkout origin/master -- bin/upgrade.php
+
+# see what the upgrade will do
 php bin/upgrade.php --check
+
+# upgrade
 php bin/upgrade.php
 ```
+It shows the **Before upgrading** steps of the versions below and asks whether they are done,
+upgrades, and ends with their **After upgrading** steps. If a command fails, fix the cause and
+run it again to finish. Its options: `php bin/upgrade.php -h`.
 
-### By hand:
-
+### By hand
 1. Find the version you run now:
    ```
    git describe --tags
    ```
-2. Read the upgrade notes for every version below that is newer than yours,
-   up to the one you are installing:\
+2. **Before upgrading**: do the Before upgrading steps of every version below that is newer
+   than yours, oldest first, up to the one you are installing:\
    [Unreleased](#unreleased) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
    [v2.1.1](#v211) | [v2.1.0](#v210) | [v1.8.4](#v184) | [Older versions](#older-versions)
-3. **Before upgrading**: do their Before upgrading steps, oldest version first.
-4. **Upgrade**: get the new code with the [manual Upgrade Guide](UPGRADE.md#manual), once.
-   Its `db:migrate` applies all database changes at once.\
-   Versions [v2.1.0](#v210) and [v1.8.4](#v184) have their own Upgrade guide. Use that instead.\
-   From older than 1.8.4, finish the upgrade to [v1.8.4](#v184) first, then go on to 2.x.
-5. **After upgrading**: do their After upgrading steps, oldest version first.
-6. **Optional**: their Optional steps, after upgrading, if you need them.
+3. **Upgrade**: get the new code, its dependencies and its database changes:
+   ```
+   git fetch --tags origin
+   git checkout v2.2.1
+   composer check-platform-reqs --no-dev --lock
+   composer install --no-dev --optimize-autoloader
+   ./bin/cli.php db:migrate
+   ```
+4. **After upgrading**: do their After upgrading steps, oldest first, and the **Optional**
+   ones you need.
 
-In distributed mode, upgrade every server (APIs first).
+In distributed mode, upgrade every server, API servers first.
+
+## Upgrade notes
+
+What each version needs from the admin: `.env`, `config.local.php`, Apache, Rspamd, Postfix
+and cron. Newest version first. What changed, and why, is in each version's release notes.
 
 ---
 

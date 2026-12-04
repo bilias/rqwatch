@@ -341,7 +341,7 @@ Rqwatch accepts both forms (letters and digits, up to 30 characters), so mails
 stored before the change keep working. Since 2.1.3 a reused queue ID no longer
 overwrites another mail's quarantine file either way.
 
-# [Upgrade](/docs/UPGRADE.md)
+# [Upgrade](/docs/UPGRADE_NOTES.md)
 
 # [Configuration](/docs/CONFIGURE.md)
 You should now read [Configuration](/docs/CONFIGURE.md) to finish setup.\
