@@ -213,13 +213,8 @@ Released 2026-09-14
 The first 2.x release removes old database columns, so it has its own update guide,
 the [2.x Update instructions](UPDATE_2_plus.md).
 
-#### Before upgrading
-1. While still on 1.8.4, do steps 0 to 2 of the [2.x Update instructions](UPDATE_2_plus.md):
-   back up the database, finish the 1.8.4 database migrations, and point Rspamd at the
-   multipart importer.
-
 #### Upgrade
-1. Instead of the Upgrade Guide, follow steps 3 to 6 of the [2.x Update instructions](UPDATE_2_plus.md).
+1. Instead of the Upgrade Guide, follow the [2.x Update instructions](UPDATE_2_plus.md), steps 0 to 6.
 
 #### After upgrading
 1. Your own scripts or queries that read `headers`, `symbols` or `fuzzy_hashes` from `mail_logs`
