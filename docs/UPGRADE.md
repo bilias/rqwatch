@@ -12,6 +12,8 @@ origin	https://github.com/bilias/rqwatch/ (push)
 
 ## Automatic
 
+The upgrade goes to the latest release, or to `origin/master` on an install that follows master.
+
 From Rqwatch 2.x, as the owner of the Rqwatch directory: the `rqwatch` user, or root
 where root owns it:
 ```
@@ -30,8 +32,7 @@ php bin/upgrade.php --check
 php bin/upgrade.php
 ```
 
-The upgrade goes to the latest release, or to `origin/master` on an install that follows master.
-It:
+The upgrade tool:
 - shows the **Before upgrading** steps of the [Upgrade notes](UPGRADE_NOTES.md) and asks whether
   they are done, when there are any
 - checks that PHP has what the new version needs, then gets the new code, installs the
@@ -39,11 +40,10 @@ It:
 - stops at the first command that fails; run it again, once the cause is fixed, to finish
 - ends with the **After upgrading** steps, and links to the **Optional** ones
 
-Composer and the database migrations run with the PHP that runs the tool. With more than one
-PHP installed, run it with the one Rqwatch uses, e.g. `php84 bin/upgrade.php`.
+- `--to=vX.Y.Z` stops at an earlier release
+- `--no-fetch` uses what was fetched before
 
-`--to=vX.Y.Z` stops at an earlier release, and `--no-fetch` uses what was fetched before.
-In distributed mode, upgrade every server.
+n distributed mode, upgrade every server (API servers first).
 
 ## Manual
 
