@@ -15,6 +15,8 @@ From 2.x, the upgrade tool does it all:
 
 ### Automatic ([Guide](UPGRADE.md#automatic)):
 ```
+git fetch --tags origin
+git checkout origin/master -- bin/upgrade.php
 php bin/upgrade.php --check
 php bin/upgrade.php
 ```

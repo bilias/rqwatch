@@ -19,19 +19,15 @@ su - rqwatch -s /bin/bash
 
 cd /var/www/html/rqwatch/
 
-# see what the upgrade will do: it changes nothing but git's copy of origin
+# get the latest upgrade tool
+git fetch --tags origin
+git checkout origin/master -- bin/upgrade.php
+
+# see what the upgrade will do
 php bin/upgrade.php --check
 
 # upgrade
 php bin/upgrade.php
-```
-
-The tool first fetches from `origin`, and runs only as `origin/master`'s copy of itself. When that
-copy is newer, it stops and shows the two commands that take it. A version without
-`bin/upgrade.php` (2.2.1 and older) takes it the same way, before the first run:
-```
-git fetch --tags origin
-git checkout origin/master -- bin/upgrade.php
 ```
 
 The upgrade goes to the latest release, or to `origin/master` on an install that follows master.
