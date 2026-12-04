@@ -21,7 +21,8 @@
  copy is a local change. The upgrade asks only when there are Before steps,
  and only a terminal can answer; it runs the commands in order and stops at
  the first that fails, saying whether the code changed; without composer it
- does not start. An upgrade that switched the code and failed is kept in
+ does not start. Composer, the first in the PATH, runs with the tool's PHP,
+ and one that is not a PHP script is refused. An upgrade that switched the code and failed is kept in
  tmp/upgrade-from: the next run finishes it, without asking again, and with
  the notes from where it started; a record the code is not at or after is
  refused. --check only reports, and leaves that record alone. vendor/
@@ -549,6 +550,46 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame([], $runner->ran);
 	}
 
+	public function testComposerIsTheFirstInThePathAndRunsWithThePhpOfTheTool(): void {
+		$this->executable('bin1/composer', "#!/usr/bin/env php\n", 0644);
+		$this->executable('bin2/composer', "#!/usr/bin/env php\n");
+		$this->executable('bin3/composer', "#!/usr/bin/php\n");
+
+		self::assertSame(['/usr/bin/php84', "{$this->root}/bin2/composer"],
+			Cli::composer("{$this->root}/none:{$this->root}/bin1:{$this->root}/bin2:{$this->root}/bin3", '/usr/bin/php84'));
+		self::assertSame(['/usr/bin/php84', "{$this->root}/bin3/composer"],
+			Cli::composer(":{$this->root}/bin3", '/usr/bin/php84'));
+	}
+
+	public function testAComposerThatIsNotAPhpScriptIsRefused(): void {
+		$this->executable('bin/composer', "#!/bin/sh\nexec /usr/bin/php83 /opt/composer.phar \"\$@\"\n");
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage("{$this->root}/bin/composer is not a PHP script, so it cannot run with the PHP of this tool (/usr/bin/php84).");
+		Cli::composer("{$this->root}/bin", '/usr/bin/php84');
+	}
+
+	public function testComposerNotInThePathIsRefused(): void {
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('composer is not in the PATH.');
+		Cli::composer("{$this->root}/none", '/usr/bin/php84');
+	}
+
+	public function testTheUpgradeRunsComposerWithThePhpOfTheTool(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner();
+
+		self::assertSame(0, $this->main([], $clone, $runner, $output, null, ['/usr/bin/php84', '/usr/bin/composer']));
+
+		self::assertSame([
+			['/usr/bin/php84', '/usr/bin/composer', 'check-platform-reqs', '--no-dev', '--lock'],
+			['/usr/bin/php84', '/usr/bin/composer', 'install', '--no-dev', '--no-interaction', '--optimize-autoloader'],
+		], array_slice($runner->ran, 1, 2));
+		// shown as the admin would type them
+		self::assertStringContainsString("\n==> composer install --no-dev --optimize-autoloader\n", $output);
+	}
+
 	public function testWithoutBeforeStepsTheUpgradeRunsWithoutAskingAndShowsTheAfterSteps(): void {
 		$this->origin(['v2.1.0', 'v2.1.1']);
 		$clone = $this->clone('v2.1.0');
@@ -784,13 +825,14 @@ final class UpgradeToolTest extends TestCase
 	/**
 	 * @param list<string> $args
 	 * @param-out string $output
+	 * @param list<string> $composer
 	 */
-	private function main(array $args, string $dir, RecordingRunner $runner, ?string &$output = null, ?string $tool = null): int {
+	private function main(array $args, string $dir, RecordingRunner $runner, ?string &$output = null, ?string $tool = null, array $composer = ['composer']): int {
 		$in = fopen('php://memory', 'w+');
 		$out = fopen('php://memory', 'w+');
 		self::assertNotFalse($in);
 		self::assertNotFalse($out);
-		$status = Cli::main(['upgrade.php', ...$args], $dir, $in, $out, $runner, $tool);
+		$status = Cli::main(['upgrade.php', ...$args], $dir, $in, $out, $runner, $tool, $composer);
 		rewind($out);
 		$output = (string) stream_get_contents($out);
 		fclose($in);
@@ -849,6 +891,15 @@ final class UpgradeToolTest extends TestCase
 	/** @param list<string> $args */
 	private function git(string $dir, array $args): void {
 		(new Git($dir))->out($args);
+	}
+
+	private function executable(string $file, string $text, int $mode = 0755): void {
+		$path = "{$this->root}/{$file}";
+		if (!is_dir(dirname($path))) {
+			mkdir(dirname($path));
+		}
+		file_put_contents($path, $text);
+		chmod($path, $mode);
 	}
 
 	private function remove(string $path): void {

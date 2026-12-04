@@ -480,9 +480,11 @@ final class Plan
 // Runs a plan's commands in order and stops at the first that fails
 final class Upgrader
 {
+	/** @param list<string> $composer the command that runs composer */
 	public function __construct(
 		private readonly Runner $runner,
 		private readonly string $dir,
+		private readonly array $composer = ['composer'],
 	) {
 	}
 
@@ -498,7 +500,7 @@ final class Upgrader
 				$plan->start->write($this->dir);
 			}
 			fwrite($out, "\n" . $paint("==> {$step->shown}\n", Paint::CYAN));
-			$status = $this->runner->run($step->command);
+			$status = $this->runner->run($this->command($step->command));
 			if ($status !== 0) {
 				// only the mark in red, as a refusal has it
 				$mark = $paint->on ? $paint("\u{2718} Failed", Paint::RED) : 'Failed';
@@ -509,6 +511,15 @@ final class Upgrader
 		}
 		Unfinished::forget($this->dir);
 		return true;
+	}
+
+	/**
+	 * A step's command, composer run as the tool's composer command
+	 * @param list<string> $command
+	 * @return list<string>
+	 */
+	private function command(array $command): array {
+		return ($command[0] ?? '') === 'composer' ? [...$this->composer, ...array_slice($command, 1)] : $command;
 	}
 
 	private static function failed(Plan $plan, int $index, int $status, bool $switched): string {
@@ -759,7 +770,9 @@ final class Cli
 		  git checkout origin/master -- bin/upgrade.php
 
 		It upgrades to the latest release (or master, on a master install).
-		It asks first when there are steps to do before upgrading.
+		It asks first when there are steps to do before upgrading. Composer and
+		the database migrations run with the PHP that runs it: with several PHP
+		versions, run it as e.g. php84 bin/upgrade.php.
 
 		  --check         only show the upgrade: versions, steps and commands
 		  --to=vX.Y.Z     stop at this release instead of the latest
@@ -779,8 +792,9 @@ final class Cli
 	 * @param resource $in the admin's answers
 	 * @param resource $out
 	 * @param string|null $tool this tool's file, compared with the remote master's
+	 * @param list<string>|null $composer the command that runs composer; null finds it in the PATH
 	 */
-	public static function main(array $argv, string $dir, $in, $out, Runner $runner, ?string $tool = null): int {
+	public static function main(array $argv, string $dir, $in, $out, Runner $runner, ?string $tool = null, ?array $composer = null): int {
 		$check = false;
 		$fetch = true;
 		$to = null;
@@ -840,7 +854,7 @@ final class Cli
 			fwrite($out, self::report($plan, $dir, Paint::for($out)));
 			return 0;
 		}
-		return self::upgrade($plan, $dir, $in, $out, $runner);
+		return self::upgrade($plan, $dir, $in, $out, $runner, $composer);
 	}
 
 	/**
@@ -848,9 +862,16 @@ final class Cli
 	 * any, the commands, then the After steps and the Optional links.
 	 * @param resource $in
 	 * @param resource $out
+	 * @param list<string>|null $composer
 	 */
-	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner): int {
-		if (!$runner->works(['composer', '--version'])) {
+	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner, ?array $composer): int {
+		try {
+			$composer ??= self::composer((string) getenv('PATH'), PHP_BINARY);
+		} catch (Refused $e) {
+			self::refused($out, $e->getMessage());
+			return 1;
+		}
+		if (!$runner->works([...$composer, '--version'])) {
 			self::refused($out, 'composer does not run here. Install it, or put it in the PATH, first.');
 			return 1;
 		}
@@ -867,7 +888,7 @@ final class Cli
 			}
 		}
 		try {
-			if (!(new Upgrader($runner, $dir))->run($plan, $out, $paint)) {
+			if (!(new Upgrader($runner, $dir, $composer))->run($plan, $out, $paint)) {
 				return 1;
 			}
 		} catch (RuntimeException $e) {
@@ -1006,6 +1027,35 @@ final class Cli
 		if ($uid === 0) {
 			putenv('COMPOSER_ALLOW_SUPERUSER=1');
 		}
+	}
+
+	/**
+	 * The command that runs composer with this PHP, so the requirements are
+	 * checked and the packages installed for the PHP that runs db:migrate:
+	 * the first composer in $path, if it is a PHP script (composer.phar, or
+	 * a distribution's composer).
+	 * @return list<string>
+	 * @throws Refused
+	 */
+	public static function composer(string $path, string $php): array {
+		foreach (explode(PATH_SEPARATOR, $path) as $dir) {
+			// an empty entry is the current directory, which is not where composer is looked for
+			$file = $dir === '' ? '' : "{$dir}/composer";
+			if ($file === '' || !is_file($file) || !is_executable($file)) {
+				continue;
+			}
+			$handle = fopen($file, 'r');
+			$first = $handle === false ? false : fgets($handle);
+			if ($handle !== false) {
+				fclose($handle);
+			}
+			if (is_string($first) && (str_starts_with($first, '<?php') || (str_starts_with($first, '#!') && str_contains($first, 'php')))) {
+				return [$php, $file];
+			}
+			throw new Refused("{$file} is not a PHP script, so it cannot run with the PHP of this tool ({$php})."
+				. " Put Composer's composer.phar in the PATH as composer.");
+		}
+		throw new Refused('composer is not in the PATH. Install it, or put it in the PATH, first.');
 	}
 
 	// Why this user may not run the upgrade here, null when it may: only the directory's owner may

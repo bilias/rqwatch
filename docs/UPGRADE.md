@@ -43,6 +43,9 @@ It:
 - stops at the first command that fails; run it again, once the cause is fixed, to finish
 - ends with the **After upgrading** steps, and links to the **Optional** ones
 
+Composer and the database migrations run with the PHP that runs the tool. With more than one
+PHP installed, run it with the one Rqwatch uses, e.g. `php84 bin/upgrade.php`.
+
 `--to=vX.Y.Z` stops at an earlier release, and `--no-fetch` uses what was fetched before.
 In distributed mode, upgrade every server.
 
