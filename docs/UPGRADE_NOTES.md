@@ -210,15 +210,8 @@ Released 2026-10-05
 ### [v2.1.0](https://github.com/bilias/rqwatch/releases/tag/v2.1.0)
 Released 2026-09-14
 
-The first 2.x release removes old database columns, so it has its own update guide,
-the [2.x Update instructions](UPDATE_2_plus.md).
-
-#### Upgrade
-1. Instead of the Upgrade Guide, follow the [2.x Update instructions](UPDATE_2_plus.md), steps 0 to 6.
-
-#### After upgrading
-1. Your own scripts or queries that read `headers`, `symbols` or `fuzzy_hashes` from `mail_logs`
-   must read them from `mail_log_data` now.
+The first 2.x release removes old database columns, so it has its own update guide.
+Instead of the Upgrade Guide, follow the [2.x Update instructions](UPDATE_2_plus.md), steps 0 to 6.
 
 ---
 
