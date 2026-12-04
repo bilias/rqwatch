@@ -49,32 +49,32 @@ run it again to finish. Its options: `php bin/upgrade.php -h`.
 
 In distributed mode, upgrade every server, API servers first.
 
-## Upgrade notes
+# Upgrade notes
 
 What each version needs from the admin: `.env`, `config.local.php`, Apache, Rspamd, Postfix
 and cron. Newest version first. What changed, and why, is in each version's release notes.
 
 ---
 
-### Unreleased
+## Unreleased
 
-#### Before upgrading
+### Before upgrading
 1. If `config.local.php` sets `$LOG_FILE`, Rqwatch now writes its log there, no longer to
    `logs/rqwatch.log`: make sure the `rqwatch` user can write it, and point Fail2Ban and
    logrotate to it. Rqwatch does not start while it cannot write that file.
 2. `$LOG_FILE_LEVEL`, `$LOG_SYSLOG_LEVEL`, `$LOG_SYSLOG_FACILITY` and `$LOG_SYSLOG_PREFIX` in
    `config.local.php` now take effect too: check them.
 
-#### After upgrading
+### After upgrading
 1. **Recommended**: move to PHP 8.4. PHP 8.3 is no longer supported (it still runs for now).
 PHP 8.5 is also tested in CI.
 
 ---
 
-### [v2.2.1](https://github.com/bilias/rqwatch/releases/tag/v2.2.1)
+## [v2.2.1](https://github.com/bilias/rqwatch/releases/tag/v2.2.1)
 Released 2026-11-30
 
-#### Before upgrading
+### Before upgrading
 1. Replace example passwords and keys. Rqwatch does not start while `.env` or Rspamd's
    `metadata_exporter.conf` still has a `CHANGE_ME_` value or an example value from before
    v1.8.4. The error names the key. Find them with:
@@ -97,7 +97,7 @@ Released 2026-11-30
    If users open Rqwatch on a port other than the default (443 for https, 80 for http),
    list that host with its port too, `WEB_HOST` included: `https://rqwatch.example.com:8443`.
 
-#### After upgrading
+### After upgrading
 1. Copy the four `contrib/rspamd/lua.local.d/rqwatch_*_from_rcpt_to_*.lua` files to Rspamd's
    `lua.local.d` on each mail server, and reload Rspamd. With them, a user's personal whitelist
    or blacklist entry no longer decides for the other recipients of a mail.
@@ -111,7 +111,7 @@ Released 2026-11-30
    in `config.local.php` to your own domains. Otherwise outside recipients of a quarantined
    mail are notified too, and can read and release it.
 
-#### Optional
+### Optional
 - In Rspamd's `local.d/multimap.conf`, write each Rqwatch map as
   `map = { url = "http://..."; watch_interval = 300; }`, as in `contrib/rspamd/local.d/multimap.conf`.
   Rspamd then checks the maps every 5 minutes. See [Basic Maps](CONFIGURE.md#basic-maps).
@@ -119,14 +119,14 @@ Released 2026-11-30
 
 ---
 
-### [v2.2.0](https://github.com/bilias/rqwatch/releases/tag/v2.2.0)
+## [v2.2.0](https://github.com/bilias/rqwatch/releases/tag/v2.2.0)
 Released 2026-11-13
 
-#### Before upgrading
+### Before upgrading
 1. With OpenID Connect: if users open Rqwatch under more than one host name, list the others
    in `OPENIDC_TRUSTED_HOSTS` in `.env`.
 
-#### After upgrading
+### After upgrading
 1. Postfix: enable long queue IDs, which do not repeat, on each mail server.
    See [Postfix](INSTALL.md#postfix).
    ```
@@ -168,7 +168,7 @@ Released 2026-11-13
    DELETE FROM mail_log_tokens WHERE mail_log_id IN (...);
    ```
 
-#### Optional
+### Optional
 - Apache: add `ServerSignature Off`, `ServerTokens Prod` and `TraceEnable off`.
 - If many users log in from one shared (NAT) address, add it to `LOGIN_IPS_WHITELIST` in `.env`:
   a successful login no longer resets the failed-login count.
@@ -178,10 +178,10 @@ Released 2026-11-13
 
 ---
 
-### [v2.1.2](https://github.com/bilias/rqwatch/releases/tag/v2.1.2)
+## [v2.1.2](https://github.com/bilias/rqwatch/releases/tag/v2.1.2)
 Released 2026-10-13
 
-#### Before upgrading
+### Before upgrading
 1. Replace `CHANGE_ME_` API passwords in `.env`. Mail import and remote get/release stop
    working until they are changed:
    ```
@@ -194,25 +194,25 @@ Released 2026-10-13
    ~860k mails), and under Galera writes stop on the whole cluster for that time.
    Imports that fail then are replayed later by `cron:import_spool`.
 
-#### After upgrading
+### After upgrading
 1. Apache: add the `<Location /maps>` block of [contrib/apache-rqwatch.conf](../contrib/apache-rqwatch.conf),
    and allow only the Rspamd servers that fetch maps over HTTP.
 2. Rspamd: add [force_actions.conf](../contrib/rspamd/local.d/force_actions.conf),
    with the expression changed to your antivirus symbols.
 
-#### Optional
+### Optional
 - Fuzzy learning, off by default. See [Rspamd Fuzzy Learning](CONFIGURE.md#rspamd-fuzzy-learning).
 
 ---
 
-### [v2.1.1](https://github.com/bilias/rqwatch/releases/tag/v2.1.1)
+## [v2.1.1](https://github.com/bilias/rqwatch/releases/tag/v2.1.1)
 Released 2026-10-05
 
-#### After upgrading
+### After upgrading
 1. `$notification_days` now defaults to 7 (was 30). To keep 30, set it in `config.local.php`.
 2. If your scripts run `user:add -d`, use `user:add --no-notifications` instead.
 
-#### Optional
+### Optional
 - Set `$admin_notification_rcpt` in `config.local.php` to get every quarantined mail at or below
   `$notification_score`, whatever the users' settings.
 - `$user_notifications_default`: the notification setting of users who have not chosen one.
@@ -220,7 +220,7 @@ Released 2026-10-05
 
 ---
 
-### [v2.1.0](https://github.com/bilias/rqwatch/releases/tag/v2.1.0)
+## [v2.1.0](https://github.com/bilias/rqwatch/releases/tag/v2.1.0)
 Released 2026-09-14
 
 The first 2.x release removes old database columns, so it has its own update guide.
@@ -228,22 +228,22 @@ Instead of the Upgrade Guide, follow the [2.x Update instructions](UPDATE_2_plus
 
 ---
 
-### [v1.8.4](https://github.com/bilias/rqwatch/releases/tag/v1.8.4)
+## [v1.8.4](https://github.com/bilias/rqwatch/releases/tag/v1.8.4)
 Released 2026-09-07
 
 The last 1.x release, and the only one 2.x can be upgraded from. It has its own update guide,
 the [1.8+ Update instructions](UPDATE_1.8_plus.md).
 
-#### Before upgrading
+### Before upgrading
 1. From 1.6.x, switch Rspamd to the multipart formatter first: see
    [Rspamd metadata_exporter multipart formatter](UPDATE_1.7_plus.md#rspamd-metadata_exporter-multipart-formatter).
 
-#### Upgrade
+### Upgrade
 1. Instead of the Upgrade Guide, follow the [1.8+ Update instructions](UPDATE_1.8_plus.md).
    They get the 1.8.4 code and run its database migrations.
 
 ---
 
-### Older versions
+## Older versions
 
 Upgrade to 2.x is supported from 1.8.4 only. From 1.6.x or 1.7.x, upgrade to [v1.8.4](#v184) first.
