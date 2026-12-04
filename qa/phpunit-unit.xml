@@ -67,6 +67,10 @@
 		<testsuite name="upgrade">
 			<directory>../tests/Unit/Upgrade</directory>
 		</testsuite>
+		<!-- qa/release.php, the release commit's edits -->
+		<testsuite name="release">
+			<directory>../tests/Unit/Release</directory>
+		</testsuite>
 	</testsuites>
 	<source>
 		<include>

@@ -37,8 +37,9 @@ $config = (new Configuration())
 	->ignoreErrorsOnExtension('ext-gmp', [ErrorType::UNUSED_DEPENDENCY])
 	// the driver under pdo_mysql: it has no symbols of its own
 	->ignoreErrorsOnExtension('ext-mysqlnd', [ErrorType::UNUSED_DEPENDENCY])
-	// bin/upgrade.php stands alone, outside the autoloader: its test loads it
+	// bin/upgrade.php and qa/release.php stand alone, outside the autoloader: their tests load them
 	->ignoreUnknownClassesRegex('~^RqwatchUpgrade\\\\~')
+	->ignoreUnknownClassesRegex('~^RqwatchRelease\\\\~')
 	// bin/upgrade.php checks the user only where posix is there, and it runs
 	// before composer install, so no extension can be required for it
 	->ignoreErrorsOnExtensionAndPath('ext-posix', $root . '/bin/upgrade.php', [ErrorType::DEV_DEPENDENCY_IN_PROD]);
