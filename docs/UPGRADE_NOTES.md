@@ -56,9 +56,9 @@ and cron. Newest version first. What changed, and why, is in each version's rele
 
 ## Version
 
----
-
 ### Development
+
+---
 
 #### Before upgrading
 1. If `config.local.php` sets `$LOG_FILE`, Rqwatch now writes its log there, no longer to
