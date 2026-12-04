@@ -799,7 +799,9 @@ final class Upgrade
 				return $tag;
 			}
 		}
-		throw new Refused("There is no release {$wanted}. Run git fetch --tags {$this->remote}, or give a tag like v2.2.2.");
+		// the example is the highest release there is, so it never goes stale
+		$like = Versions::highest($tags) ?? 'vX.Y.Z';
+		throw new Refused("There is no release {$wanted}. Run git fetch --tags {$this->remote}, or give a tag like {$like}.");
 	}
 }
 

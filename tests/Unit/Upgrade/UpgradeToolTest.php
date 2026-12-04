@@ -368,6 +368,15 @@ final class UpgradeToolTest extends TestCase
 		$this->upgrade($clone)->plan(null);
 	}
 
+	public function testAnUnknownReleaseIsRefusedWithTheHighestOneAsExample(): void {
+		$this->origin(['v2.1.0', 'v2.1.1', 'v2.10.0', 'v2.2.0']);
+		$clone = $this->clone('v2.1.0');
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('There is no release 2.2.0. Run git fetch --tags origin, or give a tag like v2.10.0.');
+		$this->upgrade($clone)->plan('2.2.0');
+	}
+
 	/** @return array<string, array{string, string}> */
 	public static function oneX(): array {
 		return [
