@@ -47,6 +47,14 @@
 	</plugins>
 
 	<issueHandlers>
+		<!-- AppConfig's paths start with RQWATCH_ROOT, a global constant defined at run time
+		     from realpath(): Psalm 7.28 types it mixed there. The class constants are typed
+		     string, so their users are checked as strings. -->
+		<MixedOperand>
+			<errorLevel type="suppress">
+				<file name="app/Configuration/AppConfig.php"/>
+			</errorLevel>
+		</MixedOperand>
 		<!-- the plugin works through Psalm's own providers, which Psalm marks @internal -->
 		<InternalClass>
 			<errorLevel type="suppress">
