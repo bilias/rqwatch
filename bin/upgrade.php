@@ -29,7 +29,9 @@
 
  It tells two kinds of install apart by what is checked out: a release tag
  (release install), which goes to the highest release tag, and the master
- branch (master install), which goes to the remote's master. It never moves
+ branch (master install), which goes to the remote's master. --to=master
+ moves a release install onto the master branch, and it is then a master
+ install. It never moves
  to code that does not contain the current commit, so it cannot downgrade.
  The steps for the admin come from docs/UPGRADE_NOTES.md of the remote's
  master, for the versions newer than the current one. Upgrades from 1.x,
@@ -661,6 +663,9 @@ final class Upgrade
 	// the block of the steps on master since the last release: a master install follows it too
 	public const string DEVELOPMENT = 'Development';
 
+	// --to's name for the remote's master
+	public const string MASTER = 'master';
+
 	public function __construct(
 		private readonly Git $git,
 		private readonly string $remote,
@@ -716,11 +721,14 @@ final class Upgrade
 		}
 
 		$tags = $this->git->lines(['tag', '-l', 'v*']);
-		if ($to !== null) {
+		// a master install goes on with master, and --to=master moves a release install onto it
+		$toMaster = $to === self::MASTER;
+		$followsMaster = $toMaster || ($install === 'master' && $to === null);
+		if ($to !== null && !$toMaster) {
 			$target = $this->releaseTag($tags, $to);
 			$ref = $target;
 			$targetNote = 'asked for';
-		} elseif ($install === 'release') {
+		} elseif (!$followsMaster) {
 			$target = Versions::highest($tags) ?? $current;
 			$ref = $target;
 			$targetNote = 'highest release';
@@ -738,7 +746,7 @@ final class Upgrade
 			throw new UpToDate("Already at {$target}: nothing to upgrade.");
 		}
 		if (!$atTarget && $this->git->run(['merge-base', '--is-ancestor', 'HEAD', $ref])->status !== 0) {
-			if ($install === 'master' && $to === null) {
+			if ($install === 'master' && $followsMaster) {
 				// ahead of the remote's master, as a checkout with commits not pushed or fetched yet is
 				if ($unfinished === null && $this->git->run(['merge-base', '--is-ancestor', $ref, 'HEAD'])->status === 0) {
 					throw new UpToDate("The code you run now ({$current}) already has all of {$ref}: nothing to upgrade.\n"
@@ -769,10 +777,22 @@ final class Upgrade
 		if ($targetRelease !== null && !$notes->has($targetRelease)) {
 			$warnings[] = "The upgrade notes have no section for {$targetRelease}: check " . self::DOCS;
 		}
+		if ($install === 'release' && $toMaster) {
+			// the switch moves the local master branch to the remote's: none of its own commits may be lost
+			if ($this->git->run(['rev-parse', '-q', '--verify', 'refs/heads/master'])->status === 0
+				&& $this->git->run(['merge-base', '--is-ancestor', 'refs/heads/master', $ref])->status !== 0) {
+				throw new Refused("The local master branch has commits that {$ref} does not have. Move them elsewhere first.");
+			}
+			$warnings[] = "From now on this install follows master: later upgrades go to {$ref}.";
+		}
 
-		$switch = $install === 'master' && $to === null
-			? new Step(['git', 'merge', '--ff-only', $ref], "git merge --ff-only {$ref}", true)
-			: new Step(['git', '-c', 'advice.detachedHead=false', 'checkout', $target], "git checkout {$target}", true);
+		if ($install === 'master' && $followsMaster) {
+			$switch = new Step(['git', 'merge', '--ff-only', $ref], "git merge --ff-only {$ref}", true);
+		} elseif ($toMaster) {
+			$switch = new Step(['git', 'checkout', '-B', 'master', $ref], "git checkout -B master {$ref}", true);
+		} else {
+			$switch = new Step(['git', '-c', 'advice.detachedHead=false', 'checkout', $target], "git checkout {$target}", true);
+		}
 		$noDev = $dev ? [] : ['--no-dev'];
 		$platform = ['composer', 'check-platform-reqs', ...$noDev, '--lock'];
 		$commands = [
@@ -782,8 +802,7 @@ final class Upgrade
 			...($atTarget ? [] : [$switch]),
 			new Step(['composer', 'install', ...$noDev, '--no-interaction', '--optimize-autoloader'],
 				implode(' ', ['composer', 'install', ...$noDev, '--optimize-autoloader'])),
-			// the PHP that runs this tool
-			// it lists the migrations it applied
+			// with the PHP that runs this tool; it lists the migrations it applied
 			new Step([PHP_BINARY, 'bin/cli.php', 'db:migrate'], './bin/cli.php db:migrate', shows: true),
 		];
 		$start = $unfinished ?? new Unfinished(
@@ -891,7 +910,7 @@ final class Upgrade
 final class Cli
 {
 	public const string USAGE = <<<'TXT'
-		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z] [--remote=NAME] [--no-fetch] [-v]
+		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z|master] [--remote=NAME] [--no-fetch] [-v]
 
 		Run it from the Rqwatch directory, as the owner of its files. It fetches
 		from the remote first, and runs only as the remote master's copy of
@@ -908,6 +927,7 @@ final class Cli
 
 		  --check         only show the upgrade: versions, steps and commands
 		  --to=vX.Y.Z     stop at this release instead of the latest
+		  --to=master     go to the remote's master: the install then follows master
 		  --remote=NAME   the git remote of Rqwatch (default: origin)
 		  --no-fetch      use what was fetched before, and run this copy of the tool
 		  --dev           install the dev packages too

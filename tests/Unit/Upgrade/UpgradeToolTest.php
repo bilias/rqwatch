@@ -400,6 +400,54 @@ final class UpgradeToolTest extends TestCase
 		$this->upgrade($clone)->plan(null);
 	}
 
+	public function testToMasterMovesAReleaseInstallOntoMaster(): void {
+		$this->origin(['v2.1.0', 'v2.1.1'], 1);
+		$clone = $this->clone('v2.1.1');
+
+		$plan = $this->upgrade($clone)->plan('master');
+
+		self::assertSame('release', $plan->install);
+		self::assertSame('origin/master', $plan->target);
+		// the notes' newer versions, and master's own steps
+		self::assertSame(['v2.2.0', 'Development'], $plan->versions);
+		self::assertSame('git checkout -B master origin/master', $plan->shown()[1]);
+		self::assertSame('git checkout v2.1.1', $plan->back);
+		self::assertSame(['From now on this install follows master: later upgrades go to origin/master.'], $plan->warnings);
+
+		// as the switch does it: the install is on master now, and follows it
+		self::assertSame(['git', 'checkout', '-B', 'master', 'origin/master'], $plan->commands[1]->command);
+		$this->git($clone, ['checkout', '-q', '-B', 'master', 'origin/master']);
+		self::assertSame('master', (new Git($clone))->out(['symbolic-ref', '--short', 'HEAD']));
+		$this->commit("{$this->root}/origin", 'file.txt', 'after 2');
+		$this->git($clone, ['fetch', '-q', 'origin']);
+		$plan = $this->upgrade($clone)->plan(null);
+		self::assertSame('master', $plan->install);
+		self::assertSame('git merge --ff-only origin/master', $plan->shown()[1]);
+	}
+
+	public function testToMasterKeepsTheCommitsOfALocalMasterBranch(): void {
+		$this->origin(['v2.1.0', 'v2.1.1'], 1);
+		$clone = $this->clone('v2.1.1');
+		$this->git($clone, ['checkout', '-q', 'master']);
+		$this->commit($clone, 'own.txt', 'a commit of its own');
+		$this->git($clone, ['checkout', '-q', 'v2.1.1']);
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('The local master branch has commits that origin/master does not have. Move them elsewhere first.');
+		$this->upgrade($clone)->plan('master');
+	}
+
+	public function testToMasterOnAMasterInstallIsItsUsualUpgrade(): void {
+		$this->origin(['v2.1.1', 'v2.2.0'], 2);
+		$clone = $this->clone('master');
+		$this->git($clone, ['reset', '-q', '--hard', 'HEAD~1']);
+
+		$plan = $this->upgrade($clone)->plan('master');
+
+		self::assertSame('git merge --ff-only origin/master', $plan->shown()[1]);
+		self::assertSame([], $plan->warnings);
+	}
+
 	public function testAnUnknownReleaseIsRefusedWithTheHighestOneAsExample(): void {
 		$this->origin(['v2.1.0', 'v2.1.1', 'v2.10.0', 'v2.2.0']);
 		$clone = $this->clone('v2.1.0');
