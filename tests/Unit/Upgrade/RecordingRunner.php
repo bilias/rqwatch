@@ -30,6 +30,12 @@ final class RecordingRunner implements Runner
 	/** @var list<bool> for each command, whether its output was shown as it ran, or kept */
 	public array $shown = [];
 
+	/** @var list<list<string>> the commands the terminal was handed over to */
+	public array $handedOver = [];
+
+	// the exit status of a command handed the terminal
+	public int $handOverStatus = 0;
+
 	/** @param int|null $failAt the index of the command that fails, null for none */
 	public function __construct(
 		private readonly bool $works = true,
@@ -41,6 +47,12 @@ final class RecordingRunner implements Runner
 	public function run(array $command): int {
 		$this->shown[] = true;
 		return $this->record($command);
+	}
+
+	#[\Override]
+	public function handOver(array $command): int {
+		$this->handedOver[] = $command;
+		return $this->handOverStatus;
 	}
 
 	#[\Override]

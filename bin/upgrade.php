@@ -17,8 +17,8 @@
 	php bin/upgrade.php --check
 
  It first fetches from the remote, then runs only as the remote master's
- copy of itself: an older or changed copy stops and shows how to take the
- newest. A version without this file gets it the same way:
+ copy of itself: an older or changed copy takes that copy and runs it, with
+ the same arguments. A version without this file gets it once by hand:
 
 	git fetch --tags origin
 	git checkout origin/master -- bin/upgrade.php
@@ -35,6 +35,14 @@
  master, for the versions newer than the current one. Upgrades from 1.x,
  and any version whose notes have their own Upgrade step, are refused: they
  follow the manual guides.
+
+ One copy, master's, upgrades every install to every release, so it keeps
+ two rules. Every command it runs works on every target it accepts: a step
+ a later version brings runs only for targets that have it. And it stays
+ PHP the oldest supported PHP can parse, since it runs before the PHP
+ check. What a version needs from the admin goes in that version's block of
+ the upgrade notes, not in this tool; a version these steps cannot upgrade
+ gets its own Upgrade step there, and the tool then refuses it.
 
  With --check it only reports. Without it, it shows the Before upgrading
  steps and asks whether they are done (only when there are any), runs the
@@ -335,6 +343,13 @@ interface Runner
 	public function run(array $command): int;
 
 	/**
+	 * Hands the admin's terminal over to a command, which reads the answers
+	 * too; its exit status.
+	 * @param list<string> $command
+	 */
+	public function handOver(array $command): int;
+
+	/**
 	 * Runs a command with its output kept, not shown: its exit status, and
 	 * its output and errors in the order they came.
 	 * @param list<string> $command
@@ -358,6 +373,11 @@ final class ProcessRunner implements Runner
 	#[\Override]
 	public function run(array $command): int {
 		return $this->exec($command, [0 => ['file', '/dev/null', 'r'], 1 => STDOUT, 2 => STDERR]);
+	}
+
+	#[\Override]
+	public function handOver(array $command): int {
+		return $this->exec($command, [0 => STDIN, 1 => STDOUT, 2 => STDERR]);
 	}
 
 	#[\Override]
@@ -875,7 +895,8 @@ final class Cli
 
 		Run it from the Rqwatch directory, as the owner of its files. It fetches
 		from the remote first, and runs only as the remote master's copy of
-		itself; to take that copy:
+		itself: it takes that copy when this one differs. On 2.2.1 and older,
+		take it once by hand:
 
 		  git fetch --tags origin
 		  git checkout origin/master -- bin/upgrade.php
@@ -952,7 +973,9 @@ final class Cli
 			$remote = self::remote($git, $remote);
 			if ($fetch) {
 				self::fetch($git, $remote);
-				self::checkTool($git, $remote, $tool ?? __FILE__);
+				if (!self::isMastersTool($git, $remote, $tool ?? __FILE__)) {
+					return self::takeMastersTool($git, $remote, $argv, $out, $runner);
+				}
 			}
 			$plan = (new Upgrade($git, $remote))->plan($to, $dev);
 		} catch (UpToDate $e) {
@@ -1101,19 +1124,28 @@ final class Cli
 		}
 	}
 
-	// Only the remote master's copy of the tool upgrades: it knows the newest versions and their steps
-	private static function checkTool(Git $git, string $remote, string $tool): void {
+	// Whether this is the remote master's copy of the tool, which knows the newest versions and their steps
+	private static function isMastersTool(Git $git, string $remote, string $tool): bool {
 		$master = $git->run(['rev-parse', '-q', '--verify', "{$remote}/master:" . Upgrade::TOOL]);
 		if ($master->status !== 0) {
 			// a remote master without the tool has none to compare with
-			return;
+			return true;
 		}
 		$self = $git->run(['hash-object', $tool]);
-		if ($self->status !== 0 || trim($self->out) !== trim($master->out)) {
-			throw new Refused("This upgrade tool is not the one on {$remote}/master. Take that one, and run it:\n"
-				. "  git checkout {$remote}/master -- " . Upgrade::TOOL . "\n  php " . Upgrade::TOOL
-				. "\n\n(--no-fetch runs this copy as it is, without fetching.)");
-		}
+		return $self->status === 0 && trim($self->out) === trim($master->out);
+	}
+
+	/**
+	 * Takes the remote master's copy of the tool and hands over to it, with
+	 * the same PHP and arguments and no second fetch; its exit status
+	 * @param array<array-key, mixed> $argv
+	 * @param resource $out
+	 */
+	private static function takeMastersTool(Git $git, string $remote, array $argv, $out, Runner $runner): int {
+		$git->out(['checkout', "{$remote}/master", '--', Upgrade::TOOL]);
+		fwrite($out, "Took {$remote}/master's copy of the upgrade tool; running it.\n\n");
+		$args = array_values(array_filter(array_slice($argv, 1), is_string(...)));
+		return $runner->handOver([PHP_BINARY, Upgrade::TOOL, ...$args, '--no-fetch']);
 	}
 
 	// The Rqwatch checkout itself, not a directory inside it or another repository

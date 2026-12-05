@@ -33,7 +33,8 @@
  says, unless --dev or --no-dev says otherwise;
  an unfinished upgrade keeps the kind it started with. The tool fetches
  first, and runs only as the remote master's copy of itself, unless
- --no-fetch. Colors are for a terminal only.
+ --no-fetch; an older copy takes master's, and hands the terminal over to
+ it with the same arguments. Colors are for a terminal only.
 */
 
 namespace Tests\Unit\Upgrade;
@@ -569,20 +570,28 @@ final class UpgradeToolTest extends TestCase
 		self::assertStringContainsString("Target:   v2.1.1 (highest release)\n", $output);
 	}
 
-	public function testOnlyTheRemoteMastersCopyOfTheToolRuns(): void {
+	public function testAnOlderToolTakesMastersCopyAndHandsOverToIt(): void {
 		$this->origin(['v2.1.0', 'v2.1.1']);
 		$this->commit("{$this->root}/origin", Upgrade::TOOL, 'tool of master');
 		$clone = $this->clone('v2.1.0');
 		$older = "{$this->root}/older-tool.php";
 		file_put_contents($older, "an older tool\n");
+		$runner = new RecordingRunner();
+		$runner->handOverStatus = 3;
 
-		self::assertSame(1, $this->main(['--check'], $clone, new RecordingRunner(), $output, $older));
-		self::assertStringContainsString("Refused: This upgrade tool is not the one on origin/master. Take that one, and run it:\n"
-			. "  git checkout origin/master -- bin/upgrade.php\n  php bin/upgrade.php\n", $output);
+		// its exit status is the new copy's
+		self::assertSame(3, $this->main(['--check', '--to=v2.1.1', '--remote=origin'], $clone, $runner, $output, $older));
 
-		// as the admin takes it
-		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
-		self::assertSame(0, $this->main(['--check'], $clone, new RecordingRunner(), $output, "{$clone}/" . Upgrade::TOOL));
+		self::assertSame("Took origin/master's copy of the upgrade tool; running it.\n\n", $output);
+		self::assertSame("tool of master\n", file_get_contents("{$clone}/" . Upgrade::TOOL));
+		// the same PHP and arguments, and no second fetch
+		self::assertSame([[PHP_BINARY, Upgrade::TOOL, '--check', '--to=v2.1.1', '--remote=origin', '--no-fetch']], $runner->handedOver);
+		self::assertSame([], $runner->ran);
+
+		// master's copy runs itself
+		$runner = new RecordingRunner();
+		self::assertSame(0, $this->main(['--check'], $clone, $runner, $output, "{$clone}/" . Upgrade::TOOL));
+		self::assertSame([], $runner->handedOver);
 		self::assertStringContainsString("Target:   v2.1.1 (highest release)\n", $output);
 
 		// --no-fetch runs the copy as it is
@@ -757,6 +766,10 @@ final class UpgradeToolTest extends TestCase
 		$this->git($clone, ['checkout', '-q', 'v2.1.0']);
 		self::assertSame(0, $this->main(['--verbose'], $clone, $runner));
 		self::assertSame([true, true, true, true], $runner->shown);
+	}
+
+	public function testTheTerminalIsHandedOverWithItsExitStatus(): void {
+		self::assertSame(4, (new ProcessRunner($this->root))->handOver(['sh', '-c', 'exit 4']));
 	}
 
 	public function testAKeptCommandHasItsOutputAndErrorsInOrderAndItsStatus(): void {
