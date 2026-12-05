@@ -136,11 +136,9 @@ final class QuarantineController extends ViewController
 	 * Step 2: show the held message. POST only.
 	 */
 	public function view(string $handle): Response {
-		[$tokenRow, $error] = $this->resolveToken($handle, 'token_view');
-
-		if ($tokenRow === null) {
-			// never null here; ?? only because Psalm loses the pairing on destructuring
-			return $error ?? $this->tokenError();
+		$tokenRow = $this->resolveToken($handle, 'token_view');
+		if ($tokenRow instanceof Response) {
+			return $tokenRow;
 		}
 
 		$service = $this->getScopedService($tokenRow);
@@ -183,11 +181,9 @@ final class QuarantineController extends ViewController
 	 * token holder cannot redirect mail to an address of their choosing.
 	 */
 	public function release(string $handle): Response {
-		[$tokenRow, $error] = $this->resolveToken($handle, 'token_release');
-
-		if ($tokenRow === null) {
-			// never null here; ?? only because Psalm loses the pairing on destructuring
-			return $error ?? $this->tokenError();
+		$tokenRow = $this->resolveToken($handle, 'token_release');
+		if ($tokenRow instanceof Response) {
+			return $tokenRow;
 		}
 
 		$service = $this->getScopedService($tokenRow);
@@ -263,15 +259,13 @@ final class QuarantineController extends ViewController
 	/**
 	 * Shared validation for the two POST actions.
 	 *
-	 * Returns [MailLogToken, null] on success or [null, Response] to return.
+	 * Returns the token row on success, or the Response to return.
 	 * Every failure renders the same page, so a caller cannot tell whether a
 	 * token was unknown, expired, or the CSRF check failed.
-	 *
-	 * @return array{MailLogToken, null}|array{null, Response}
 	 */
-	private function resolveToken(string $handle, string $csrfId): array {
+	private function resolveToken(string $handle, string $csrfId): MailLogToken|Response {
 		if (!MailTokenService::isEnabled()) {
-			return [null, $this->tokenDisabled()];
+			return $this->tokenDisabled();
 		}
 
 		if (!$this->csrfValid($csrfId)) {
@@ -279,16 +273,16 @@ final class QuarantineController extends ViewController
 				"[QuarantineController] CSRF check failed on {$csrfId} from "
 				. Helper::remote_addr()
 			);
-			return [null, $this->tokenError()];
+			return $this->tokenError();
 		}
 
 		$tokenRow = $this->sessionToken($handle);
 
 		if ($tokenRow === null || !$this->redeem($handle, $tokenRow)) {
-			return [null, $this->tokenError()];
+			return $this->tokenError();
 		}
 
-		return [$tokenRow, null];
+		return $tokenRow;
 	}
 
 	/**
