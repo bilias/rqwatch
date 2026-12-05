@@ -1162,10 +1162,29 @@ final class Cli
 	 * @param resource $out
 	 */
 	private static function takeMastersTool(Git $git, string $remote, array $argv, $out, Runner $runner): int {
+		$args = self::knownOptions($argv);
 		$git->out(['checkout', "{$remote}/master", '--', Upgrade::TOOL]);
 		fwrite($out, "Took {$remote}/master's copy of the upgrade tool; running it.\n\n");
-		$args = array_values(array_filter(array_slice($argv, 1), is_string(...)));
 		return $runner->handOver([PHP_BINARY, Upgrade::TOOL, ...$args, '--no-fetch']);
+	}
+
+	/**
+	 * The arguments handed to master's copy: each an option this tool knows,
+	 * with a value of the form it takes. No shell runs them, and only the
+	 * tool reads them.
+	 * @param array<array-key, mixed> $argv as the script got it, its name first
+	 * @return list<string>
+	 * @psalm-taint-escape shell
+	 */
+	public static function knownOptions(array $argv): array {
+		$options = [];
+		foreach (array_slice($argv, 1) as $arg) {
+			if (!is_string($arg) || preg_match('/^(?:--check|--no-fetch|--dev|--no-dev|-v|--verbose|--to=[A-Za-z0-9.]+|--remote=[A-Za-z0-9._\/-]+)$/D', $arg) !== 1) {
+				throw new Refused('Not an option to hand over: ' . (is_string($arg) ? $arg : get_debug_type($arg)));
+			}
+			$options[] = $arg;
+		}
+		return $options;
 	}
 
 	// The Rqwatch checkout itself, not a directory inside it or another repository
@@ -1207,9 +1226,8 @@ final class Cli
 	 */
 	public static function composer(string $path, string $php): array {
 		foreach (explode(PATH_SEPARATOR, $path) as $dir) {
-			// an empty entry is the current directory, which is not where composer is looked for
-			$file = $dir === '' ? '' : "{$dir}/composer";
-			if ($file === '' || !is_file($file) || !is_executable($file)) {
+			$file = self::composerIn($dir);
+			if ($file === null || !is_file($file) || !is_executable($file)) {
 				continue;
 			}
 			$handle = fopen($file, 'r');
@@ -1224,6 +1242,17 @@ final class Cli
 				. " Put Composer's composer.phar in the PATH as composer.");
 		}
 		throw new Refused('composer is not in the PATH. Install it, or put it in the PATH, first.');
+	}
+
+	/**
+	 * A PATH entry's composer, only in an absolute directory: a relative entry,
+	 * the empty one too, is the current directory, which is not where composer
+	 * is looked for. Not tainted: PATH is the admin's own environment, as the
+	 * config files are, and the file found there is run as composer.
+	 * @psalm-taint-escape input
+	 */
+	private static function composerIn(string $dir): ?string {
+		return str_starts_with($dir, '/') ? "{$dir}/composer" : null;
 	}
 
 	// Why this user may not run the upgrade here, null when it may: only the directory's owner may

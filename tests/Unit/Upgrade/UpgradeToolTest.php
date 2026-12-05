@@ -679,6 +679,32 @@ final class UpgradeToolTest extends TestCase
 			Cli::composer(":{$this->root}/bin3", '/usr/bin/php84'));
 	}
 
+	public function testComposerIsLookedForInAbsolutePathEntriesOnly(): void {
+		$this->executable('bin/composer', "#!/usr/bin/env php\n");
+		$cwd = getcwd();
+		self::assertNotFalse($cwd);
+		chdir($this->root);
+		try {
+			// "bin" and "" are the current directory's, and are skipped
+			Cli::composer('bin::', '/usr/bin/php84');
+			self::fail('a relative PATH entry was used');
+		} catch (Refused $e) {
+			self::assertSame('composer is not in the PATH. Install it, or put it in the PATH, first.', $e->getMessage());
+		} finally {
+			chdir($cwd);
+		}
+	}
+
+	public function testOnlyKnownOptionsAreHandedOver(): void {
+		self::assertSame(['--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev'],
+			Cli::knownOptions(['upgrade.php', '--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev']));
+		self::assertSame([], Cli::knownOptions(['upgrade.php']));
+
+		$this->expectException(Refused::class);
+		$this->expectExceptionMessage('Not an option to hand over: --to=v2.2.1;id');
+		Cli::knownOptions(['upgrade.php', '--to=v2.2.1;id']);
+	}
+
 	public function testAComposerThatIsNotAPhpScriptIsRefused(): void {
 		$this->executable('bin/composer', "#!/bin/sh\nexec /usr/bin/php83 /opt/composer.phar \"\$@\"\n");
 
