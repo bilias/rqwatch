@@ -329,11 +329,6 @@ final class Step
 		public readonly bool $shows = false,
 	) {
 	}
-
-	/** @param list<string> $command */
-	public static function of(array $command): self {
-		return new self($command, implode(' ', $command));
-	}
 }
 
 interface Runner
