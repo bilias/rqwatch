@@ -315,6 +315,8 @@ final class Step
 		public readonly ?string $from = null,
 		// it puts master's copy of the tool back, before the code switches
 		public readonly bool $restores = false,
+		// its output is shown without -v too: what it did is worth reading
+		public readonly bool $shows = false,
 	) {
 	}
 
@@ -333,6 +335,14 @@ interface Runner
 	public function run(array $command): int;
 
 	/**
+	 * Runs a command with its output kept, not shown: its exit status, and
+	 * its output and errors in the order they came.
+	 * @param list<string> $command
+	 * @return array{int, string}
+	 */
+	public function capture(array $command): array;
+
+	/**
 	 * Whether a command runs and succeeds, its output dropped.
 	 * @param list<string> $command
 	 */
@@ -348,6 +358,23 @@ final class ProcessRunner implements Runner
 	#[\Override]
 	public function run(array $command): int {
 		return $this->exec($command, [0 => ['file', '/dev/null', 'r'], 1 => STDOUT, 2 => STDERR]);
+	}
+
+	#[\Override]
+	public function capture(array $command): array {
+		// output and errors into one file, so they keep their order
+		$file = tmpfile();
+		if ($file === false) {
+			throw new RuntimeException('cannot make a temporary file in ' . sys_get_temp_dir());
+		}
+		try {
+			$status = $this->exec($command, [0 => ['file', '/dev/null', 'r'], 1 => $file, 2 => $file]);
+			rewind($file);
+			$output = stream_get_contents($file);
+			return [$status, $output === false ? '' : $output];
+		} finally {
+			fclose($file);
+		}
 	}
 
 	#[\Override]
@@ -498,6 +525,8 @@ final class Upgrader
 		private readonly Runner $runner,
 		private readonly string $dir,
 		private readonly array $composer = ['composer'],
+		// every command's output shown as it runs, not only a failed one's
+		private readonly bool $verbose = false,
 	) {
 	}
 
@@ -514,8 +543,11 @@ final class Upgrader
 			}
 			fwrite($out, "\n" . $paint("==> {$step->shown}\n", Paint::CYAN));
 			$command = $this->command($step->command);
-			$status = $step->from === null ? $this->runner->run($command) : $this->runFrom($step->from, $command);
+			$shown = $this->verbose || $step->shows;
+			[$status, $output] = $step->from === null ? $this->exec($command, $shown) : $this->runFrom($step->from, $command, $shown);
 			if ($status !== 0) {
+				// the kept output of the failed command says why
+				fwrite($out, $output === '' || str_ends_with($output, "\n") ? $output : "{$output}\n");
 				// only the mark in red, as a refusal has it
 				$mark = $paint->on ? $paint("\u{2718} Failed", Paint::RED) : 'Failed';
 				fwrite($out, "\n{$mark}" . self::failed($plan, $index, $status, $switched));
@@ -531,8 +563,9 @@ final class Upgrader
 	 * A command run in a directory of its own that has $ref's composer.json
 	 * and composer.lock, so it reads them before the code changes
 	 * @param list<string> $command
+	 * @return array{int, string}
 	 */
-	private function runFrom(string $ref, array $command): int {
+	private function runFrom(string $ref, array $command, bool $shown): array {
 		$files = ['composer.json', 'composer.lock'];
 		$path = tempnam(sys_get_temp_dir(), 'rqwatch-upgrade-');
 		if ($path === false || !unlink($path) || !mkdir($path, 0700)) {
@@ -549,7 +582,7 @@ final class Upgrader
 					throw new RuntimeException("cannot write {$path}/{$file}");
 				}
 			}
-			return $this->runner->run([...$command, "--working-dir={$path}"]);
+			return $this->exec([...$command, "--working-dir={$path}"], $shown);
 		} finally {
 			foreach ($files as $file) {
 				if (is_file("{$path}/{$file}")) {
@@ -558,6 +591,16 @@ final class Upgrader
 			}
 			rmdir($path);
 		}
+	}
+
+	/**
+	 * A command with its output shown as it runs, or kept: its exit status,
+	 * and the kept output, empty when shown
+	 * @param list<string> $command
+	 * @return array{int, string}
+	 */
+	private function exec(array $command, bool $shown): array {
+		return $shown ? [$this->runner->run($command), ''] : $this->runner->capture($command);
 	}
 
 	/**
@@ -720,7 +763,8 @@ final class Upgrade
 			new Step(['composer', 'install', ...$noDev, '--no-interaction', '--optimize-autoloader'],
 				implode(' ', ['composer', 'install', ...$noDev, '--optimize-autoloader'])),
 			// the PHP that runs this tool
-			new Step([PHP_BINARY, 'bin/cli.php', 'db:migrate'], './bin/cli.php db:migrate'),
+			// it lists the migrations it applied
+			new Step([PHP_BINARY, 'bin/cli.php', 'db:migrate'], './bin/cli.php db:migrate', shows: true),
 		];
 		$start = $unfinished ?? new Unfinished(
 			$base,
@@ -827,7 +871,7 @@ final class Upgrade
 final class Cli
 {
 	public const string USAGE = <<<'TXT'
-		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z] [--remote=NAME] [--no-fetch]
+		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z] [--remote=NAME] [--no-fetch] [-v]
 
 		Run it from the Rqwatch directory, as the owner of its files. It fetches
 		from the remote first, and runs only as the remote master's copy of
@@ -848,6 +892,8 @@ final class Cli
 		  --dev           install the dev packages too
 		  --no-dev        leave the dev packages out
 		                  (default: as vendor/ has them now; none for a new vendor/)
+		  -v, --verbose   show the output of every command
+		                  (default: only db:migrate's, and a failed command's)
 		  -h, --help      this text
 
 		TXT;
@@ -867,6 +913,7 @@ final class Cli
 		$to = null;
 		$remote = 'origin';
 		$dev = null;
+		$verbose = false;
 		foreach (array_slice($argv, 1) as $arg) {
 			if (!is_string($arg)) {
 				fwrite($out, "An argument is not text.\n\n" . self::USAGE);
@@ -879,6 +926,8 @@ final class Cli
 				$check = true;
 			} elseif ($arg === '--no-fetch') {
 				$fetch = false;
+			} elseif ($arg === '-v' || $arg === '--verbose') {
+				$verbose = true;
 			} elseif (str_starts_with($arg, '--to=')) {
 				$to = substr($arg, 5);
 			} elseif (str_starts_with($arg, '--remote=')) {
@@ -921,7 +970,7 @@ final class Cli
 			fwrite($out, self::report($plan, $dir, Paint::for($out)));
 			return 0;
 		}
-		return self::upgrade($plan, $dir, $in, $out, $runner, $composer);
+		return self::upgrade($plan, $dir, $in, $out, $runner, $composer, $verbose);
 	}
 
 	/**
@@ -931,7 +980,7 @@ final class Cli
 	 * @param resource $out
 	 * @param list<string>|null $composer
 	 */
-	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner, ?array $composer): int {
+	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner, ?array $composer, bool $verbose): int {
 		try {
 			$composer ??= self::composer((string) getenv('PATH'), PHP_BINARY);
 		} catch (Refused $e) {
@@ -955,7 +1004,7 @@ final class Cli
 			}
 		}
 		try {
-			if (!(new Upgrader($runner, $dir, $composer))->run($plan, $out, $paint)) {
+			if (!(new Upgrader($runner, $dir, $composer, $verbose))->run($plan, $out, $paint)) {
 				return 1;
 			}
 		} catch (RuntimeException $e) {

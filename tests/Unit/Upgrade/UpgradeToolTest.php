@@ -23,7 +23,9 @@
  the first that fails, saying whether the code changed; without composer it
  does not start. Composer, the first in the PATH, runs with the tool's PHP,
  and one that is not a PHP script is refused. The target's PHP requirements
- are checked first, from its composer files in a directory of their own. An upgrade that switched the code and failed is kept in
+ are checked first, from its composer files in a directory of their own.
+ A command's output is kept and shown only when it fails, but db:migrate's,
+ and every command's with -v. An upgrade that switched the code and failed is kept in
  tmp/upgrade-from: the next run finishes it, without asking again, and with
  the notes from where it started; a record the code is not at or after is
  refused. --check only reports, and leaves that record alone. vendor/
@@ -41,6 +43,7 @@ use PHPUnit\Framework\TestCase;
 use RqwatchUpgrade\Cli;
 use RqwatchUpgrade\Git;
 use RqwatchUpgrade\Paint;
+use RqwatchUpgrade\ProcessRunner;
 use RqwatchUpgrade\Unfinished;
 use RqwatchUpgrade\Upgrader;
 use RqwatchUpgrade\Refused;
@@ -720,6 +723,49 @@ final class UpgradeToolTest extends TestCase
 		rewind($in);
 
 		self::assertSame($done, Cli::confirm($in, $out, $terminal));
+	}
+
+	public function testOnlyTheMigrationsShowTheirOutputAndAFailureItsOwn(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner();
+
+		self::assertSame(0, $this->main([], $clone, $runner, $output));
+
+		// the requirements, the switch and the install kept; db:migrate lists what it applied
+		self::assertSame([false, false, false, true], $runner->shown);
+		self::assertStringNotContainsString('output of', $output);
+
+		$failing = new RecordingRunner(true, 2);
+		$this->git($clone, ['checkout', '-q', 'v2.1.0']);
+		Unfinished::forget($clone);
+		self::assertSame(1, $this->main([], $clone, $failing, $output));
+		self::assertStringContainsString("\n==> composer install --no-dev --optimize-autoloader\n"
+			. "output of composer install --no-dev --no-interaction --optimize-autoloader\n\nFailed (exit 1):\n", $output);
+		self::assertStringNotContainsString('output of git', $output);
+	}
+
+	public function testVerboseShowsEveryCommandsOutput(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner();
+
+		self::assertSame(0, $this->main(['-v'], $clone, $runner));
+		self::assertSame([true, true, true, true], $runner->shown);
+
+		$runner = new RecordingRunner();
+		$this->git($clone, ['checkout', '-q', 'v2.1.0']);
+		self::assertSame(0, $this->main(['--verbose'], $clone, $runner));
+		self::assertSame([true, true, true, true], $runner->shown);
+	}
+
+	public function testAKeptCommandHasItsOutputAndErrorsInOrderAndItsStatus(): void {
+		$runner = new ProcessRunner($this->root);
+
+		self::assertSame([3, "out\nerr\nout again\n"], $runner->capture(['sh', '-c', 'echo out; echo err >&2; echo out again; exit 3']));
+		self::assertSame([0, ''], $runner->capture(['true']));
+		// runs in the Rqwatch directory
+		self::assertSame([0, "{$this->root}\n"], $runner->capture(['pwd']));
 	}
 
 	public function testAFailedCommandStopsTheUpgradeAndSaysHowToFinish(): void {

@@ -14,7 +14,8 @@ use RqwatchUpgrade\Runner;
 
 require_once __DIR__ . '/../../../bin/upgrade.php';
 
-// keeps the commands the upgrade would run, and fails the one asked to
+// keeps the commands the upgrade would run, and fails the one asked to; a
+// kept command's output is "output of" and the command
 final class RecordingRunner implements Runner
 {
 	/** @var list<list<string>> a --working-dir given as --working-dir=TMP */
@@ -26,6 +27,9 @@ final class RecordingRunner implements Runner
 	/** @var list<array{string, string}> composer.json and composer.lock in each --working-dir */
 	public array $composerFiles = [];
 
+	/** @var list<bool> for each command, whether its output was shown as it ran, or kept */
+	public array $shown = [];
+
 	/** @param int|null $failAt the index of the command that fails, null for none */
 	public function __construct(
 		private readonly bool $works = true,
@@ -35,6 +39,24 @@ final class RecordingRunner implements Runner
 
 	#[\Override]
 	public function run(array $command): int {
+		$this->shown[] = true;
+		return $this->record($command);
+	}
+
+	#[\Override]
+	public function capture(array $command): array {
+		$this->shown[] = false;
+		$status = $this->record($command);
+		return [$status, 'output of ' . implode(' ', $command)];
+	}
+
+	#[\Override]
+	public function works(array $command): bool {
+		return $this->works;
+	}
+
+	/** @param list<string> $command */
+	private function record(array $command): int {
 		$ran = [];
 		foreach ($command as $arg) {
 			if (str_starts_with($arg, '--working-dir=')) {
@@ -47,10 +69,5 @@ final class RecordingRunner implements Runner
 		}
 		$this->ran[] = $ran;
 		return count($this->ran) - 1 === $this->failAt ? 1 : 0;
-	}
-
-	#[\Override]
-	public function works(array $command): bool {
-		return $this->works;
 	}
 }
