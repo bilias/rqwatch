@@ -2,6 +2,8 @@
 
 ## Master Dev Branch
 
+## Version v2.2.2 - Released: 2026-12-06
+
 ### 2026-12-06
 - bin/upgrade.php -y answers the Before upgrading question; -q prints nothing unless the run fails
 - bin/upgrade.php: quiet unless a command fails, or -v; db:migrate lists the migrations it applied

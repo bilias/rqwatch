@@ -34,12 +34,12 @@ run it again to finish. Its options: `php bin/upgrade.php -h`.
    ```
 2. **Before upgrading**: do the Before upgrading steps of every version below that is newer
    than yours, oldest first, up to the one you are installing:\
-   [Development](#development) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) |
-   [v2.1.1](#v211) | [v2.1.0](#v210) | [v1.8.4](#v184) | [Older versions](#older-versions)
+   [v2.2.2](#v222) | [v2.2.1](#v221) | [v2.2.0](#v220) | [v2.1.2](#v212) | [v2.1.1](#v211) |
+   [v2.1.0](#v210) | [v1.8.4](#v184) | [Older versions](#older-versions)
 3. **Upgrade**: get the new code, its dependencies and its database changes:
    ```
    git fetch --tags origin
-   git checkout v2.2.1
+   git checkout v2.2.2
    composer check-platform-reqs --no-dev --lock
    composer install --no-dev --optimize-autoloader
    ./bin/cli.php db:migrate
@@ -56,7 +56,8 @@ and cron. Newest version first. What changed, and why, is in each version's rele
 
 ## Version
 
-### Development
+### [v2.2.2](https://github.com/bilias/rqwatch/releases/tag/v2.2.2)
+Released 2026-12-06
 
 #### Before upgrading
 1. If `config.local.php` sets `$LOG_FILE`, Rqwatch now writes its log there, no longer to
