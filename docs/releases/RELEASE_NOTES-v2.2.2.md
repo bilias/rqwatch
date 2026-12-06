@@ -38,3 +38,5 @@ Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRA
 
 # Bug fixes
 - Log settings of config.local.php (`$LOG_FILE`, `$LOG_FILE_LEVEL`, `$LOG_SYSLOG_LEVEL`, `$LOG_SYSLOG_FACILITY`, `$LOG_SYSLOG_PREFIX`) were ignored; Rqwatch logged with the defaults.
+
+**Full Changelog**: https://github.com/bilias/rqwatch/compare/v2.2.1...v2.2.2
