@@ -945,7 +945,7 @@ final class Cli
 		  --remote=NAME   the git remote of Rqwatch (default: origin)
 		  --no-fetch      use what was fetched before, and run this copy of the tool
 		  --dev           install the dev packages too
-		  --no-dev        leave the dev packages out (default, unless vendor/ has them)
+		  --no-dev        leave the dev packages out (default, they are installed)
 		  -y, --yes       answer yes to the Before upgrading question
 		  -v, --verbose   show the output of every command
 		                  (default: only db:migrate's, and a failed command's)
