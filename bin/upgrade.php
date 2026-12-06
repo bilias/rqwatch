@@ -945,10 +945,8 @@ final class Cli
 		  --remote=NAME   the git remote of Rqwatch (default: origin)
 		  --no-fetch      use what was fetched before, and run this copy of the tool
 		  --dev           install the dev packages too
-		  --no-dev        leave the dev packages out
-		                  (default: as vendor/ has them now; none for a new vendor/)
-		  -y, --yes       answer yes to "Have you done the Before upgrading steps?":
-		                  only once they are done; no terminal is needed then
+		  --no-dev        leave the dev packages out (default, unless vendor/ has them)
+		  -y, --yes       answer yes to the Before upgrading question
 		  -v, --verbose   show the output of every command
 		                  (default: only db:migrate's, and a failed command's)
 		  -q, --quiet     print nothing unless it fails, then all of it (for cron)
