@@ -2,6 +2,20 @@
 
 ## Master Dev Branch
 
+### 2026-12-06
+- bin/upgrade.php -y answers the Before upgrading question; -q prints nothing unless the run fails
+- bin/upgrade.php: quiet unless a command fails, or -v; db:migrate lists the migrations it applied
+
+### 2026-12-05
+- bin/upgrade.php checks the PHP requirements of the new version before the code changes
+- bin/upgrade.php runs composer with its own PHP
+- bin/upgrade.php: an older copy takes master's and runs it; --to=master moves a release install onto master
+- bin/upgrade.php refuses upgrade notes it cannot read, and a stale unfinished-upgrade record
+
+### 2026-12-04
+- docs: one upgrade page, docs/UPGRADE.md merged into docs/UPGRADE_NOTES.md
+- composer release: the release commit's edits (VERSION, CHANGELOG, upgrade notes, docs)
+
 ### 2026-12-03
 - Fix: the log settings of config.local.php (`$LOG_FILE`, `$LOG_FILE_LEVEL`, `$LOG_SYSLOG_LEVEL`, `$LOG_SYSLOG_FACILITY`, `$LOG_SYSLOG_PREFIX`) were ignored; Rqwatch logged with the defaults
 - bin/upgrade.php upgrades to the latest release, or master; it asks first when there are Before upgrading steps

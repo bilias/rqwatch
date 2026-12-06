@@ -5,6 +5,17 @@ PHP 8.5 is also CI tested.
 # Upgrade
 Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#how-to-upgrade).
 
+# New
+- Upgrade tool, `bin/upgrade.php`: upgrades to the latest release, or follows master. It shows the
+  **Before upgrading** steps and asks whether they are done, checks that PHP has what the new
+  version needs before changing anything, installs the dependencies, runs the database migrations
+  and ends with the **After upgrading** steps.
+  - `--check` shows what it would do, and changes nothing.
+  - `-y` answers the question, and `-q` prints nothing unless the upgrade fails: for cron.
+  - `--to=vX.Y.Z` stops at an earlier release; `--to=master` moves a release install onto master.
+- One upgrade page: `docs/UPGRADE.md` is merged into
+  [UPGRADE_NOTES.md](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md).
+
 # Security
 - Actions that change something are POST forms with the CSRF token in the form body, no longer
   links with the token in the URL, where it could end up in logs, browser history or a Referer.
