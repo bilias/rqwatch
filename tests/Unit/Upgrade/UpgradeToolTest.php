@@ -25,7 +25,8 @@
  and one that is not a PHP script is refused. The target's PHP requirements
  are checked first, from its composer files in a directory of their own.
  A command's output is kept and shown only when it fails, but db:migrate's,
- and every command's with -v. -y answers the question, without a terminal. An upgrade that switched the code and failed is kept in
+ and every command's with -v. -y answers the question, without a terminal.
+ -q prints nothing for a run that ends well, and all of one that does not. An upgrade that switched the code and failed is kept in
  tmp/upgrade-from: the next run finishes it, without asking again, and with
  the notes from where it started; a record the code is not at or after is
  refused. --check only reports, and leaves that record alone. vendor/
@@ -636,6 +637,17 @@ final class UpgradeToolTest extends TestCase
 		self::assertSame([[PHP_BINARY, Upgrade::TOOL, '--check', '--to=v2.1.1', '--remote=origin', '--no-fetch']], $runner->handedOver);
 		self::assertSame([], $runner->ran);
 
+		// with -q the new copy says what it has to: no word of the hand-over
+		// back to the older copy: v2.1.0 has none of its own
+		$this->git($clone, ['rm', '-q', '--cached', Upgrade::TOOL]);
+		unlink("{$clone}/" . Upgrade::TOOL);
+		$runner = new RecordingRunner();
+		$runner->handOverStatus = 1;
+		self::assertSame(1, $this->main(['-q'], $clone, $runner, $output, $older));
+		self::assertSame('', $output);
+		self::assertSame([[PHP_BINARY, Upgrade::TOOL, '-q', '--no-fetch']], $runner->handedOver);
+		$this->git($clone, ['checkout', 'origin/master', '--', Upgrade::TOOL]);
+
 		// master's copy runs itself
 		$runner = new RecordingRunner();
 		self::assertSame(0, $this->main(['--check'], $clone, $runner, $output, "{$clone}/" . Upgrade::TOOL));
@@ -696,8 +708,8 @@ final class UpgradeToolTest extends TestCase
 	}
 
 	public function testOnlyKnownOptionsAreHandedOver(): void {
-		self::assertSame(['--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev', '-y', '--yes'],
-			Cli::knownOptions(['upgrade.php', '--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev', '-y', '--yes']));
+		self::assertSame(['--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev', '-y', '--yes', '-q', '--quiet'],
+			Cli::knownOptions(['upgrade.php', '--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev', '-y', '--yes', '-q', '--quiet']));
 		self::assertSame([], Cli::knownOptions(['upgrade.php']));
 
 		$this->expectException(Refused::class);
@@ -777,6 +789,51 @@ final class UpgradeToolTest extends TestCase
 		$this->git($clone, ['checkout', '-q', 'v2.1.1']);
 		self::assertSame(0, $this->main(['--yes'], $clone, new RecordingRunner(), $output));
 		self::assertStringContainsString(' yes (-y)', $output);
+	}
+
+	public function testQuietPrintsNothingWhenAllGoesWell(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+		$runner = new RecordingRunner();
+
+		self::assertSame(0, $this->main(['-q'], $clone, $runner, $output));
+
+		self::assertSame('', $output);
+		self::assertCount(4, $runner->ran);
+		// db:migrate's output kept too
+		self::assertSame([false, false, false, false], $runner->shown);
+
+		// nothing to do is no news either
+		self::assertSame(0, $this->main(['--quiet', '--no-fetch', '--to=v2.1.0'], $clone, new RecordingRunner(), $output));
+		self::assertSame('', $output);
+	}
+
+	public function testQuietPrintsAllOfAFailedRun(): void {
+		$this->origin(['v2.1.0', 'v2.1.1']);
+		$clone = $this->clone('v2.1.0');
+
+		self::assertSame(1, $this->main(['-q'], $clone, new RecordingRunner(true, 3), $output));
+
+		self::assertStringStartsWith("Rqwatch upgrade.\n\nInstall:  {$clone} (release)\n", $output);
+		self::assertStringContainsString("\n==> ./bin/cli.php db:migrate\noutput of ", $output);
+		self::assertStringContainsString("\nFailed (exit 1):\n  ./bin/cli.php db:migrate\nThe code is now at v2.1.1.\n", $output);
+	}
+
+	public function testQuietWithBeforeStepsAndNoAnswerSaysSo(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.1.1');
+		$runner = new RecordingRunner();
+
+		self::assertSame(1, $this->main(['-q'], $clone, $runner, $output));
+
+		self::assertSame([], $runner->ran);
+		self::assertStringContainsString("=== Before upgrading ===\n-- v2.2.0 (", $output);
+		self::assertStringContainsString('Run it in a terminal, or with -y once they are done.', $output);
+	}
+
+	public function testQuietAndVerboseTogetherAreWrongUsage(): void {
+		self::assertSame(2, $this->main(['-q', '-v'], $this->root, new RecordingRunner(), $output));
+		self::assertStringStartsWith("Give -q or -v, not both.\n", $output);
 	}
 
 	public function testBeforeStepsWithoutATerminalStopTheUpgradeBeforeAnything(): void {

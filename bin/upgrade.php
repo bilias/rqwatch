@@ -544,6 +544,8 @@ final class Upgrader
 		private readonly array $composer = ['composer'],
 		// every command's output shown as it runs, not only a failed one's
 		private readonly bool $verbose = false,
+		// none shown but a failed one's, db:migrate's included
+		private readonly bool $quiet = false,
 	) {
 	}
 
@@ -560,7 +562,7 @@ final class Upgrader
 			}
 			fwrite($out, "\n" . $paint("==> {$step->shown}\n", Paint::CYAN));
 			$command = $this->command($step->command);
-			$shown = $this->verbose || $step->shows;
+			$shown = !$this->quiet && ($this->verbose || $step->shows);
 			[$status, $output] = $step->from === null ? $this->exec($command, $shown) : $this->runFrom($step->from, $command, $shown);
 			if ($status !== 0) {
 				// the kept output of the failed command says why
@@ -902,10 +904,27 @@ final class Upgrade
 	}
 }
 
+// What the admin asked for on the command line
+final class Options
+{
+	public function __construct(
+		public readonly bool $check = false,
+		public readonly bool $fetch = true,
+		public readonly ?string $to = null,
+		public readonly string $remote = 'origin',
+		public readonly ?bool $dev = null,
+		public readonly bool $verbose = false,
+		public readonly bool $yes = false,
+		// nothing printed unless the run fails, then all of it
+		public readonly bool $quiet = false,
+	) {
+	}
+}
+
 final class Cli
 {
 	public const string USAGE = <<<'TXT'
-		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z|master] [--remote=NAME] [--no-fetch] [-y] [-v]
+		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z|master] [--remote=NAME] [--no-fetch] [-y] [-v|-q]
 
 		Run it from the Rqwatch directory, as the owner of its files. It fetches
 		from the remote first, and runs only as the remote master's copy of
@@ -932,6 +951,7 @@ final class Cli
 		                  only once they are done; no terminal is needed then
 		  -v, --verbose   show the output of every command
 		                  (default: only db:migrate's, and a failed command's)
+		  -q, --quiet     print nothing unless it fails, then all of it (for cron)
 		  -h, --help      this text
 
 		TXT;
@@ -953,6 +973,7 @@ final class Cli
 		$dev = null;
 		$verbose = false;
 		$yes = false;
+		$quiet = false;
 		foreach (array_slice($argv, 1) as $arg) {
 			if (!is_string($arg)) {
 				fwrite($out, "An argument is not text.\n\n" . self::USAGE);
@@ -969,6 +990,8 @@ final class Cli
 				$yes = true;
 			} elseif ($arg === '-v' || $arg === '--verbose') {
 				$verbose = true;
+			} elseif ($arg === '-q' || $arg === '--quiet') {
+				$quiet = true;
 			} elseif (str_starts_with($arg, '--to=')) {
 				$to = substr($arg, 5);
 			} elseif (str_starts_with($arg, '--remote=')) {
@@ -985,19 +1008,51 @@ final class Cli
 				return 2;
 			}
 		}
+		if ($quiet && $verbose) {
+			fwrite($out, "Give -q or -v, not both.\n\n" . self::USAGE);
+			return 2;
+		}
+		$options = new Options($check, $fetch, $to, $remote, $dev, $verbose, $yes, $quiet);
+		if (!$quiet) {
+			return self::run($argv, $dir, $in, $out, $runner, $tool, $composer, $options);
+		}
+		// for cron: a run that ends well prints nothing, one that does not prints all it would have
+		$buffer = fopen('php://memory', 'w+');
+		if ($buffer === false) {
+			fwrite($out, "Error: no memory stream for -q\n");
+			return 1;
+		}
+		$status = self::run($argv, $dir, $in, $buffer, $runner, $tool, $composer, $options);
+		if ($status !== 0) {
+			rewind($buffer);
+			stream_copy_to_stream($buffer, $out);
+		}
+		fclose($buffer);
+		return $status;
+	}
+
+	/**
+	 * The run itself, after the options; its exit status
+	 * @param array<array-key, mixed> $argv as the script got it, its name first
+	 * @param resource $in
+	 * @param resource $out
+	 * @param list<string>|null $composer
+	 */
+	private static function run(array $argv, string $dir, $in, $out, Runner $runner, ?string $tool, ?array $composer, Options $options): int {
+		$remote = $options->remote;
 		try {
 			// the user first: git refuses a checkout another user owns, which reads as the wrong place
 			self::checkUser($dir);
 			$git = new Git($dir);
 			self::checkPlace($git, $dir);
 			$remote = self::remote($git, $remote);
-			if ($fetch) {
+			if ($options->fetch) {
 				self::fetch($git, $remote);
 				if (!self::isMastersTool($git, $remote, $tool ?? __FILE__)) {
-					return self::takeMastersTool($git, $remote, $argv, $out, $runner);
+					return self::takeMastersTool($git, $remote, $argv, $out, $runner, $options->quiet);
 				}
 			}
-			$plan = (new Upgrade($git, $remote))->plan($to, $dev);
+			$plan = (new Upgrade($git, $remote))->plan($options->to, $options->dev);
 		} catch (UpToDate $e) {
 			fwrite($out, $e->getMessage() . "\n");
 			return 0;
@@ -1009,11 +1064,11 @@ final class Cli
 			return 1;
 		}
 
-		if ($check) {
+		if ($options->check) {
 			fwrite($out, self::report($plan, $dir, Paint::for($out)));
 			return 0;
 		}
-		return self::upgrade($plan, $dir, $in, $out, $runner, $composer, $verbose, $yes);
+		return self::upgrade($plan, $dir, $in, $out, $runner, $composer, $options);
 	}
 
 	/**
@@ -1023,7 +1078,7 @@ final class Cli
 	 * @param resource $out
 	 * @param list<string>|null $composer
 	 */
-	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner, ?array $composer, bool $verbose, bool $yes): int {
+	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner, ?array $composer, Options $options): int {
 		try {
 			$composer ??= self::composer((string) getenv('PATH'), PHP_BINARY);
 		} catch (Refused $e) {
@@ -1041,7 +1096,7 @@ final class Cli
 			fwrite($out, "\n" . $paint("Finishing the upgrade from {$plan->start->from} to {$plan->target}.\n", Paint::GREEN));
 		} elseif ($plan->has('Before upgrading')) {
 			fwrite($out, self::steps('Before upgrading', $plan, true, $paint));
-			if ($yes) {
+			if ($options->yes) {
 				// the steps stay on the screen and in a log of the run
 				fwrite($out, "\n" . $paint('Have you done the "Before upgrading" steps above?', Paint::QUESTION) . " yes (-y)\n");
 			} elseif (!self::confirm($in, $out, stream_isatty($in))) {
@@ -1050,7 +1105,7 @@ final class Cli
 			}
 		}
 		try {
-			if (!(new Upgrader($runner, $dir, $composer, $verbose))->run($plan, $out, $paint)) {
+			if (!(new Upgrader($runner, $dir, $composer, $options->verbose, $options->quiet))->run($plan, $out, $paint)) {
 				return 1;
 			}
 		} catch (RuntimeException $e) {
@@ -1077,7 +1132,8 @@ final class Cli
 	 */
 	public static function confirm($in, $out, bool $terminal): bool {
 		if (!$terminal) {
-			self::refused($out, 'The steps above come before the upgrade, and there is no terminal to ask whether they are done. Run it in a terminal.');
+			self::refused($out, 'The steps above come before the upgrade, and there is no terminal to ask whether they are done.'
+				. ' Run it in a terminal, or with -y once they are done.');
 			return false;
 		}
 		$paint = Paint::for($out);
@@ -1164,10 +1220,13 @@ final class Cli
 	 * @param array<array-key, mixed> $argv
 	 * @param resource $out
 	 */
-	private static function takeMastersTool(Git $git, string $remote, array $argv, $out, Runner $runner): int {
+	private static function takeMastersTool(Git $git, string $remote, array $argv, $out, Runner $runner, bool $quiet): int {
 		$args = self::knownOptions($argv);
 		$git->out(['checkout', "{$remote}/master", '--', Upgrade::TOOL]);
-		fwrite($out, "Took {$remote}/master's copy of the upgrade tool; running it.\n\n");
+		// with -q the new copy prints its own failure, and only that
+		if (!$quiet) {
+			fwrite($out, "Took {$remote}/master's copy of the upgrade tool; running it.\n\n");
+		}
 		return $runner->handOver([PHP_BINARY, Upgrade::TOOL, ...$args, '--no-fetch']);
 	}
 
@@ -1182,7 +1241,7 @@ final class Cli
 	public static function knownOptions(array $argv): array {
 		$options = [];
 		foreach (array_slice($argv, 1) as $arg) {
-			if (!is_string($arg) || preg_match('/^(?:--check|--no-fetch|--dev|--no-dev|-y|--yes|-v|--verbose|--to=[A-Za-z0-9.]+|--remote=[A-Za-z0-9._\/-]+)$/D', $arg) !== 1) {
+			if (!is_string($arg) || preg_match('/^(?:--check|--no-fetch|--dev|--no-dev|-y|--yes|-v|--verbose|-q|--quiet|--to=[A-Za-z0-9.]+|--remote=[A-Za-z0-9._\/-]+)$/D', $arg) !== 1) {
 				throw new Refused('Not an option to hand over: ' . (is_string($arg) ? $arg : get_debug_type($arg)));
 			}
 			$options[] = $arg;
