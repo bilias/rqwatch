@@ -223,6 +223,7 @@ The Mail API is used in [Distributed](docs/DISTRIBUTED.md) mode, where Web compo
 - Quarantine cleanup (cron)
 - Update DB schema (upgrades)
 - User add
+- Upgrade tool: upgrades to the latest release, or master ([How to upgrade](docs/UPGRADE_NOTES.md#how-to-upgrade))
 
 # [Installation](docs/INSTALL.md)
 
