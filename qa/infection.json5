@@ -160,16 +160,12 @@
 		},
 		"Concat": {
 			"ignore": [
-				// the default log file is the install's logs/: a test would write outside its temp dir
-				"App\\Core\\Logging\\LoggerFactory::createFileLogger::38",
 				// the entry model is one digit: model and id, in any order around ':', stay one key per entry
 				"App\\Services\\MapHitService::optionEntries::226"
 			]
 		},
 		"ConcatOperandRemoval": {
 			"ignore": [
-				// the same default log file
-				"App\\Core\\Logging\\LoggerFactory::createFileLogger::38",
 				// Symfony's formatter styles an unclosed tag to the end of the line
 				"App\\Services\\Import\\MailLogSpool::drain::297",
 				// without the ':', model (one digit) and id still make one key per entry; the
@@ -243,7 +239,7 @@
 				"App\\Services\\Import\\MailLogSpool::push::185",
 				"App\\Services\\Import\\MailLogSpool::push::186",
 				// a missing seen time expires the handle either way
-				"App\\Controllers\\QuarantineController::sessionToken::327",
+				"App\\Controllers\\QuarantineController::sessionToken::321",
 				// an empty password is refused by NotBlank before Length
 				"App\\Forms\\LoginForm::buildForm::69",
 				// an empty search, the same
@@ -284,8 +280,8 @@
 				"App\\Utils\\Helper::lookupPtr::1457",
 				"App\\Utils\\Helper::lookupA::1514",
 				// SafeLineFormatter replaces line breaks whatever allowInlineLineBreaks says
-				"App\\Core\\Logging\\LoggerFactory::createFileLogger::51",
-				"App\\Core\\Logging\\LoggerFactory::createSyslogLogger::93",
+				"App\\Core\\Logging\\LoggerFactory::fileHandler::93",
+				"App\\Core\\Logging\\LoggerFactory::syslogHandler::139",
 				// the status is already 200, or 207: getContent(true) throws only for 3xx-5xx
 				"App\\Services\\MailLogService::releaseMailViaApi::1965",
 				"App\\Services\\MailLogService::releaseMailViaApi::1974"
@@ -298,7 +294,7 @@
 				// no addresses matched leaves the loop empty either way
 				"App\\Utils\\Helper::extract_mail_relays::1035",
 				// one second at the idle limit; a test would race the clock
-				"App\\Controllers\\QuarantineController::sessionToken::331",
+				"App\\Controllers\\QuarantineController::sessionToken::325",
 				"App\\Core\\SessionManager::checkSessionExpired::207",
 				// 1 byte is "1B" in either branch
 				"App\\Utils\\Helper::formatSizeUnits::409"
@@ -326,7 +322,7 @@
 				"App\\Services\\MapHitService::mapHitsSource::830",
 				// the loop sets every id's counts again: the defaults only reach an empty result
 				"App\\Services\\MapHitService::entryHits::511",
-				"App\\Controllers\\QuarantineController::sessionToken::327",
+				"App\\Controllers\\QuarantineController::sessionToken::321",
 				// 9 zero bytes differ from 8 only in the reserved ::/64
 				"App\\Core\\Auth\\LoginThrottle::keyFor::290",
 				// explode()'s limit: only [0] is read
@@ -356,7 +352,7 @@
 				// null and '' fall through the switch to the same "clean"
 				"App\\Twig\\MailClasses::get_row_class::85",
 				// without ALLOW_DEGRADED_DB the boot exits: no unit test sees the difference
-				"App\\Core\\Kernel::refuseOnErrors::191"
+				"App\\Core\\Kernel::refuseOnErrors::194"
 			]
 		},
 		"LogicalOr": {
@@ -402,7 +398,7 @@
 				// every caller has checked the table already (mail_logs in verifySchema())
 				"App\\Core\\Database\\Database::requireColumn::240",
 				// a required migration pending ends the boot (exit): Integration's BootTest
-				"App\\Core\\Kernel::verifyRequiredMigrations::273",
+				"App\\Core\\Kernel::verifyRequiredMigrations::285",
 				// a new Response is 200
 				"App\\Api\\MetadataImporterMultipartApi::handle::610"
 			]
