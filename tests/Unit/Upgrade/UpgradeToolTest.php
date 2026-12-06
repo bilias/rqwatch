@@ -25,7 +25,7 @@
  and one that is not a PHP script is refused. The target's PHP requirements
  are checked first, from its composer files in a directory of their own.
  A command's output is kept and shown only when it fails, but db:migrate's,
- and every command's with -v. An upgrade that switched the code and failed is kept in
+ and every command's with -v. -y answers the question, without a terminal. An upgrade that switched the code and failed is kept in
  tmp/upgrade-from: the next run finishes it, without asking again, and with
  the notes from where it started; a record the code is not at or after is
  refused. --check only reports, and leaves that record alone. vendor/
@@ -696,8 +696,8 @@ final class UpgradeToolTest extends TestCase
 	}
 
 	public function testOnlyKnownOptionsAreHandedOver(): void {
-		self::assertSame(['--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev'],
-			Cli::knownOptions(['upgrade.php', '--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev']));
+		self::assertSame(['--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev', '-y', '--yes'],
+			Cli::knownOptions(['upgrade.php', '--check', '--to=v2.2.1', '--to=master', '--remote=up-stream', '-v', '--no-dev', '-y', '--yes']));
 		self::assertSame([], Cli::knownOptions(['upgrade.php']));
 
 		$this->expectException(Refused::class);
@@ -757,6 +757,26 @@ final class UpgradeToolTest extends TestCase
 		// the Optional steps only as a link
 		self::assertStringContainsString("\n=== Optional ===\nv2.1.1: " . Upgrade::DOCS . "#v211\n", $output);
 		self::assertStringNotContainsString('v2.1.1 optional', $output);
+	}
+
+	public function testYesAnswersTheQuestionWithoutATerminal(): void {
+		$this->origin(['v2.1.1', 'v2.2.0']);
+		$clone = $this->clone('v2.1.1');
+		$runner = new RecordingRunner();
+
+		// no terminal here, and v2.2.0 has Before steps
+		self::assertSame(0, $this->main(['-y'], $clone, $runner, $output));
+
+		self::assertCount(4, $runner->ran);
+		// the steps are still shown, and the answer with them
+		self::assertStringContainsString("=== Before upgrading ===\n-- v2.2.0 (" . Upgrade::DOCS . "#v220) --\n1. v2.2.0 before.", $output);
+		self::assertStringContainsString("\nHave you done the \"Before upgrading\" steps above? yes (-y)\n", $output);
+		self::assertStringNotContainsString('no terminal to ask', $output);
+		self::assertStringContainsString('Upgraded to v2.2.0.', $output);
+
+		$this->git($clone, ['checkout', '-q', 'v2.1.1']);
+		self::assertSame(0, $this->main(['--yes'], $clone, new RecordingRunner(), $output));
+		self::assertStringContainsString(' yes (-y)', $output);
 	}
 
 	public function testBeforeStepsWithoutATerminalStopTheUpgradeBeforeAnything(): void {

@@ -905,7 +905,7 @@ final class Upgrade
 final class Cli
 {
 	public const string USAGE = <<<'TXT'
-		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z|master] [--remote=NAME] [--no-fetch] [-v]
+		Usage: php bin/upgrade.php [--check] [--to=vX.Y.Z|master] [--remote=NAME] [--no-fetch] [-y] [-v]
 
 		Run it from the Rqwatch directory, as the owner of its files. It fetches
 		from the remote first, and runs only as the remote master's copy of
@@ -928,6 +928,8 @@ final class Cli
 		  --dev           install the dev packages too
 		  --no-dev        leave the dev packages out
 		                  (default: as vendor/ has them now; none for a new vendor/)
+		  -y, --yes       answer yes to "Have you done the Before upgrading steps?":
+		                  only once they are done; no terminal is needed then
 		  -v, --verbose   show the output of every command
 		                  (default: only db:migrate's, and a failed command's)
 		  -h, --help      this text
@@ -950,6 +952,7 @@ final class Cli
 		$remote = 'origin';
 		$dev = null;
 		$verbose = false;
+		$yes = false;
 		foreach (array_slice($argv, 1) as $arg) {
 			if (!is_string($arg)) {
 				fwrite($out, "An argument is not text.\n\n" . self::USAGE);
@@ -962,6 +965,8 @@ final class Cli
 				$check = true;
 			} elseif ($arg === '--no-fetch') {
 				$fetch = false;
+			} elseif ($arg === '-y' || $arg === '--yes') {
+				$yes = true;
 			} elseif ($arg === '-v' || $arg === '--verbose') {
 				$verbose = true;
 			} elseif (str_starts_with($arg, '--to=')) {
@@ -1008,7 +1013,7 @@ final class Cli
 			fwrite($out, self::report($plan, $dir, Paint::for($out)));
 			return 0;
 		}
-		return self::upgrade($plan, $dir, $in, $out, $runner, $composer, $verbose);
+		return self::upgrade($plan, $dir, $in, $out, $runner, $composer, $verbose, $yes);
 	}
 
 	/**
@@ -1018,7 +1023,7 @@ final class Cli
 	 * @param resource $out
 	 * @param list<string>|null $composer
 	 */
-	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner, ?array $composer, bool $verbose): int {
+	private static function upgrade(Plan $plan, string $dir, $in, $out, Runner $runner, ?array $composer, bool $verbose, bool $yes): int {
 		try {
 			$composer ??= self::composer((string) getenv('PATH'), PHP_BINARY);
 		} catch (Refused $e) {
@@ -1036,7 +1041,10 @@ final class Cli
 			fwrite($out, "\n" . $paint("Finishing the upgrade from {$plan->start->from} to {$plan->target}.\n", Paint::GREEN));
 		} elseif ($plan->has('Before upgrading')) {
 			fwrite($out, self::steps('Before upgrading', $plan, true, $paint));
-			if (!self::confirm($in, $out, stream_isatty($in))) {
+			if ($yes) {
+				// the steps stay on the screen and in a log of the run
+				fwrite($out, "\n" . $paint('Have you done the "Before upgrading" steps above?', Paint::QUESTION) . " yes (-y)\n");
+			} elseif (!self::confirm($in, $out, stream_isatty($in))) {
 				fwrite($out, $paint("Stopped: nothing was changed.\n", Paint::RED));
 				return 1;
 			}
@@ -1174,7 +1182,7 @@ final class Cli
 	public static function knownOptions(array $argv): array {
 		$options = [];
 		foreach (array_slice($argv, 1) as $arg) {
-			if (!is_string($arg) || preg_match('/^(?:--check|--no-fetch|--dev|--no-dev|-v|--verbose|--to=[A-Za-z0-9.]+|--remote=[A-Za-z0-9._\/-]+)$/D', $arg) !== 1) {
+			if (!is_string($arg) || preg_match('/^(?:--check|--no-fetch|--dev|--no-dev|-y|--yes|-v|--verbose|--to=[A-Za-z0-9.]+|--remote=[A-Za-z0-9._\/-]+)$/D', $arg) !== 1) {
 				throw new Refused('Not an option to hand over: ' . (is_string($arg) ? $arg : get_debug_type($arg)));
 			}
 			$options[] = $arg;
