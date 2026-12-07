@@ -108,7 +108,7 @@ Released 2026-11-30
    a user's personal whitelist or blacklist entry no longer decides for the other
    recipients of a mail.
 2. **Recommended**: run the cron jobs as `rqwatch` instead of root.\
-    Change the user in `/etc/cron.d/rqwatch` (as in `contrib/cron`), then run once:
+   Change the user in `/etc/cron.d/rqwatch` (as in `contrib/cron`), then run once:
    ```
    chown -R rqwatch:rqwatch /var/www/html/rqwatch/logs /var/www/html/rqwatch/tmp /var/www/html/rqwatch/web/maps
    ```
@@ -196,7 +196,7 @@ Released 2026-10-13
 
 #### Before upgrading
 1. Replace `CHANGE_ME_` API passwords in `.env`. Mail import and remote get/release
-   stops working until they are changed:
+   stop working until they are changed:
    ```
    grep -nE '^(RSPAMD|MAIL)_API_PASS=CHANGE_ME_' .env
    ```
