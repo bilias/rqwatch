@@ -254,6 +254,7 @@ final class Release
 	 */
 	private static function git(string $dir, array $args): string {
 		$pipes = [];
+		// nosemgrep: semgrep-rules.php.lang.security.exec-use -- argument list, no shell; fixed git arguments
 		$process = proc_open(['git', ...$args], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $dir);
 		$output = $process === false || !isset($pipes[1]) ? false : stream_get_contents($pipes[1]);
 		if (isset($pipes[1])) {

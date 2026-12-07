@@ -85,6 +85,7 @@ final class Git
 	/** @param list<string> $args */
 	public function run(array $args): GitResult {
 		$pipes = [];
+		// nosemgrep: semgrep-rules.php.lang.security.exec-use -- argument list, no shell; --to and --remote are checked before use
 		$process = proc_open(
 			['git', ...$args],
 			[0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
@@ -405,6 +406,7 @@ final class ProcessRunner implements Runner
 	 */
 	private function exec(array $command, array $descriptors): int {
 		$pipes = [];
+		// nosemgrep: semgrep-rules.php.lang.security.exec-use -- argument list, no shell; callers build it from constants and checked options
 		$process = proc_open($command, $descriptors, $pipes, $this->dir);
 		return $process === false ? 127 : proc_close($process);
 	}
