@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 // Fuzz target (qa/fuzz.sh): the Twig filters whose output is raw HTML
 // (is_safe): RqwatchExtension::markHomoglyphs() (the mail's Subject and MIME
-// From on the detail page) and linkify() (flash messages). With their own
+// From on the detail page) and linkify(). With their own
 // markup taken out, no <, >, " or ' is left; a link is http(s) and shows
 // its own address; and the text comes back whole, an invalid byte as U+FFFD
 // as htmlspecialchars() shows it (markHomoglyphs(): as ?, and no invisible

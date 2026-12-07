@@ -3,7 +3,7 @@
 	{% for label, messages in flashes %}
 		{% for message in messages %}
 			<div class="flash-{{ label }}">
-				{{ message|linkify|nl2br }}
+				{{ message|nl2br }}
 			</div>
 		{% endfor %}
 	{% endfor %}

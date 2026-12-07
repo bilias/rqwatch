@@ -2,6 +2,9 @@
 
 ## Master Dev Branch
 
+### 2026-12-07
+- Flash messages show URLs as plain text, not as links
+
 ## Version v2.2.2 - Released: 2026-12-06
 
 ### 2026-12-06
