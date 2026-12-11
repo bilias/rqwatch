@@ -3,6 +3,7 @@
 ## Master Dev Branch
 
 ### 2026-12-11
+- OpenID Connect: the provider's logout button is shown only when its end_session_endpoint is an http(s) URL
 - Fuzzy search: a search for 0 keeps its text on the next pages
 - Fuzzy list: sort by learned date, number of hits or last hit, ascending or descending, from the column headers
 

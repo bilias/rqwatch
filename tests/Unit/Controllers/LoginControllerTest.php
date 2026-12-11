@@ -22,7 +22,8 @@
  it, creating the user the first time and keeping the ID token, but
  never as the local 'admin'. Logout needs its token and clears the
  session: to the login page, or for an OpenID Connect login to the
- provider (RP-initiated) or back with a link to its logout.
+ provider (RP-initiated) or back with a link to its logout, shown only
+ for an http(s) URL (else logged).
  OpenIDConnectClientException lives in the jumbojett library's client file
  (1.0), whose implicitly nullable parameters PHP 8.4 deprecates as the file
  loads: those deprecations, not rqwatch's, are ignored here.
@@ -617,6 +618,40 @@ final class LoginControllerTest extends ControllerTestCase
 			<input type="hidden" name="post_logout_redirect_uri" value="https://rq.example.org/login">
 			<button type="submit">Log out from 'OpenID Connect'</button>
 			HTML, html_entity_decode($html));
+		$this->assertFalse($request->getSession()->has('openidc_logout_url'));
+	}
+
+	// http too, in any case; nothing is logged for it, nor for no URL at all
+	public function testProviderLogoutLinkHttp(): void {
+		$this->setEnv('OPENIDC_AUTH_ENABLED', 'true');
+		$request = self::request('https://rq.example.org/login', ['openidc_logout_url' => 'HTTP://idp.example.org/logout']);
+		$html = html_entity_decode((string) $this->login($request)->login()->getContent());
+		$this->assertStringContainsString('<form method="post" action="HTTP://idp.example.org/logout">', $html);
+		$html = (string) $this->login(self::request('https://rq.example.org/login'))->login()->getContent();
+		$this->assertStringNotContainsString('Log out from', $html);
+		$this->assertSame([], $this->log->lines);
+	}
+
+	/** @return array<string, array{mixed}> what the session holds as the provider's logout URL */
+	public static function badLogoutUrls(): array {
+		return [
+			'a script' => ['javascript:alert(1)'],
+			'a script naming a URL' => ['javascript:alert(1)//https://idp.example.org/logout'],
+			'another scheme' => ['ftp://idp.example.org/logout'],
+			'no scheme' => ['idp.example.org/logout'],
+			'empty' => [''],
+			'not text' => [['https://idp.example.org/logout']],
+		];
+	}
+
+	// the provider's end_session_endpoint is the form's action only as an http(s) URL
+	#[DataProvider('badLogoutUrls')]
+	public function testProviderLogoutLinkRefused(mixed $url): void {
+		$this->setEnv('OPENIDC_AUTH_ENABLED', 'true');
+		$request = self::request('https://rq.example.org/login', ['openidc_logout_url' => $url]);
+		$html = (string) $this->login($request)->login()->getContent();
+		$this->assertStringNotContainsString('Log out from', $html);
+		$this->assertSame(['warning OPENIDC end_session_endpoint is not an http(s) URL: no logout button shown'], $this->log->lines);
 		$this->assertFalse($request->getSession()->has('openidc_logout_url'));
 	}
 

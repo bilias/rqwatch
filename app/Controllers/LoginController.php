@@ -253,9 +253,14 @@ final class LoginController extends ViewController
 		}
 
 		// the fields of the provider's logout form (RP-Initiated Logout takes GET
-		// and POST): this client and the way back; login.twig shows it with a URL
-		/** @var mixed $openidcLogoutUrl */
-		$openidcLogoutUrl = $this->session->get('openidc_logout_url');
+		// and POST): this client and the way back; login.twig shows it with a URL,
+		// the provider's end_session_endpoint: its form's action only as an http(s) URL
+		/** @var mixed $stored */
+		$stored = $this->session->get('openidc_logout_url');
+		$openidcLogoutUrl = is_string($stored) && preg_match('~^https?://~i', $stored) === 1 ? $stored : null;
+		if ($stored !== null && $openidcLogoutUrl === null) {
+			$this->fileLogger->warning("OPENIDC end_session_endpoint is not an http(s) URL: no logout button shown");
+		}
 		$openidcLogoutFields = [];
 		if (Helper::env_bool('OPENIDC_AUTH_ENABLED')) {
 			$clientId = Helper::env_string('OPENIDC_CLIENT_ID');
