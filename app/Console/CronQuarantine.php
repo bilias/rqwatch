@@ -199,7 +199,7 @@ final class CronQuarantine extends RqwatchCliCommand
 			return;
 		}
 
-		$cutoff = min(date('Y-m-d', (int) strtotime("-{$days} days")), date('Y-m-d', (int) strtotime('-1 day')));
+		$cutoff = min(date('Y-m-d', (int) strtotime("-{$days} days")), date('Y-m-d', strtotime('-1 day')));
 
 		foreach ($entries as $day) {
 			$dayDir = $rootReal . DIRECTORY_SEPARATOR . $day;

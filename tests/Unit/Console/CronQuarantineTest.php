@@ -155,9 +155,9 @@ final class CronQuarantineTest extends UnitTestCase
 	}
 
 	public function testNothingToClean(): void {
-		$before = date('Y-m-d H:i:s', (int) strtotime('-366 days'));
+		$before = date('Y-m-d H:i:s', strtotime('-366 days'));
 		[$status, $display] = $this->cron([]);
-		$after = date('Y-m-d H:i:s', (int) strtotime('-366 days'));
+		$after = date('Y-m-d H:i:s', strtotime('-366 days'));
 		$cutoff = $this->cutoff($display);
 		$this->assertGreaterThanOrEqual($before, $cutoff);
 		$this->assertLessThanOrEqual($after, $cutoff);

@@ -130,7 +130,7 @@ final class CronCleanupDbTest extends UnitTestCase
 			"info cron:cleanupdb 3 entries found in database before {$cutoff}",
 			'info cron:cleanupdb 3 entries deleted from database',
 		], $this->log->lines);
-		$day = date('Y-m-d', (int) strtotime('-400 days'));
+		$day = date('Y-m-d', strtotime('-400 days'));
 		$this->assertSame(['select count(*) as aggregate from `mail_logs` where `created_day` < ?', [$day]], $this->db->selects[0] ?? null);
 		$this->assertSame(['select `id`, `qid` from `mail_logs` where `created_day` < ? order by `id` asc limit 2', [$day]], $this->db->selects[1] ?? null);
 	}
@@ -209,7 +209,7 @@ final class CronCleanupDbTest extends UnitTestCase
 	public function testDefaultDays(): void {
 		$this->setEnv('DATABASE_DAYS', null);
 		$this->cron([]);
-		$this->assertSame(date('Y-m-d', (int) strtotime('-366 days')), $this->db->selects[0][1][0] ?? null);
+		$this->assertSame(date('Y-m-d', strtotime('-366 days')), $this->db->selects[0][1][0] ?? null);
 	}
 
 	public function testAlreadyRunning(): void {

@@ -85,7 +85,7 @@ final class CronUpdateMapFilesRunTest extends MapDatabaseTestCase
 		$this->activity = array_fill_keys(self::BUILT_IN, '2026-11-20 10:00:00');
 		unset($this->activity['ip_blacklist']);
 		foreach (self::BUILT_IN as $map) {
-			file_put_contents("{$this->dir}/{$map}.txt", '# Last-Modified: ' . gmdate('D, d M Y H:i:s', (int) strtotime('2026-11-20 10:00:00')) . " GMT\n");
+			file_put_contents("{$this->dir}/{$map}.txt", '# Last-Modified: ' . gmdate('D, d M Y H:i:s', strtotime('2026-11-20 10:00:00')) . " GMT\n");
 		}
 		[$status, $display] = $this->cron();
 		$this->assertSame(Command::SUCCESS, $status);

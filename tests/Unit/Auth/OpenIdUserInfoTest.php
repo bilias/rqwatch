@@ -31,28 +31,13 @@ use Tests\Unit\UnitTestCase;
 
 final class OpenIdUserInfoTest extends UnitTestCase
 {
-	/** @var array<non-empty-string, string|null> */
-	private array $env = [];
-
+	// unset for each test; UnitTestCase::tearDown() restores them
 	#[\Override]
 	protected function setUp(): void {
 		parent::setUp();
 		foreach (['OPENIDC_REQUIRE_VERIFIED_EMAIL', 'OPENIDC_DEBUG_CLAIMS', 'OPENIDC_ADMINS'] as $key) {
-			$this->env[$key] = isset($_ENV[$key]) && is_string($_ENV[$key]) ? $_ENV[$key] : null;
-			unset($_ENV[$key]);
+			$this->setEnv($key, null);
 		}
-	}
-
-	#[\Override]
-	protected function tearDown(): void {
-		foreach ($this->env as $key => $value) {
-			if ($value === null) {
-				unset($_ENV[$key]);
-			} else {
-				$_ENV[$key] = $value;
-			}
-		}
-		parent::tearDown();
 	}
 
 	public function testLogin(): void {

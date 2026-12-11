@@ -127,7 +127,7 @@ final class RetentionTest extends IntegrationTestCase
 		$odd = self::rawMailDir("{$q}/{$day}/RETODD{$tag}");
 		file_put_contents("{$odd}/notes.txt", 'not a mail directory');
 		// within QUARANTINE_DAYS: may still be waiting in the spool
-		$recent = self::rawMailDir($q . '/' . date('Y-m-d', (int) strtotime('-2 days')) . "/RETRECENT{$tag}");
+		$recent = self::rawMailDir($q . '/' . date('Y-m-d', strtotime('-2 days')) . "/RETRECENT{$tag}");
 
 		try {
 			$listed = self::cli('cron:quarantine', '-p', '-s');
