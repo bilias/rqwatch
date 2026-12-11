@@ -153,8 +153,8 @@ final class FuzzyController extends ViewController
 				'filter' => 'Fuzzy hit',
 				'choice' => "on '{$label}' learned mail",
 				'value' => $row->qid,
-				// by id: a qid can repeat; none once the learned mail is purged
-				'url' => $row->mail_log_id !== null ? $this->url(RouteName::ADMIN_DETAIL, ['type' => 'id', 'value' => $row->mail_log_id]) : null,
+				// the page links the value to this mail (by id: a qid can repeat); none once the learned mail is purged
+				'mail_log_id' => $row->mail_log_id,
 			]],
 			'queryParams' => [],
 			'totalRecords' => $logs->total(),
