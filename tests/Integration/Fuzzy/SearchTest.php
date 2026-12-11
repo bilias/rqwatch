@@ -13,7 +13,8 @@
  match as substrings with LIKE's wildcards escaped, a hash prefix of 8-128 hex
  characters matches the start of a digest, and a QID match also lists the
  records sharing a digest with it. The form posts and redirects to the GET
- results; an invalid value goes back to the list.
+ results; an invalid value goes back to the list. By last hit, the never hit
+ come last both ways (MariaDB sorts NULL first ascending).
 */
 
 namespace Tests\Integration\Fuzzy;
@@ -101,6 +102,25 @@ final class SearchTest extends IntegrationTestCase
 		$this->assertStringEndsWith('/admin/fuzzy', $response['location']);
 	}
 
+	/** @return array<string, array{string, list<int>}> direction, learned mails listed in order */
+	public static function lastHitSorts(): array {
+		return [
+			'earliest hit first' => ['asc', [9901, 9902, 9905, 9904, 9903]],
+			'latest hit first' => ['desc', [9902, 9901, 9905, 9904, 9903]],
+		];
+	}
+
+	/** @param list<int> $expected */
+	#[DataProvider('lastHitSorts')]
+	public function testSortByLastHit(string $dir, array $expected): void {
+		$hit = self::db()->prepare('UPDATE mail_log_fuzzy SET hits = 1, last_hit_at = ? WHERE mail_log_id = ?');
+		$hit->execute(['2026-11-01 10:00:00', 9901]);
+		$hit->execute(['2026-11-10 10:00:00', 9902]);
+		$response = self::client('admin')->get('/admin/fuzzy/search?' . http_build_query(['q' => 'Q990', 'sort' => 'last', 'dir' => $dir]));
+		$this->assertSame(200, $response['status']);
+		$this->assertSame($expected, $this->listedInOrder($response['body']));
+	}
+
 	public function testFormRedirectsToResults(): void {
 		$admin = self::client('admin');
 		$token = WebClient::match('/name="' . self::FORM . '\[_token\]"[^>]*value="([^"]+)"/', $admin->get('/admin/fuzzy')['body']);
@@ -119,8 +139,8 @@ final class SearchTest extends IntegrationTestCase
 		return sprintf('%02x', 0xa0 + $n) . str_repeat('0', 126);
 	}
 
-	/** @return list<int> the learned mails of this test listed on the page, in id order */
-	private function listed(string $body): array {
+	/** @return list<int> the learned mails of this test listed on the page, in page order */
+	private function listedInOrder(string $body): array {
 		preg_match_all('~/admin/fuzzy/unlearn/(\d+)~', $body, $m);
 		$listed = [];
 		foreach ($m[1] as $record) {
@@ -128,6 +148,12 @@ final class SearchTest extends IntegrationTestCase
 				$listed[] = $this->records[(int) $record];
 			}
 		}
+		return $listed;
+	}
+
+	/** @return list<int> the learned mails of this test listed on the page, in id order */
+	private function listed(string $body): array {
+		$listed = $this->listedInOrder($body);
 		sort($listed);
 		return $listed;
 	}
