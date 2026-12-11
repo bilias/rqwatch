@@ -203,13 +203,14 @@ final class FuzzyService
 	}
 
 	/**
-	 * Newest first, or by last hit ($sort 'hit'): $search in the QID, learned by
+	 * Sorted as sortLearned() says: $search in the QID, learned by
 	 * or server, or a hash prefix. Also the records sharing a digest with a QID
 	 * match (its "Shared with").
 	 *
+	 * @param 'asc'|'desc' $dir
 	 * @return LengthAwarePaginator<int, MailLogFuzzy>
 	 */
-	public function searchLearnedPaginated(string $search, string $url, int $page, int $perPage, string $sort = 'learned'): LengthAwarePaginator {
+	public function searchLearnedPaginated(string $search, string $url, int $page, int $perPage, string $sort = 'learned', string $dir = 'desc'): LengthAwarePaginator {
 		$like = '%' . addcslashes($search, '%_\\') . '%';
 		$table = AppConfig::MAIL_LOG_FUZZY_TABLE;
 
@@ -230,31 +231,49 @@ final class FuzzyService
 				}
 			});
 
-		return self::sortLearned($query, $sort)
+		return self::sortLearned($query, $sort, $dir)
 			->paginate($perPage, ['*'], 'page', $page)
 			->withPath($url)
-			->appends(array_filter(['q' => $search, 'sort' => $sort === 'hit' ? 'hit' : null]));
+			->appends(array_filter(['q' => $search]) + self::sortQuery($sort, $dir));
 	}
 
-	// newest first, or by last hit ($sort 'hit'); rows outlive their mail_logs row
-	/** @return LengthAwarePaginator<int, MailLogFuzzy> */
-	public function getLearnedPaginated(string $url, int $page, int $perPage, string $sort = 'learned'): LengthAwarePaginator {
-		return self::sortLearned(MailLogFuzzy::query(), $sort)
+	// sorted as sortLearned() says; rows outlive their mail_logs row
+	/**
+	 * @param 'asc'|'desc' $dir
+	 * @return LengthAwarePaginator<int, MailLogFuzzy>
+	 */
+	public function getLearnedPaginated(string $url, int $page, int $perPage, string $sort = 'learned', string $dir = 'desc'): LengthAwarePaginator {
+		return self::sortLearned(MailLogFuzzy::query(), $sort, $dir)
 			->paginate($perPage, ['*'], 'page', $page)
 			->withPath($url)
-			->appends(array_filter(['sort' => $sort === 'hit' ? 'hit' : null]));
+			->appends(self::sortQuery($sort, $dir));
 	}
 
-	// 'hit': latest hit first, never hit last; otherwise newest learned first
+	// the ?sort= and ?dir= of a learned list URL, the defaults (learned, desc) left out
+	/** @return array<string, string> */
+	public static function sortQuery(string $sort, string $dir): array {
+		$query = [];
+		if ($sort !== 'learned') {
+			$query['sort'] = $sort;
+		}
+		if ($dir !== 'desc') {
+			$query['dir'] = $dir;
+		}
+		return $query;
+	}
+
+	// 'count': by number of hits; 'last': by last hit, never hit last both ways; otherwise by learned
 	/**
 	 * @param Builder<MailLogFuzzy> $query
+	 * @param 'asc'|'desc' $dir
 	 * @return Builder<MailLogFuzzy>
 	 */
-	private static function sortLearned(Builder $query, string $sort): Builder {
-		if ($sort === 'hit') {
-			$query->orderByRaw('last_hit_at IS NULL')->orderByDesc('last_hit_at');
-		}
-		return $query->orderByDesc('id');
+	private static function sortLearned(Builder $query, string $sort, string $dir): Builder {
+		return match ($sort) {
+			'count' => $query->orderBy('hits', $dir)->orderByDesc('id'),
+			'last' => $query->orderByRaw('last_hit_at IS NULL')->orderBy('last_hit_at', $dir)->orderByDesc('id'),
+			default => $query->orderBy('id', $dir),
+		};
 	}
 
 	// learn on this node, or through the API of the node that stores the mail

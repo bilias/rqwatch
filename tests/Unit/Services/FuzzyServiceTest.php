@@ -14,8 +14,9 @@
  server with no fuzzy_url in API_SERVERS (logged). learnLocal() refuses a
  mail that is not stored; a mail without a qid is named ''. Hits show
  once their migration has run, labelled by their symbol in upper case.
- The learned list sorts newest first, or by latest hit with the never hit
- last: by the SQL it builds, on a MySQL connection that is never opened.
+ The learned list sorts by learned, number of hits or last hit (never hit
+ last both ways), up or down: by the SQL it builds, on a MySQL connection
+ that is never opened. Its URLs leave the default sort out.
 */
 
 namespace Tests\Unit\Services;
@@ -184,23 +185,47 @@ final class FuzzyServiceTest extends UnitTestCase
 		$this->assertTrue(FuzzyService::hitsEnabled());
 	}
 
-	/** @return array<string, array{string, non-empty-string}> */
+	/** @return array<string, array{string, 'asc'|'desc', non-empty-string}> */
 	public static function sorts(): array {
 		return [
-			'hit' => ['hit', 'order by last_hit_at IS NULL, `last_hit_at` desc, `id` desc'],
-			'newest' => ['', 'order by `id` desc'],
-			'anything else' => ['Hit', 'order by `id` desc'],
+			'newest' => ['learned', 'desc', 'order by `id` desc'],
+			'oldest' => ['learned', 'asc', 'order by `id` asc'],
+			'most hits' => ['count', 'desc', 'order by `hits` desc, `id` desc'],
+			'fewest hits' => ['count', 'asc', 'order by `hits` asc, `id` desc'],
+			'latest hit' => ['last', 'desc', 'order by last_hit_at IS NULL, `last_hit_at` desc, `id` desc'],
+			'earliest hit' => ['last', 'asc', 'order by last_hit_at IS NULL, `last_hit_at` asc, `id` desc'],
+			'the old hit' => ['hit', 'desc', 'order by `id` desc'],
+			'anything else' => ['Count', 'asc', 'order by `id` asc'],
 		];
 	}
 
-	/** @param non-empty-string $order */
+	/**
+	 * @param 'asc'|'desc' $dir
+	 * @param non-empty-string $order
+	 */
 	#[DataProvider('sorts')]
-	public function testSortLearned(string $sort, string $order): void {
+	public function testSortLearned(string $sort, string $dir, string $order): void {
 		$capsule = new Capsule();
 		$capsule->addConnection(['driver' => 'mysql', 'host' => '192.0.2.1', 'database' => 'rqwatch', 'username' => 'none', 'password' => 'none']);
 		$capsule->bootEloquent();
 		/** @var Builder<MailLogFuzzy> $query */
-		$query = (new ReflectionMethod(FuzzyService::class, 'sortLearned'))->invoke(null, MailLogFuzzy::query(), $sort);
+		$query = (new ReflectionMethod(FuzzyService::class, 'sortLearned'))->invoke(null, MailLogFuzzy::query(), $sort, $dir);
 		$this->assertStringEndsWith($order, $query->toSql());
+	}
+
+	/** @return array<string, array{string, string, array<string, string>}> */
+	public static function sortQueries(): array {
+		return [
+			'default' => ['learned', 'desc', []],
+			'oldest' => ['learned', 'asc', ['dir' => 'asc']],
+			'most hits' => ['count', 'desc', ['sort' => 'count']],
+			'earliest hit' => ['last', 'asc', ['sort' => 'last', 'dir' => 'asc']],
+		];
+	}
+
+	/** @param array<string, string> $query */
+	#[DataProvider('sortQueries')]
+	public function testSortQuery(string $sort, string $dir, array $query): void {
+		$this->assertSame($query, FuzzyService::sortQuery($sort, $dir));
 	}
 }

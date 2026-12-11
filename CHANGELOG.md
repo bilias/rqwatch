@@ -2,6 +2,9 @@
 
 ## Master Dev Branch
 
+### 2026-12-11
+- Fuzzy list: sort by learned date, number of hits or last hit, ascending or descending, from the column headers
+
 ### 2026-12-07
 - Flash messages show URLs as plain text, not as links
 

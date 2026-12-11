@@ -14,17 +14,11 @@
 			{% if totalRecords > items_per_page %}
 				| Displaying {{ items_per_page }}/page
 			{% endif %}
-			| sorted by {{ sort == 'hit' ? 'last hit' : 'learned date' }}
-			{% if search or fuzzy_hits %}
+			| sorted by {{ {learned: 'learned date', count: 'number of hits', last: 'last hit'}[sort] }} ({{ dir == 'asc' ? 'ascending' : 'descending' }})
+			{% if search %}
 				<div id="inside_links">
 					<ul>
-						{% if search %}
-							<li><a href='{{ route('ADMIN_FUZZY') }}{{ sort == 'hit' ? '?sort=hit' }}'>Show all learned mails</a></li>
-						{% endif %}
-						{% if fuzzy_hits %}
-							{% set other = sort == 'hit' ? null : 'hit' %}
-							<li><a href='{{ search ? route('ADMIN_FUZZY_SEARCH') ~ '?' ~ {q: search, sort: other}|url_encode : route('ADMIN_FUZZY') ~ (other ? '?sort=hit') }}'>Sort by {{ other ? 'last hit' : 'learned date' }}</a></li>
-						{% endif %}
+						<li><a href='{{ sort_links.all }}'>Show all learned mails</a></li>
 					</ul>
 				</div>
 			{% endif %}
@@ -40,7 +34,8 @@
 			<div>
 				<table border='0' align='center' cellpadding='5' cellspacing='1' class='mail rowhover'>
 					<thead><tr>
-							<th>Learned</th>
+							{% set arrow = dir == 'asc' ? ' ▲' : ' ▼' %}
+							<th><a href='{{ sort_links.learned }}'>Learned{{ sort == 'learned' ? arrow }}</a></th>
 							<th>QID</th>
 							<th>Server</th>
 							<th>List</th>
@@ -49,8 +44,8 @@
 							<th>Weight</th>
 							<th>Hashes</th>
 							{% if fuzzy_hits %}
-								<th>Hits</th>
-								<th>Last hit</th>
+								<th><a href='{{ sort_links.count }}'>Hits{{ sort == 'count' ? arrow }}</a></th>
+								<th><a href='{{ sort_links.last }}'>Last hit{{ sort == 'last' ? arrow }}</a></th>
 							{% endif %}
 							<th>Shared with</th>
 							<th>Learned by</th>

@@ -51,12 +51,12 @@ final class FuzzyController extends ViewController
 
 		$page = $this->request->query->getInt('page', 1);
 		$fuzzy = new FuzzyService();
-		$sort = $this->listSort();
+		[$sort, $dir] = $this->listSort();
 		$learned = $fuzzy->getLearnedPaginated(
-			$this->url(RouteName::ADMIN_FUZZY), $page, $this->items_per_page, $sort
+			$this->url(RouteName::ADMIN_FUZZY), $page, $this->items_per_page, $sort, $dir
 		);
 
-		return $this->renderList($fuzzy, $learned, $qidform, null, $sort);
+		return $this->renderList($fuzzy, $learned, $qidform, null, $sort, $dir);
 	}
 
 	// the search form posts here and is redirected to GET ?q=, the results page
@@ -92,12 +92,12 @@ final class FuzzyController extends ViewController
 
 		$page = $this->request->query->getInt('page', 1);
 		$fuzzy = new FuzzyService();
-		$sort = $this->listSort();
+		[$sort, $dir] = $this->listSort();
 		$learned = $fuzzy->searchLearnedPaginated(
-			$search, $this->url(RouteName::ADMIN_FUZZY_SEARCH), $page, $this->items_per_page, $sort
+			$search, $this->url(RouteName::ADMIN_FUZZY_SEARCH), $page, $this->items_per_page, $sort, $dir
 		);
 
-		return $this->renderList($fuzzy, $learned, $qidform, $search, $sort);
+		return $this->renderList($fuzzy, $learned, $qidform, $search, $sort, $dir);
 	}
 
 	// the mails that hit learned mail $id, the fuzzy list's Hits link
@@ -170,9 +170,40 @@ final class FuzzyController extends ViewController
 		]));
 	}
 
-	// ?sort=hit: by last hit, once the fuzzy hits migration has added the column
-	private function listSort(): string {
-		return $this->request->query->get('sort') === 'hit' && FuzzyService::hitsEnabled() ? 'hit' : 'learned';
+	// ?sort=count|last (by hits once the fuzzy hits migration has added the columns), ?dir=asc
+	/** @return array{'learned'|'count'|'last', 'asc'|'desc'} */
+	private function listSort(): array {
+		$sort = match ($this->request->query->get('sort')) {
+			'count' => 'count',
+			'last' => 'last',
+			default => 'learned',
+		};
+		if (!FuzzyService::hitsEnabled()) {
+			$sort = 'learned';
+		}
+		return [$sort, $this->request->query->get('dir') === 'asc' ? 'asc' : 'desc'];
+	}
+
+	// the list or search URL with the sort; a column header flips its own direction, starts another descending
+	/** @return array{all: string, learned: string, count: string, last: string} */
+	private function sortLinks(?string $search, string $sort, string $dir): array {
+		$route = $search !== null ? RouteName::ADMIN_FUZZY_SEARCH : RouteName::ADMIN_FUZZY;
+		$base = $search !== null ? ['q' => $search] : [];
+		$header = fn (string $column): string => $this->listUrl($route,
+			$base + FuzzyService::sortQuery($column, $column === $sort && $dir === 'desc' ? 'asc' : 'desc'));
+
+		return [
+			'all' => $this->listUrl(RouteName::ADMIN_FUZZY, FuzzyService::sortQuery($sort, $dir)),
+			'learned' => $header('learned'),
+			'count' => $header('count'),
+			'last' => $header('last'),
+		];
+	}
+
+	// no trailing ? when the sort is the default
+	/** @param array<string, string> $query */
+	private function listUrl(RouteName $route, array $query): string {
+		return $query === [] ? $this->url($route) : $this->urlWithQuery($route, $query);
 	}
 
 	public function learn(int $id, int $flag): RedirectResponse {
@@ -316,7 +347,7 @@ final class FuzzyController extends ViewController
 	}
 
 	/** @param LengthAwarePaginator<int, MailLogFuzzy> $learned */
-	private function renderList(FuzzyService $fuzzy, LengthAwarePaginator $learned, FormInterface $qidform, ?string $search, string $sort = 'learned'): Response {
+	private function renderList(FuzzyService $fuzzy, LengthAwarePaginator $learned, FormInterface $qidform, ?string $search, string $sort, string $dir): Response {
 		$searchForm = FuzzySearchForm::create($this->formFactory, $this->request, $this->urlGenerator,
 			$search !== null ? ['search' => $search] : null);
 
@@ -325,6 +356,8 @@ final class FuzzyController extends ViewController
 			'fuzzysearchform' => $searchForm->createView(),
 			'search' => $search,
 			'sort' => $sort,
+			'dir' => $dir,
+			'sort_links' => $this->sortLinks($search, $sort, $dir),
 			'learned' => $learned,
 			'shared' => $fuzzy->sharedWith($learned),
 			'fuzzy_flags' => FuzzyService::flags(),

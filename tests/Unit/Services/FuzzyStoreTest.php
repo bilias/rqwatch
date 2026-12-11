@@ -13,7 +13,8 @@
  MockHttpClient through ApiClient's seam. A stored mail matched the learned
  mails holding a digest of its fuzzy hashes, its own learn left out. The
  learned mails: by mail, those unchanged for n days (of one server), purged
- one by one and logged; listed newest first, or by last hit, searched in
+ one by one and logged; listed by learned, number of hits or last hit, up
+ or down (the URL keeps any but the default), searched in
  the QID, learner and server, the QIDs sharing a digest, and a hash prefix.
  Per learned mail, the others sharing a digest (oldest first), its digests
  others hold, the holders of a digest none of its own list holds (whose
@@ -273,14 +274,14 @@ final class FuzzyStoreTest extends UnitTestCase
 	// a hash prefix, 8 hex digits or more, is also looked for in the hashes, lower case
 	public function testSearchLearnedHash(): void {
 		$this->fuzzy = [['id' => 4, 'qid' => 'L4']];
-		$learned = (new FuzzyService())->searchLearnedPaginated('Ab12cd34', '/fuzzy', 2, 10, 'hit');
+		$learned = (new FuzzyService())->searchLearnedPaginated('Ab12cd34', '/fuzzy', 2, 10, 'last');
 		$like = array_fill(0, 4, '%Ab12cd34%');
 		$this->assertSame([
 			['select count(*) as aggregate from `mail_log_fuzzy` where ' . self::SEARCH . ' or `hashes` like ?)', [...$like, '%"ab12cd34%']],
 			['select * from `mail_log_fuzzy` where ' . self::SEARCH . ' or `hashes` like ?) order by last_hit_at IS NULL, `last_hit_at` desc, `id` desc limit 10 offset 10',
 				[...$like, '%"ab12cd34%']],
 		], $this->db->selects);
-		$this->assertSame([1, 10, '/fuzzy?q=Ab12cd34&sort=hit&page=1'], [$learned->total(), $learned->perPage(), $learned->url(1)]);
+		$this->assertSame([1, 10, '/fuzzy?q=Ab12cd34&sort=last&page=1'], [$learned->total(), $learned->perPage(), $learned->url(1)]);
 	}
 
 	/** @return array<string, array{string}> */
@@ -305,11 +306,13 @@ final class FuzzyStoreTest extends UnitTestCase
 		$this->assertSame('/fuzzy?q=50%25_a%5C&page=1', $learned->url(1));
 	}
 
-	/** @return array<string, array{string, string, string}> sort, order, the page's url */
+	/** @return array<string, array{string, 'asc'|'desc', string, string}> sort, direction, order, the page's url */
 	public static function sorts(): array {
 		return [
-			'learned' => ['learned', ' order by `id` desc', '/fuzzy?page=1'],
-			'hit' => ['hit', ' order by last_hit_at IS NULL, `last_hit_at` desc, `id` desc', '/fuzzy?sort=hit&page=1'],
+			'newest' => ['learned', 'desc', ' order by `id` desc', '/fuzzy?page=1'],
+			'oldest' => ['learned', 'asc', ' order by `id` asc', '/fuzzy?dir=asc&page=1'],
+			'most hits' => ['count', 'desc', ' order by `hits` desc, `id` desc', '/fuzzy?sort=count&page=1'],
+			'earliest hit' => ['last', 'asc', ' order by last_hit_at IS NULL, `last_hit_at` asc, `id` desc', '/fuzzy?sort=last&dir=asc&page=1'],
 		];
 	}
 
@@ -319,10 +322,11 @@ final class FuzzyStoreTest extends UnitTestCase
 		$this->assertSame('/fuzzy?page=1', (new FuzzyService())->searchLearnedPaginated('', '/fuzzy', 1, 10)->url(1));
 	}
 
+	/** @param 'asc'|'desc' $dir */
 	#[DataProvider('sorts')]
-	public function testGetLearned(string $sort, string $order, string $url): void {
+	public function testGetLearned(string $sort, string $dir, string $order, string $url): void {
 		$this->fuzzy = [['id' => 4, 'qid' => 'L4']];
-		$learned = (new FuzzyService())->getLearnedPaginated('/fuzzy', 3, 5, $sort);
+		$learned = (new FuzzyService())->getLearnedPaginated('/fuzzy', 3, 5, $sort, $dir);
 		$this->assertSame([['select count(*) as aggregate from `mail_log_fuzzy`', []], ["select * from `mail_log_fuzzy`{$order} limit 5 offset 10", []]], $this->db->selects);
 		$this->assertSame($url, $learned->url(1));
 	}

@@ -12,8 +12,9 @@
  The fuzzy pages and actions, on RecordingDatabase, rspamd's controller a
  MockHttpClient through ApiClient's seam. Admin only, with fuzzy learning
  enabled; the actions need their CSRF token too. The list of learned
- mails, newest first or by last hit (once that migration is done), and a
- search of it as a GET page of ?q= that the search form posts to. The
+ mails, newest first or as its column headers sort it (by hits once that
+ migration is done; anything unknown is the default), and a search of it
+ as a GET page of ?q= that the search form posts to. The
  mails that hit a learned mail, said when fewer than its hits are left
  (needs the hit mails migration). Learning a mail as a flag, with the
  list's weight or one given (1-65535), back to its detail, said; a mail
@@ -123,7 +124,11 @@ final class FuzzyControllerTest extends ControllerTestCase
 		$html = $this->html($this->fuzzyController($request)->showAll());
 		$this->assertFramed($html, 'Fuzzy');
 		$this->assertStringContainsString('Fuzzy learned mails: 1', $html);
-		$this->assertStringContainsString('sorted by learned date', $html);
+		$this->assertStringContainsString('sorted by learned date (descending)', $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy?dir=asc'>Learned ▼</a>", $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy?sort=count'>Hits</a>", $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy?sort=last'>Last hit</a>", $html);
+		$this->assertStringNotContainsString('Show all learned mails', $html);
 		$this->assertStringContainsString('>Q1</a>', $html);
 		$this->assertStringContainsString('name="fuzzy_search_form[search]"', $html);
 		$this->assertSame('select * from `mail_log_fuzzy` order by `id` desc limit 50 offset 0', $this->selected('limit 50 offset')[0] ?? null);
@@ -144,18 +149,57 @@ final class FuzzyControllerTest extends ControllerTestCase
 
 	public function testListByLastHit(): void {
 		$this->learnedList();
-		$request = self::request('/admin/fuzzy', self::ADMIN, ['sort' => 'hit', 'page' => 2]);
+		$request = self::request('/admin/fuzzy', self::ADMIN, ['sort' => 'last', 'page' => 2]);
 		$html = $this->html($this->fuzzyController($request)->showAll());
-		$this->assertStringContainsString('sorted by last hit', $html);
+		$this->assertStringContainsString('sorted by last hit (descending)', $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy?sort=last&amp;dir=asc'>Last hit ▼</a>", $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy'>Learned</a>", $html);
 		$this->assertSame('select * from `mail_log_fuzzy` order by last_hit_at IS NULL, `last_hit_at` desc, `id` desc limit 50 offset 50', $this->selected('limit 50 offset')[0] ?? null);
 	}
 
-	// before the hits migration there is no last hit to sort by
-	public function testListByLastHitNeedsMigration(): void {
+	// the pages keep the sort
+	public function testListByFewestHits(): void {
+		Config::set('items_per_page', 1);
+		$this->learnedList(2);
+		$request = self::request('/admin/fuzzy', self::ADMIN, ['sort' => 'count', 'dir' => 'asc']);
+		$html = $this->html($this->fuzzyController($request)->showAll());
+		$this->assertStringContainsString('sorted by number of hits (ascending)', $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy?sort=count'>Hits ▲</a>", $html);
+		$this->assertStringContainsString('sort=count&amp;dir=asc&amp;page=2', $html);
+		$this->assertSame('select * from `mail_log_fuzzy` order by `hits` asc, `id` desc limit 1 offset 0', $this->selected('limit 1 offset')[0] ?? null);
+	}
+
+	/** @return array<string, array{array<string, string>}> */
+	public static function unknownSorts(): array {
+		return [
+			'the old sort by last hit' => [['sort' => 'hit']],
+			'upper case' => [['sort' => 'COUNT', 'dir' => 'ASC']],
+			'no such direction' => [['dir' => 'up']],
+		];
+	}
+
+	/** @param array<string, string> $query */
+	#[DataProvider('unknownSorts')]
+	public function testListUnknownSort(array $query): void {
+		$this->learnedList();
+		$html = $this->html($this->fuzzyController(self::request('/admin/fuzzy', self::ADMIN, $query))->showAll());
+		$this->assertStringContainsString('sorted by learned date (descending)', $html);
+		$this->assertSame('select * from `mail_log_fuzzy` order by `id` desc limit 50 offset 0', $this->selected('limit 50 offset')[0] ?? null);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function hitSorts(): array {
+		return ['number of hits' => ['count'], 'last hit' => ['last']];
+	}
+
+	// before the hits migration there are no hits to sort by, nor their headers
+	#[DataProvider('hitSorts')]
+	public function testListByHitsNeedsMigration(string $sort): void {
 		$this->status->setMigrationState(Migrations::MAIL_LOG_FUZZY_HITS, Migrations::STATUS_RUNNING);
 		$this->learnedList();
-		$html = $this->html($this->fuzzyController(self::request('/admin/fuzzy', self::ADMIN, ['sort' => 'hit']))->showAll());
-		$this->assertStringContainsString('sorted by learned date', $html);
+		$html = $this->html($this->fuzzyController(self::request('/admin/fuzzy', self::ADMIN, ['sort' => $sort, 'dir' => 'asc']))->showAll());
+		$this->assertStringContainsString('sorted by learned date (ascending)', $html);
+		$this->assertStringNotContainsString('?sort=', $html);
 	}
 
 	public function testSearch(): void {
@@ -167,6 +211,20 @@ final class FuzzyControllerTest extends ControllerTestCase
 		$this->assertContains('%Q1%', $this->selected('count(*) as aggregate')[1] ?? []);
 		// no ?page: the first
 		$this->assertStringEndsWith('limit 50 offset 0', $this->selected('limit 50 offset')[0] ?? '');
+		$this->assertStringContainsString("<a href='/admin/fuzzy'>Show all learned mails</a>", $html);
+	}
+
+	// the headers keep the search, Show all keeps the sort
+	public function testSearchSorted(): void {
+		$this->learnedList();
+		$request = self::request('/admin/fuzzy/search', self::ADMIN, ['q' => 'Q1', 'sort' => 'last', 'dir' => 'asc']);
+		$html = $this->html($this->fuzzyController($request)->search());
+		$this->assertStringContainsString('sorted by last hit (ascending)', $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy/search?q=Q1&amp;sort=last'>Last hit ▲</a>", $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy/search?q=Q1&amp;sort=count'>Hits</a>", $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy/search?q=Q1'>Learned</a>", $html);
+		$this->assertStringContainsString("<a href='/admin/fuzzy?sort=last&amp;dir=asc'>Show all learned mails</a>", $html);
+		$this->assertStringEndsWith('order by last_hit_at IS NULL, `last_hit_at` asc, `id` desc limit 50 offset 0', $this->selected('limit 50 offset')[0] ?? '');
 	}
 
 	/** @return array<string, array{string}> */
