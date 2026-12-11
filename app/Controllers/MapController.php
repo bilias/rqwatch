@@ -1135,7 +1135,8 @@ final class MapController extends ViewController
 
 		$configs = MapInventory::getAvailableMapConfigs($this->getRole());
 
-		if ($map_name !== '' && !isset($configs[$map_name])) {
+		// none (every map), or one of the configured maps, named in a map name's characters (the routes, CustomMapConfigForm)
+		if (preg_match('/^[a-z0-9_\-]{0,64}$/D', $map_name) !== 1 || ($map_name !== '' && !isset($configs[$map_name]))) {
 			$this->flashbag->add('error', 'Wrong search Map');
 			return new RedirectResponse($this->getMapsUrl());
 		}

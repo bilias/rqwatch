@@ -1132,6 +1132,33 @@ final class MapControllerTest extends ControllerTestCase
 		$this->assertSame(['error' => [$error]], self::flashes($request));
 	}
 
+	/** @return array<string, array{string}> the name of a configured custom map */
+	public static function badMapNames(): array {
+		return [
+			'a scheme' => ['java:script'],
+			'upper case' => ['Phish'],
+			'a line end' => ["phish\n"],
+			'too long' => [str_repeat('a', 65)],
+		];
+	}
+
+	// a searched map's name is in a map name's characters, whatever is configured
+	#[DataProvider('badMapNames')]
+	public function testSearchMapNameCharacters(string $name): void {
+		$this->custom[] = ['id' => 3, 'map_name' => $name] + $this->custom[0];
+		$request = self::request('/admin/maps/search', self::ADMIN, ['model' => 'MapCustom', 'q' => 'x', 'map' => $name]);
+		$this->assertRedirect($this->url(RouteName::ADMIN_MAPS), $this->maps($request)->searchMapEntry());
+		$this->assertSame(['error' => ['Wrong search Map']], self::flashes($request));
+	}
+
+	// the longest name
+	public function testSearchMapNameLongest(): void {
+		$name = str_repeat('a', 64);
+		$this->custom[] = ['id' => 3, 'map_name' => $name] + $this->custom[0];
+		$request = self::request('/admin/maps/search', self::ADMIN, ['model' => 'MapCustom', 'q' => 'x', 'map' => $name]);
+		$this->assertSame(200, $this->maps($request)->searchMapEntry()->getStatusCode());
+	}
+
 	public function testSearchCustomNothingFound(): void {
 		$this->customEntries = [];
 		$request = self::request('/admin/maps/search', self::ADMIN, ['model' => 'MapCustom', 'q' => 'x']);
