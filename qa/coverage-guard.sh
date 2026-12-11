@@ -12,11 +12,18 @@
 # committed or not, and new files not yet added (composer coverage-guard --
 # HEAD for the uncommitted only, -- v2.2.0 since a tag). It first runs the
 # unit suite with coverage (qa/unit-coverage.sh: needs pcov or Xdebug, and
-# writes coverage-report/). Local only, not CI.
+# writes coverage-report/). The arguments after BASE, or all of them when the
+# first starts with -, go to that phpunit run (composer coverage-guard --
+# HEAD --filter FooTest): a filtered run counts only the tests it runs, so a
+# changed method that only other tests run fails. Local only, not CI.
 set -euo pipefail
 . qa/lib.sh
 
-base=${1:-'@{upstream}'}
+base='@{upstream}'
+if [[ $# -gt 0 && $1 != -* ]]; then
+	base=$1
+	shift
+fi
 if ! git rev-parse --verify --quiet "${base}" >/dev/null; then
 	echo "coverage-guard: no such base: ${base} (name one: composer coverage-guard -- HEAD)" >&2
 	exit 2
@@ -42,7 +49,7 @@ if [[ "${files}" -eq 0 ]]; then
 	exit 0
 fi
 
-bash qa/unit-coverage.sh
+bash qa/unit-coverage.sh "$@"
 
 clover=$(realpath -m "${COVERAGE_OUT:-coverage-report}")/clover.xml
 status=0
