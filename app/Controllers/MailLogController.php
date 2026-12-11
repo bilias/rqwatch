@@ -1105,6 +1105,11 @@ final class MailLogController extends ViewController
 			return new RedirectResponse($this->getHomepageUrl());
 		}
 
+		// the mail's own HTML: shown only as the srcdoc of mail.twig's sandboxed iframe, never in the page
+		/**
+		 * @psalm-taint-escape html
+		 * @psalm-taint-escape has_quotes
+		 */
 		$htmlBody = Helper::normalizeToUtf8($mailobject->getHtmlBody());
 
 		[$mailreleaseform, $mailreleaseform_disabled] = $this->releaseFormView($mailobject->getMailLog());

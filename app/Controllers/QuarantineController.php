@@ -155,6 +155,13 @@ final class QuarantineController extends ViewController
 
 		$this->twigFormView($this->request);
 
+		// the mail's own HTML: shown only as the srcdoc of view.twig's sandboxed iframe, never in the page
+		/**
+		 * @psalm-taint-escape html
+		 * @psalm-taint-escape has_quotes
+		 */
+		$htmlBody = Helper::normalizeToUtf8($mailobject->getHtmlBody());
+
 		$response = $this->tokenResponse($this->twig->render('quarantine/view.twig', [
 			'handle' => $handle,
 			'recipient' => $tokenRow->recipient_email,
@@ -162,7 +169,7 @@ final class QuarantineController extends ViewController
 			'textBody' => $mailobject->getTextBody(),
 			// mailparse stopped reading: parts after its limits are not shown
 			'parts_cut_off' => $mailobject->partsCutOff(),
-			'htmlBody' => Helper::normalizeToUtf8($mailobject->getHtmlBody()),
+			'htmlBody' => $htmlBody,
 			'virus_found' => $mailobject->getVirusFound(),
 			'release_disabled' => $this->releaseDisabled($mailobject->getMailLog()->server),
 			//'released' => (bool) $mailobject->getMailLog()->released,
