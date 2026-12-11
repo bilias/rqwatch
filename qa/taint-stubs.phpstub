@@ -708,6 +708,131 @@ namespace Illuminate\Database {
 	}
 }
 
+namespace Twig\Extension {
+	use Twig\DeprecatedCallableInfo;
+	use Twig\Environment;
+	use Twig\Error\LoaderError;
+	use Twig\Error\RuntimeError;
+	use Twig\Error\SyntaxError;
+	use Twig\ExpressionParser\Infix\ArrowExpressionParser;
+	use Twig\ExpressionParser\Infix\AssignmentExpressionParser;
+	use Twig\ExpressionParser\Infix\BinaryOperatorExpressionParser;
+	use Twig\ExpressionParser\Infix\ConditionalTernaryExpressionParser;
+	use Twig\ExpressionParser\Infix\DotExpressionParser;
+	use Twig\ExpressionParser\Infix\FilterExpressionParser;
+	use Twig\ExpressionParser\Infix\FunctionExpressionParser;
+	use Twig\ExpressionParser\Infix\IsExpressionParser;
+	use Twig\ExpressionParser\Infix\IsNotExpressionParser;
+	use Twig\ExpressionParser\Infix\SquareBracketExpressionParser;
+	use Twig\ExpressionParser\InfixAssociativity;
+	use Twig\ExpressionParser\PrecedenceChange;
+	use Twig\ExpressionParser\Prefix\GroupingExpressionParser;
+	use Twig\ExpressionParser\Prefix\LiteralExpressionParser;
+	use Twig\ExpressionParser\Prefix\SpreadExpressionParser;
+	use Twig\ExpressionParser\Prefix\UnaryOperatorExpressionParser;
+	use Twig\MacroNamespace;
+	use Twig\Markup;
+	use Twig\Node\Expression\AbstractExpression;
+	use Twig\Node\Expression\Binary\AddBinary;
+	use Twig\Node\Expression\Binary\AndBinary;
+	use Twig\Node\Expression\Binary\BitwiseAndBinary;
+	use Twig\Node\Expression\Binary\BitwiseOrBinary;
+	use Twig\Node\Expression\Binary\BitwiseXorBinary;
+	use Twig\Node\Expression\Binary\ConcatBinary;
+	use Twig\Node\Expression\Binary\DivBinary;
+	use Twig\Node\Expression\Binary\ElvisBinary;
+	use Twig\Node\Expression\Binary\EndsWithBinary;
+	use Twig\Node\Expression\Binary\EqualBinary;
+	use Twig\Node\Expression\Binary\FloorDivBinary;
+	use Twig\Node\Expression\Binary\GreaterBinary;
+	use Twig\Node\Expression\Binary\GreaterEqualBinary;
+	use Twig\Node\Expression\Binary\HasEveryBinary;
+	use Twig\Node\Expression\Binary\HasSomeBinary;
+	use Twig\Node\Expression\Binary\InBinary;
+	use Twig\Node\Expression\Binary\LessBinary;
+	use Twig\Node\Expression\Binary\LessEqualBinary;
+	use Twig\Node\Expression\Binary\MatchesBinary;
+	use Twig\Node\Expression\Binary\ModBinary;
+	use Twig\Node\Expression\Binary\MulBinary;
+	use Twig\Node\Expression\Binary\NotEqualBinary;
+	use Twig\Node\Expression\Binary\NotInBinary;
+	use Twig\Node\Expression\Binary\NotSameAsBinary;
+	use Twig\Node\Expression\Binary\NullCoalesceBinary;
+	use Twig\Node\Expression\Binary\OrBinary;
+	use Twig\Node\Expression\Binary\PowerBinary;
+	use Twig\Node\Expression\Binary\RangeBinary;
+	use Twig\Node\Expression\Binary\SameAsBinary;
+	use Twig\Node\Expression\Binary\SpaceshipBinary;
+	use Twig\Node\Expression\Binary\StartsWithBinary;
+	use Twig\Node\Expression\Binary\SubBinary;
+	use Twig\Node\Expression\Binary\XorBinary;
+	use Twig\Node\Expression\BlockReferenceExpression;
+	use Twig\Node\Expression\Filter\DefaultFilter;
+	use Twig\Node\Expression\FunctionNode\EnumCasesFunction;
+	use Twig\Node\Expression\FunctionNode\EnumFunction;
+	use Twig\Node\Expression\GetAttrExpression;
+	use Twig\Node\Expression\ParentExpression;
+	use Twig\Node\Expression\Test\ConstantTest;
+	use Twig\Node\Expression\Test\DefinedTest;
+	use Twig\Node\Expression\Test\DivisiblebyTest;
+	use Twig\Node\Expression\Test\EvenTest;
+	use Twig\Node\Expression\Test\NonStringCoercingInputTest;
+	use Twig\Node\Expression\Test\NullTest;
+	use Twig\Node\Expression\Test\OddTest;
+	use Twig\Node\Expression\Test\SameasTest;
+	use Twig\Node\Expression\Test\TrueTest;
+	use Twig\Node\Expression\Unary\NegUnary;
+	use Twig\Node\Expression\Unary\NotUnary;
+	use Twig\Node\Expression\Unary\PosUnary;
+	use Twig\Node\Node;
+	use Twig\NodeVisitor\CorrectnessNodeVisitor;
+	use Twig\Parser;
+	use Twig\Sandbox\SecurityNotAllowedMethodError;
+	use Twig\Sandbox\SecurityNotAllowedPropertyError;
+	use Twig\Source;
+	use Twig\Template;
+	use Twig\TemplateWrapper;
+	use Twig\TokenParser\ApplyTokenParser;
+	use Twig\TokenParser\BlockTokenParser;
+	use Twig\TokenParser\DeprecatedTokenParser;
+	use Twig\TokenParser\DoTokenParser;
+	use Twig\TokenParser\EmbedTokenParser;
+	use Twig\TokenParser\ExtendsTokenParser;
+	use Twig\TokenParser\FlushTokenParser;
+	use Twig\TokenParser\ForTokenParser;
+	use Twig\TokenParser\FromTokenParser;
+	use Twig\TokenParser\GuardTokenParser;
+	use Twig\TokenParser\IfTokenParser;
+	use Twig\TokenParser\ImportTokenParser;
+	use Twig\TokenParser\IncludeTokenParser;
+	use Twig\TokenParser\MacroTokenParser;
+	use Twig\TokenParser\SetTokenParser;
+	use Twig\TokenParser\TypesTokenParser;
+	use Twig\TokenParser\UseTokenParser;
+	use Twig\TokenParser\WithTokenParser;
+	use Twig\TwigFilter;
+	use Twig\TwigFunction;
+	use Twig\TwigTest;
+	use Twig\Util\CallableArgumentsExtractor;
+
+	final class CoreExtension extends \Twig\Extension\AbstractExtension implements \Twig\Extension\ExtensionInterface, \Twig\Extension\LastModifiedExtensionInterface {
+		/**
+		 * URL encodes (RFC 3986) a string as a path segment or an array as a query string.
+		 *
+		 * @param string|array|null $url A URL or an array of query parameters
+		 *
+		 * @internal
+		 * @psalm-taint-escape html
+		 * @psalm-taint-escape has_quotes
+		 * @psalm-taint-escape url_component
+		 * @psalm-taint-escape header
+		 * @psalm-taint-escape html_attribute
+		 * @psalm-taint-escape url_scheme
+		 */
+		public static function urlencode($url): string {}
+	}
+}
+
 namespace Psr\Log {
 	/**
 	 * Describes a logger instance.

@@ -13,7 +13,9 @@
  analysed, with qa/taint-selftest/psalm.xml. Each probe line ends with
  "// expect <IssueType>" (must be reported) or "// expect clean" (must not);
  the script fails on a missing or an extra taint issue. A template probe is
- reported on its render line here, not in the .twig file.
+ reported on its render line here, not in the .twig file; but a sink that is
+ a place in the template's markup (an href) is reported in the .twig file,
+ on a line ending with "{# expect <IssueType> #}".
  Add a probe with every new source, flow rule, filter or escape.
 */
 
@@ -68,6 +70,10 @@ function taintSelfTest(MailLog $log, Environment $twig, UrlGeneratorInterface $r
 	if (is_string($href)) {
 		echo '<a href="' . htmlspecialchars($href, ENT_QUOTES) . '">x</a>'; // expect TaintedUrlScheme
 	}
+	// Twig's url_encode filter (CoreExtension::urlencode in the stubs) at the start of an
+	// href; its control, the same href without the filter, is reported in href_input.twig
+	new Response($twig->render('url_encode.twig', ['x' => $_GET['x']])); // expect clean
+	new Response($twig->render('href_input.twig', ['x' => $_GET['x']])); // expect clean
 	new Response($twig->render('js_json.twig', ['x' => $_GET['x']])); // expect clean
 	new Response($twig->render('mark_homoglyphs.twig', ['x' => $_GET['x']])); // expect clean
 }

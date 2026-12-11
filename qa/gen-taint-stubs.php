@@ -106,6 +106,13 @@ const TAINTS = [
 		'__construct'  => '@psalm-taint-sink header $url',
 		'setTargetUrl' => '@psalm-taint-sink header $url',
 	],
+	// Twig's url_encode filter: rawurlencode() of a string, http_build_query() of an array; what both remove
+	'Twig\Extension\CoreExtension' => [
+		'urlencode' => [
+			'@psalm-taint-escape html', '@psalm-taint-escape has_quotes', '@psalm-taint-escape url_component',
+			'@psalm-taint-escape header', '@psalm-taint-escape html_attribute', '@psalm-taint-escape url_scheme',
+		],
+	],
 	// the loggers (LoggerFactory gives them out as this interface)
 	'Psr\Log\LoggerInterface' => [
 		'emergency' => LOG_SINK, 'alert' => LOG_SINK, 'critical' => LOG_SINK, 'error' => LOG_SINK,

@@ -8,27 +8,47 @@
  file, You can obtain one at http://mozilla.org/MPL/2.0/.
 */
 
-// Compare a Psalm JSON report with the "// expect" markers in probes.php.
+// Compare a Psalm JSON report with the expect markers: "// expect <IssueType>"
+// ending a line of probes.php, and "{# expect <IssueType> #}" ending a line of
+// a template (a sink that is a place in its markup is reported there).
 // Usage: php qa/taint-selftest.php < report.json (run by qa/taint-selftest.sh)
 
 $probes = 'qa/taint-selftest/probes.php';
+$templates = 'qa/taint-selftest/templates';
 $report = json_decode((string) stream_get_contents(STDIN), true);
 if (!is_array($report)) {
 	fwrite(STDERR, "taint self-test: no Psalm report (did Psalm crash?)\n");
 	exit(1);
 }
 
-// line => expected issue type, or 'clean'
-$expected = [];
-$lines = file($probes);
-if ($lines === false) {
-	fwrite(STDERR, "taint self-test: cannot read {$probes}\n");
+/**
+ * @param non-empty-string $marker
+ * @return array<string, string> "$name:line" => expected issue type, or 'clean', of the lines of $path ending with $marker
+ */
+function expectations(string $path, string $name, string $marker): array {
+	$lines = file($path);
+	if ($lines === false) {
+		fwrite(STDERR, "taint self-test: cannot read {$path}\n");
+		exit(1);
+	}
+	$expected = [];
+	foreach ($lines as $i => $line) {
+		if (preg_match($marker, rtrim($line), $m)) {
+			$expected[$name . ':' . ($i + 1)] = $m[1];
+		}
+	}
+	return $expected;
+}
+
+// Psalm names a template as from the Twig root
+$expected = expectations($probes, $probes, '~// expect (\w+)$~D');
+$files = glob("{$templates}/*.twig");
+if ($files === false) {
+	fwrite(STDERR, "taint self-test: cannot list {$templates}\n");
 	exit(1);
 }
-foreach ($lines as $i => $line) {
-	if (preg_match('~// expect (\w+)$~D', rtrim($line), $m)) {
-		$expected[$i + 1] = $m[1];
-	}
+foreach ($files as $file) {
+	$expected += expectations($file, basename($file), '~\{# expect (\w+) #\}$~D');
 }
 
 // "file:line" => issue types reported there
@@ -52,13 +72,13 @@ foreach ($report as $issue) {
 }
 
 $failures = [];
-foreach ($expected as $line => $type) {
-	$types = $reported["$probes:$line"] ?? [];
-	unset($reported["$probes:$line"]);
+foreach ($expected as $where => $type) {
+	$types = $reported[$where] ?? [];
+	unset($reported[$where]);
 	if ($type === 'clean' && $types !== []) {
-		$failures[] = "$probes:$line: expected clean, got " . implode(', ', $types) . ' (an escape stopped working)';
+		$failures[] = "$where: expected clean, got " . implode(', ', $types) . ' (an escape stopped working)';
 	} elseif ($type !== 'clean' && !in_array($type, $types, true)) {
-		$failures[] = "$probes:$line: expected $type, not reported (a source or flow stopped working)";
+		$failures[] = "$where: expected $type, not reported (a source or flow stopped working)";
 	}
 }
 foreach ($reported as $where => $types) {
