@@ -150,9 +150,7 @@ final class RqwatchExtension extends AbstractExtension
 	 *
 	 * Every part of $text goes through htmlspecialchars(ENT_QUOTES; ENT_SUBSTITUTE
 	 * shows an invalid byte as U+FFFD instead of dropping the part), and only
-	 * http(s) URLs become links:
-	 * @psalm-taint-escape html
-	 * @psalm-taint-escape has_quotes
+	 * http(s) URLs become links.
 	 */
 	public static function linkify(string $text, bool $newTab = true): string {
 		$target = $newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
@@ -188,9 +186,7 @@ final class RqwatchExtension extends AbstractExtension
 	 * char (a kept U+202E would reorder the line it is meant to expose).
 	 * An invalid byte is ? first: on it /u would fail and nothing be marked.
 	 * Every character of $text goes through htmlspecialchars(ENT_QUOTES);
-	 * the only other output is the markup and U+XXXX titles built here:
-	 * @psalm-taint-escape html
-	 * @psalm-taint-escape has_quotes
+	 * the only other output is the markup and U+XXXX titles built here.
 	 */
 	public static function markHomoglyphs(?string $text): string {
 		$parts = preg_split('/([\p{L}\p{M}\p{Cf}]+)/u', mb_scrub((string) $text, 'UTF-8'), -1, PREG_SPLIT_DELIM_CAPTURE);

@@ -689,7 +689,6 @@ final class MapService
 	}
 
 	// Same charset CustomMapConfigForm enforces; built-in map names match it too
-	/** @psalm-taint-escape file */
 	private static function fileSafeMapName(string $map_name): ?string {
 		return preg_match('/^[a-z0-9_\-]+$/D', $map_name) ? $map_name : null;
 	}

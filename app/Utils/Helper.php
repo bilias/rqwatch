@@ -73,8 +73,6 @@ final class Helper {
 	}
 
 	// Rspamd queue id as a path component: alphanumeric, else a unique placeholder.
-	// Either result is safe for any sink, so every input taint is escaped.
-	/** @psalm-taint-escape input */
 	private static function fileSafeQid(string $qid): string {
 		if (preg_match('/^[a-zA-Z0-9]+$/D', $qid)) {
 			return $qid;

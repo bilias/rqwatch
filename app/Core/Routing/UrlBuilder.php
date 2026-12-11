@@ -29,7 +29,6 @@ final class UrlBuilder
 	 * and value (all but letters, digits and ._-), and the target stays
 	 * $route's path: a route, not a URL, so no caller can pass another host.
 	 * @param array<string, string> $query
-	 * @psalm-taint-escape redirect
 	 */
 	public static function withQuery(UrlGeneratorInterface $urlGenerator, RouteName $route, array $query): string {
 		return self::generate($urlGenerator, $route) . '?' . http_build_query($query);

@@ -1689,7 +1689,6 @@ final class MailLogController extends ViewController
 	/**
 	 * The Content-Type an attachment opens in the browser with: one of the
 	 * types listed above, or bytes. Never the mail's own text.
-	 * @psalm-taint-escape header
 	 */
 	private function safeInlineContentType(string $filetype): string {
 		$normalized = $this->normalizeFileType($filetype);
@@ -1704,7 +1703,6 @@ final class MailLogController extends ViewController
 	 * is a plain type/subtype (RFC 6838 names), bytes otherwise. The mail's
 	 * sender writes it: mailparse drops parameters, but keeps anything else
 	 * (quoted text with blanks, <, :, control bytes).
-	 * @psalm-taint-escape header
 	 */
 	private function downloadContentType(string $filetype): string {
 		$name = '[a-z0-9][a-z0-9!#$&^_.+-]{0,126}';

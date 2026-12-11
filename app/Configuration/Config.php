@@ -185,7 +185,6 @@ final class Config {
 	 them apart: without the escape, the spooled mail data would taint
 	 every Config::get() value read back from the cache.
 	*/
-	/** @psalm-taint-escape input */
 	/**
 	 * The cached config, null unless it decodes to an array keyed by setting
 	 * name: a damaged copy reloads from the config files, as a missing one does.
