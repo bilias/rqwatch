@@ -234,7 +234,7 @@ final class FuzzyService
 		return self::sortLearned($query, $sort, $dir)
 			->paginate($perPage, ['*'], 'page', $page)
 			->withPath($url)
-			->appends(array_filter(['q' => $search]) + self::sortQuery($sort, $dir));
+			->appends(($search !== '' ? ['q' => $search] : []) + self::sortQuery($sort, $dir));
 	}
 
 	// sorted as sortLearned() says; rows outlive their mail_logs row

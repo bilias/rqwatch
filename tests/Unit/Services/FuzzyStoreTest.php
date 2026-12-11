@@ -322,6 +322,12 @@ final class FuzzyStoreTest extends UnitTestCase
 		$this->assertSame('/fuzzy?page=1', (new FuzzyService())->searchLearnedPaginated('', '/fuzzy', 1, 10)->url(1));
 	}
 
+	// '0' is a search too: its pages keep it
+	public function testSearchLearnedZero(): void {
+		$this->fuzzy = [['id' => 4, 'qid' => 'L4']];
+		$this->assertSame('/fuzzy?q=0&page=2', (new FuzzyService())->searchLearnedPaginated('0', '/fuzzy', 1, 10)->url(2));
+	}
+
 	/** @param 'asc'|'desc' $dir */
 	#[DataProvider('sorts')]
 	public function testGetLearned(string $sort, string $dir, string $order, string $url): void {
