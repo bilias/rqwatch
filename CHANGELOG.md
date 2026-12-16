@@ -2,6 +2,9 @@
 
 ## Master Dev Branch
 
+### 2026-12-16
+- php-mime-mail-parser 11: a mail body with bytes its charset cannot decode is shown with those bytes replaced, not empty
+
 ### 2026-12-11
 - OpenID Connect: the provider's logout button is shown only when its end_session_endpoint is an http(s) URL
 - Fuzzy search: a search for 0 keeps its text on the next pages

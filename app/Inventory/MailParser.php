@@ -33,12 +33,9 @@ final class MailParser extends Parser
 	// the parameter names changed in the copy of the mail last read
 	private int $hidden = 0;
 
-	/**
-	 * @param string $data
-	 * @return $this
-	 */
+	/** @return $this */
 	#[Override]
-	public function setText($data) {
+	public function setText(string $data): static {
 		// an empty text is the vendor's to refuse
 		$copy = IntegerParameters::hidden($data, $this->hidden);
 		parent::setText($copy);
@@ -57,11 +54,10 @@ final class MailParser extends Parser
 	 * names, and one that does not end with a newline. The vendor adds that
 	 * newline to the file itself when it can write to it, and a stored mail
 	 * stays as it arrived; as text it is added to the copy in memory.
-	 * @param string $path
 	 * @return $this
 	 */
 	#[Override]
-	public function setPath($path) {
+	public function setPath(string $path): static {
 		// a file that cannot be read is the vendor's to report
 		$mail = is_file($path) ? file_get_contents($path) : false;
 		if ($mail !== false && (!str_ends_with($mail, "\n") || IntegerParameters::hidden($mail) !== $mail)) {
@@ -79,7 +75,7 @@ final class MailParser extends Parser
 	 * @param resource $stream
 	 */
 	#[Override]
-	public function setStream($stream): never {
+	public function setStream(mixed $stream): never {
 		throw new LogicException('MailParser reads a mail with setText() or setPath()');
 	}
 

@@ -48,7 +48,7 @@
         "ext-iconv": "*",
         "ext-gmp": "*",
         "ext-ctype": "*",
-        "php-mime-mail-parser/php-mime-mail-parser": "^10.0",
+        "php-mime-mail-parser/php-mime-mail-parser": "^11.0",
         "vlucas/phpdotenv": "^5.6",
         "monolog/monolog": "^3.9",
         "psr/log": "^3.0",

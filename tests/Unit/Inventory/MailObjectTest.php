@@ -253,8 +253,9 @@ final class MailObjectTest extends UnitTestCase
 
 	/*
 	 A body in a charset only iconv() decodes, with a byte that charset lacks:
-	 the MIME parser gives false, not text. No body, and the notice kept;
-	 it was a TypeError, the mail and quarantine pages a 500.
+	 iconv() refuses it and the MIME parser decodes with intl, the byte as
+	 U+FFFD, or without intl gives the body as it is, the byte as "?". The
+	 body is shown, and the notice kept.
 	*/
 	public function testUndecodableBodies(): void {
 		$object = self::object();
@@ -262,7 +263,8 @@ final class MailObjectTest extends UnitTestCase
 			. "--b\nContent-Type: text/plain; charset=857\n\nab\xD5cd\n"
 			. "--b\nContent-Type: text/html; charset=857\n\n<p>ab\xD5cd</p>\n--b--\n");
 		$object->setMessageBody();
-		$this->assertSame(['', ''], [$object->getTextBody(), $object->getHtmlBody()]);
+		$byte = class_exists('UConverter') ? "\u{FFFD}" : '?';
+		$this->assertSame(["ab{$byte}cd", "<p>ab{$byte}cd</p>"], [$object->getTextBody(), $object->getHtmlBody()]);
 		$this->assertSame(['iconv(): Detected an illegal character in input string'], $object->getParserWarnings());
 	}
 

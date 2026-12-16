@@ -316,122 +316,62 @@ namespace Symfony\Component\Form {
 
 namespace PhpMimeMailParser {
 	use PhpMimeMailParser\Contracts\CharsetManager;
-	use function var_dump;
 
-	/**
-	 * Parser of php-mime-mail-parser
-	 *
-	 * Fully Tested Mailparse Extension Wrapper for PHP 5.4+
-	 *
-	 */
 	class Parser {
-		/**
-		 * Returns the email message body in the specified format
-		 *
-		 * @param string $type text, html or htmlEmbedded
-		 *
-		 * @return string Body
-		 * @throws Exception
+		/** @psalm-taint-source input */
+		public function getMessageBody(\PhpMimeMailParser\MessageBodyType|string $type = \PhpMimeMailParser\MessageBodyType::Text): string {}
+
+		/** @psalm-taint-source input */
+		public function getHeader(string $name): string|false {}
+
+		/** @return string|list<string>|false
 		 * @psalm-taint-source input
 		 */
-		public function getMessageBody($type = 'text') {}
+		public function getRawHeader(string $name): array|string|false {}
 
-		/**
-		 * Retrieve a specific Email Header
-		 *
-		 * @param string $name Header name (case-insensitive)
-		 *
-		 * @return string|false
+		/** @return array<string, string|list<string>>
 		 * @psalm-taint-source input
 		 */
-		public function getHeader($name) {}
+		public function getHeaders(): array {}
 
-		/**
-		 * Retrieve a specific Email Header, without charset conversion.
-		 *
-		 * @param string $name Header name (case-insensitive)
-		 *
-		 * @return string|bool
-		 * @throws Exception
-		 * @psalm-taint-source input
-		 */
-		public function getRawHeader($name) {}
+		/** @psalm-taint-source input */
+		public function getHeadersRaw(): string {}
 
-		/**
-		 * Retrieve all mail headers
-		 *
-		 * @return array
-		 * @throws Exception
-		 * @psalm-taint-source input
-		 */
-		public function getHeaders() {}
-
-		/**
-		 * Retrieve the raw mail headers as a string
-		 *
-		 * @return string
-		 * @throws Exception
-		 * @psalm-taint-source input
-		 */
-		public function getHeadersRaw() {}
-
-		/**
-		 * Return an array with the following keys display, address, is_group
-		 *
-		 * @param string $name Header name (case-insensitive)
-		 *
-		 * @return array<int, array{'display': string, 'address': string, 'is_group': bool}>
+		/** @return array<int, array{'display': string, 'address': string, 'is_group': bool}>
 		 * @psalm-taint-source input
 		 */
 		public function getAddresses($name) {}
 	}
 
-	/**
-	 * Attachment of php-mime-mail-parser
-	 *
-	 * Fully Tested Mailparse Extension Wrapper for PHP 5.4+
-	 *
-	 */
 	class Attachment {
 		/**
 		 * retrieve the attachment filename
-		 *
-		 * @return string
 		 * @psalm-taint-source input
 		 */
-		public function getFilename() {}
+		public function getFilename(): string {}
 
 		/**
 		 * Retrieve the Attachment Content-Type
-		 *
-		 * @return string
 		 * @psalm-taint-source input
 		 */
-		public function getContentType() {}
+		public function getContentType(): string {}
 
 		/**
 		 * Retrieve the Attachment Content-Disposition
-		 *
-		 * @return string
 		 * @psalm-taint-source input
 		 */
-		public function getContentDisposition() {}
+		public function getContentDisposition(): string {}
 
 		/**
 		 * Retrieve the Attachment Content-ID
-		 *
-		 * @return string
 		 * @psalm-taint-source input
 		 */
-		public function getContentID() {}
+		public function getContentID(): string {}
 
-		/**
-		 * Retrieve the Attachment Headers
-		 *
-		 * @return array
+		/** @return array<string, mixed>
 		 * @psalm-taint-source input
 		 */
-		public function getHeaders() {}
+		public function getHeaders(): array {}
 	}
 }
 

@@ -86,12 +86,10 @@ final class MailObject
 	}
 
 	public function setMessageBody(): void {
-		// false, though documented as text, when iconv() cannot decode the part's declared charset
-		// (a byte the charset lacks; its notice is kept): no body, where it was a TypeError
-		$html = $this->parserWarnings->run(fn (): string|false => $this->parser->getMessageBody('html'));
-		$text = $this->parserWarnings->run(fn (): string|false => $this->parser->getMessageBody('text'));
-		$this->htmlBody = self::inertLinkMeta($this->embedImages($html === false ? '' : $html));
-		$this->textBody = nl2br(htmlspecialchars($text === false ? '' : $text));
+		$html = $this->parserWarnings->run(fn (): string => $this->parser->getMessageBody('html'));
+		$text = $this->parserWarnings->run(fn (): string => $this->parser->getMessageBody('text'));
+		$this->htmlBody = self::inertLinkMeta($this->embedImages($html));
+		$this->textBody = nl2br(htmlspecialchars($text));
 	}
 
 	/*
@@ -123,13 +121,14 @@ final class MailObject
 		$images = [];
 		$budget = self::EMBED_MAX_BYTES;
 		foreach ($this->getAttachments() as $attachment) {
-			/** @var string|false $cid false when the part has no Content-ID (the vendor docblock says string) */
+			// '' when the part has no Content-ID
 			$cid = $attachment->getContentID();
 			$type = strtolower(trim(explode(';', $attachment->getContentType())[0]));
-			if ($cid === false || $cid === '' || isset($images[$cid]) || !in_array($type, self::EMBED_TYPES, true)) {
+			if ($cid === '' || isset($images[$cid]) || !in_array($type, self::EMBED_TYPES, true)) {
 				continue;
 			}
-			$content = $attachment->getContent();
+			// null is the vendor's type for nothing read: no content
+			$content = $attachment->getContent() ?? '';
 			if (strlen($content) > $budget) {
 				continue;
 			}

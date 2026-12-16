@@ -21,7 +21,8 @@ final class MailAttachment
 	public function __construct(Attachment $attachment) {
 		$this->filename = $attachment->getFilename();
 		$this->filetype = $attachment->getContentType();
-		$this->content = $attachment->getContent();
+		// null is the vendor's type for nothing read: no content
+		$this->content = $attachment->getContent() ?? '';
 	}
 
 	public function getFilename(): string {
