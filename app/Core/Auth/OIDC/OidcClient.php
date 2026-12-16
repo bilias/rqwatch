@@ -31,7 +31,7 @@ interface OidcClient
 	// the userinfo endpoint's reply, decoded: an object from a well-behaved provider
 	public function requestUserInfo(?string $attribute = null): mixed;
 
-	public function signOut(string $idToken, ?string $redirect): void;
+	public function signOut(#[\SensitiveParameter] string $idToken, ?string $redirect): void;
 
 	public function getEndSessionEndpoint(): string;
 }

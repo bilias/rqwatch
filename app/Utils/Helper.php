@@ -709,14 +709,14 @@ final class Helper {
 		);
 	}
 
-	public static function passwordHash(string $clear_pass): ?string {
+	public static function passwordHash(#[\SensitiveParameter] string $clear_pass): ?string {
 		if (!empty($clear_pass)) {
 			return password_hash($clear_pass, Config::getString('password_hash'));
 		}
 		return null;
 	}
 
-	public static function passwordVerify(string $clear_pass, string $hash): bool {
+	public static function passwordVerify(#[\SensitiveParameter] string $clear_pass, #[\SensitiveParameter] string $hash): bool {
 		if (!empty($clear_pass) && !empty($hash) &&
 		    password_verify($clear_pass, $hash)) {
 				return true;
@@ -790,7 +790,7 @@ Action: {$ar['action']}
 	}
 
 	/** @param NotifyMailVars $ar */
-	public static function getNotifyText(array $ar): string {
+	public static function getNotifyText(#[\SensitiveParameter] array $ar): string {
 		$from = self::oneLine($ar['mime_from']);
 		$to = self::oneLine($ar['mime_to']);
 		$subject = self::oneLine($ar['subject']);
@@ -953,7 +953,7 @@ Mail details:
 	];
 
 	// a secret anyone can read: a CHANGE_ME_ placeholder or a value shipped before them
-	public static function isPublishedSecret(string $value): bool {
+	public static function isPublishedSecret(#[\SensitiveParameter] string $value): bool {
 		$value = trim($value);
 		return str_starts_with($value, 'CHANGE_ME_')
 			|| in_array(hash('sha256', $value), self::PUBLISHED_SECRETS_SHA256, true);

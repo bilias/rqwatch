@@ -88,7 +88,7 @@ final class AuthManager
 		return $provider->finishAuthentication();
 	}
 
-	public function logoutOpenIdConnect(?string $idToken): bool {
+	public function logoutOpenIdConnect(#[SensitiveParameter] ?string $idToken): bool {
 		/** @psalm-suppress RiskyTruthyFalsyComparison '' and '0' are no token too: fail closed */
 		if (empty($idToken)) {
 			$this->logger->error("Empty OpenID ID Token");
@@ -154,7 +154,7 @@ final class AuthManager
 
 	private function selectAuthProvider(
 		string $username,
-		string $password,
+		#[SensitiveParameter] string $password,
 		LoggerInterface $logger
 	): AuthInterface {
 

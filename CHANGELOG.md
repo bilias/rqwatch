@@ -3,6 +3,7 @@
 ## Master Dev Branch
 
 ### 2026-12-16
+- Security: more passwords, tokens and other secrets are kept out of PHP stack traces
 - php-mime-mail-parser 11: a mail body with bytes its charset cannot decode is shown with those bytes replaced, not empty
 
 ### 2026-12-11

@@ -46,7 +46,7 @@ final class ApiClient
 	}
 
 	/** @param array<string, mixed> $data form fields */
-	public function postWithAuth(string $url, array $data, string $username, string $password): ResponseInterface {
+	public function postWithAuth(string $url, array $data, string $username, #[\SensitiveParameter] string $password): ResponseInterface {
 		return $this->client->request('POST', $url, [
 			'headers' => [
 				'Authorization' => 'Basic ' . base64_encode("$username:$password"),
@@ -55,7 +55,7 @@ final class ApiClient
 		]);
 	}
 
-	public function getWithRspamdPassword(string $url, string $password): ResponseInterface
+	public function getWithRspamdPassword(string $url, #[\SensitiveParameter] string $password): ResponseInterface
 	{
 		return $this->client->request('GET', $url, [
 			'headers' => [ 'Password' => $password, ],
@@ -65,7 +65,7 @@ final class ApiClient
 
 
 	/** @param array<string, string|list<string>> $headers a list repeats the header */
-	public function postToRspamd(string $url, string $body, array $headers, float $timeout): ResponseInterface
+	public function postToRspamd(string $url, string $body, #[\SensitiveParameter] array $headers, float $timeout): ResponseInterface
 	{
 		return $this->client->request('POST', $url, [
 			'headers' => $headers,

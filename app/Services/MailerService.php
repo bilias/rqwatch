@@ -83,8 +83,8 @@ final class MailerService
 		array   $recipients,
 		string  $subject,
 		string  $template,
-		?string $text,
-		array   $context,
+		#[\SensitiveParameter] ?string $text,
+		#[\SensitiveParameter] array   $context,
 		?string $attachmentPath = null,
 		?string $attachmentName = null
 	): bool {

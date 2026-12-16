@@ -193,7 +193,7 @@ final class OpenIDConnectAuth implements AuthInterface {
 		return null;
 	}
 
-	public function logout(?string $idToken): bool {
+	public function logout(#[\SensitiveParameter] ?string $idToken): bool {
 		if (!Helper::env_bool('OPENIDC_AUTH_ENABLED')) {
 			$this->logger->error("OpenID Connect disabled");
 			return false;

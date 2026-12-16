@@ -43,7 +43,7 @@ final class RqwatchOpenIDConnectClient extends OpenIDConnectClient implements Oi
 
 	/** @param string|null $redirect untyped, as the library's */
 	#[\Override]
-	public function signOut(string $idToken, $redirect): void {
+	public function signOut(#[\SensitiveParameter] string $idToken, $redirect): void {
 		parent::signOut($idToken, $redirect);
 	}
 

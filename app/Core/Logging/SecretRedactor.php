@@ -69,7 +69,7 @@ final class SecretRedactor
 		}
 
 		$secrets = array_values(array_unique($secrets));
-		usort($secrets, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+		usort($secrets, static fn (#[\SensitiveParameter] string $a, #[\SensitiveParameter] string $b): int => strlen($b) <=> strlen($a));
 		self::$secrets = $secrets;
 	}
 
@@ -116,7 +116,7 @@ final class SecretRedactor
 	 * A secret as a log line may carry it: as it is, in a URL and in JSON.
 	 * @return list<string> empty for a value too short to redact
 	 */
-	private static function forms(string $secret): array {
+	private static function forms(#[\SensitiveParameter] string $secret): array {
 		if (strlen($secret) < self::MIN_LENGTH) {
 			return [];
 		}

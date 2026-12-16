@@ -101,6 +101,7 @@ function secretSelfTest(LoggerInterface $logger, Request $request, SessionInterf
 	$neutral = trim($password);
 	$logger->info($neutral); // expect TaintedUserSecret
 	$logger->info(secretSelfTestPassThrough($password)); // expect TaintedUserSecret
+	$logger->info(secretSelfTestMarked($password)); // expect TaintedUserSecret
 	$logger->info('length ' . strlen($password)); // expect clean
 
 	// a logger's method named at run time (RqwatchApi::dropLogResponse())
@@ -113,6 +114,11 @@ function secretSelfTest(LoggerInterface $logger, Request $request, SessionInterf
 	$logger->info('x ' . (is_string($held = $session->get('openidc_id_token')) ? $held : '')); // expect TaintedUserSecret
 }
 
-function secretSelfTestPassThrough(string $value): string {
+// a parameter given a secret is printed by a stack trace, unless it is marked
+function secretSelfTestPassThrough(string $value): string { // expect TaintedStackTrace
+	return "[{$value}]";
+}
+
+function secretSelfTestMarked(#[\SensitiveParameter] string $value): string { // expect clean
 	return "[{$value}]";
 }

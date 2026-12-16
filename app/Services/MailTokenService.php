@@ -123,7 +123,7 @@ final class MailTokenService
 	 * quarantined file on disk. Callers may treat null as "invalid or
 	 * expired" without distinguishing the two.
 	 */
-	public function findValidToken(string $token): ?MailLogToken {
+	public function findValidToken(#[\SensitiveParameter] string $token): ?MailLogToken {
 		$token = trim($token);
 
 		// keep malformed input out of the query entirely

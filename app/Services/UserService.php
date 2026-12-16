@@ -305,7 +305,7 @@ final class UserService
 	 * password (neither a hash nor EXTERNAL_AUTH), is refused and logged.
 	 * @param array<string, mixed> $data the user form's data
 	 */
-	public function userAdd(array $data): bool {
+	public function userAdd(#[\SensitiveParameter] array $data): bool {
 		/** @var mixed $username */
 		$username = $data['username'] ?? null;
 		/** @var mixed $password */
