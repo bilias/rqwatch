@@ -95,7 +95,9 @@
 				"App\\Utils\\Helper::formatSizeUnits::404",
 				"App\\Utils\\Helper::formatSizeUnits::406",
 				// the score is a float sum: it divides by an int as a float
-				"App\\Services\\MailLogService::getSymbolsReport::876"
+				"App\\Services\\MailLogService::getSymbolsReport::876",
+				// the size is an int: it divides by a float as a float
+				"App\\Charts\\ChartBuilder::createReportsDayChart::241"
 			]
 		},
 		"CastInt": {
