@@ -35,6 +35,7 @@ use App\Inventory\Migrations;
 use App\Services\MailerService;
 use Illuminate\Database\Eloquent\Model;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use ReflectionProperty;
@@ -311,14 +312,20 @@ final class CronNotificationsTest extends UnitTestCase
 		$this->assertContains('debug cron:notifications No entries remain for notification', $this->log->lines);
 	}
 
-	// -b: a blacklisted mail at or below notification_score is notified; -B: at any score
-	public function testBlacklisted(): void {
+	/** @return array<string, array{string, int}> the option, the mails notified */
+	public static function blacklistedOptions(): array {
+		return [
+			'-b: at or below notification_score' => ['-b', 1],
+			'-B: at any score' => ['-B', 2],
+		];
+	}
+
+	// of a blacklisted mail below notification_score, one above it and a mail above it that is not blacklisted
+	#[DataProvider('blacklistedOptions')]
+	public function testBlacklisted(string $option, int $notified): void {
 		$this->pending = [3 => self::mail('Q3', symbols: self::BLACKLISTED), 6 => self::mail('Q6', 30.0, self::BLACKLISTED), 9 => self::mail('Q9', 30.0)];
-		$this->cron(['-m' => true, '-b' => true]);
-		$this->assertSame([[['alice@example.org'], 'Quarantined']], $this->sent);
-		$this->sent = [];
-		$this->cron(['-m' => true, '-B' => true]);
-		$this->assertSame([[['alice@example.org'], 'Quarantined'], [['alice@example.org'], 'Quarantined']], $this->sent);
+		$this->cron(['-m' => true, $option => true]);
+		$this->assertSame(array_fill(0, $notified, [['alice@example.org'], 'Quarantined']), $this->sent);
 	}
 
 	// -l: this server's mails, said in each message

@@ -130,7 +130,7 @@ final class HitRecordingTest extends IntegrationTestCase
 			CURLOPT_TIMEOUT => 30,
 		]);
 		$body = curl_exec($ch);
-		$this->assertSame([200, 'Message saved'], [(int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE), $body], "import of {$qid}");
+		$this->assertSame([200, 'Message saved'], [curl_getinfo($ch, CURLINFO_RESPONSE_CODE), $body], "import of {$qid}");
 		return self::valueInt('SELECT id FROM mail_logs WHERE qid = ?', $qid);
 	}
 

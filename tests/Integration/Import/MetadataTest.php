@@ -245,7 +245,7 @@ final class MetadataTest extends IntegrationTestCase
 			CURLOPT_TIMEOUT => 30,
 		]);
 		$body = curl_exec($ch);
-		return [(int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE), is_string($body) ? $body : ''];
+		return [curl_getinfo($ch, CURLINFO_RESPONSE_CODE), is_string($body) ? $body : ''];
 	}
 
 	private static function logSize(): int {

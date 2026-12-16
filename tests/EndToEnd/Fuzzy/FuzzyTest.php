@@ -78,7 +78,7 @@ final class FuzzyTest extends EndToEndTestCase
 			CURLOPT_TIMEOUT => 30,
 		]);
 		$body = (string) curl_exec($ch);
-		$status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+		$status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 		if ($status !== 200) {
 			throw new RuntimeException("fuzzy API {$action} of {$id} answered {$status}: {$body}");
 		}

@@ -347,12 +347,13 @@ final class MailLogNotifyTest extends UnitTestCase
 			],
 			array_map(fn (array $m): array => [$m[0], $m[1], $m[2], $m[4], $m[5]], $mails)
 		);
+		$text = $mails[1][3] ?? $this->fail('no second mail');
 		foreach (['Invoice', 'Q7', 'a@example.net', 'Eicar', 'https://rq.example.org/detail?type=id&value=7', 'The postmaster'] as $part) {
-			$this->assertStringContainsString($part, $mails[1][3]);
+			$this->assertStringContainsString($part, $text);
 		}
-		$this->assertStringContainsString("\nTo: team@example.org\n", $mails[1][3]);
-		$this->assertStringNotContainsString('bob@example.org', $mails[1][3]);
-		$this->assertStringNotContainsString('alice@example.org', $mails[1][3]);
+		$this->assertStringContainsString("\nTo: team@example.org\n", $text);
+		$this->assertStringNotContainsString('bob@example.org', $text);
+		$this->assertStringNotContainsString('alice@example.org', $text);
 		$this->assertSame([['detail', ['type' => 'id', 'value' => 7], UrlGeneratorInterface::ABSOLUTE_URL]], $this->links);
 		[$sql, $bindings] = $this->db->changes[0];
 		$this->assertSame(['update `mail_logs` set `notified` = ?, `notify_date` = ?, `mail_logs`.`updated_at` = ? where `mail_logs`.`id` = ?', 1, 7], [$sql, $bindings[0], $bindings[3]]);

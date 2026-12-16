@@ -298,7 +298,7 @@ abstract class IntegrationTestCase extends TestCase
 		if (!is_string($body)) {
 			throw new RuntimeException("{$script}: " . curl_error($ch));
 		}
-		return [(int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE), $body];
+		return [curl_getinfo($ch, CURLINFO_RESPONSE_CODE), $body];
 	}
 
 	protected static function quarantineFile(int $id): string {

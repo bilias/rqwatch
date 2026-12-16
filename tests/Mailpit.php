@@ -162,7 +162,7 @@ trait Mailpit
 		$ch = curl_init(rtrim(static::mailpitUrl(), '/') . $path) ?: throw new RuntimeException('curl_init() failed');
 		curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
 		$body = curl_exec($ch);
-		$status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+		$status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 		if (!is_string($body) || $status !== 200) {
 			throw new RuntimeException("Mailpit {$path} answered {$status}");
 		}

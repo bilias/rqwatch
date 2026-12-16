@@ -110,7 +110,7 @@ final class WebClient
 			throw new RuntimeException("Request to {$path} failed: " . curl_error($ch));
 		}
 		return [
-			'status' => (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE),
+			'status' => curl_getinfo($ch, CURLINFO_RESPONSE_CODE),
 			'location' => (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL),
 			'body' => (string) $body,
 			'headers' => $headers,

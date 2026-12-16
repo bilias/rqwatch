@@ -264,7 +264,7 @@ abstract class EndToEndTestCase extends TestCase
 			CURLOPT_TIMEOUT => 30,
 		]);
 		$body = curl_exec($ch);
-		$status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+		$status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 		if (!is_string($body) || $status !== 200) {
 			throw new RuntimeException("rspamd scan failed (HTTP {$status}): " . curl_error($ch));
 		}

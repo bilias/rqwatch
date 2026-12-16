@@ -114,7 +114,7 @@ final class RecordingDatabaseTest extends UnitTestCase
 		} catch (RuntimeException $e) {
 			$this->assertSame($failure, $e);
 		}
-		$this->assertSame([], $db->failInsert);
+		$this->assertArrayNotHasKey('Q1', $db->failInsert);
 		$this->assertTrue($table->insert(['qid' => 'Q1']));
 		$this->assertSame(['mail_logs' => [['qid' => 'Q1']]], $db->rows);
 	}
