@@ -78,6 +78,8 @@ final class FormatSymbolsTest extends UnitTestCase
 		$this->assertSame('[CLAM_VIRUS: Eicar-Test-Signature]', Helper::check_virus(self::symbols()[1]));
 		$this->assertSame('[CLAM_VIRUS: ]', Helper::check_virus(['name' => 'CLAM_VIRUS', 'group' => 'antivirus']));
 		$this->assertFalse(Helper::check_virus(self::symbols()[0]));
+		// only the text 'antivirus' names the group
+		$this->assertFalse(Helper::check_virus(['name' => 'CLAM_VIRUS', 'group' => true]));
 	}
 
 	public function testCheckVirusFromAll(): void {
