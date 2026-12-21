@@ -47,6 +47,10 @@ final class FormFactoryProviderTest extends TestCase
 		return $request;
 	}
 
+	/**
+	 * @psalm-return FormInterface<mixed>
+	 * @phpstan-return FormInterface
+	 */
 	private static function form(Request $request): FormInterface {
 		return FormFactoryProvider::getFactory($request)->createBuilder(FormType::class)
 			->add('name', TextType::class, ['constraints' => [new NotBlank()]])

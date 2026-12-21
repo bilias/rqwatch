@@ -53,7 +53,8 @@ final class FormCreateTest extends UnitTestCase
 {
 	/**
 	 * a form built as its controller builds it, from the request given
-	 * @return array<string, array{Closure(FormFactoryInterface, Request, UrlGeneratorInterface): FormInterface, string, string|null, array<string, mixed>, string, mixed}>
+	 * @psalm-return array<string, array{Closure(FormFactoryInterface, Request, UrlGeneratorInterface): FormInterface<array<string, mixed>>, string, string|null, array<string, mixed>, string, mixed}>
+	 * @phpstan-return array<string, array{Closure(FormFactoryInterface, Request, UrlGeneratorInterface): FormInterface, string, string|null, array<string, mixed>, string, mixed}>
 	 *   create, action, CSS class, posted fields, a field, its data after the post
 	 */
 	public static function forms(): array {
@@ -122,7 +123,8 @@ final class FormCreateTest extends UnitTestCase
 	}
 
 	/**
-	 * @param Closure(FormFactoryInterface, Request, UrlGeneratorInterface): FormInterface $create
+	 * @psalm-param Closure(FormFactoryInterface, Request, UrlGeneratorInterface): FormInterface<array<string, mixed>> $create
+	 * @phpstan-param Closure(FormFactoryInterface, Request, UrlGeneratorInterface): FormInterface $create
 	 * @param array<string, mixed> $post
 	 */
 	#[DataProvider('forms')]
