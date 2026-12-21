@@ -167,7 +167,7 @@ final class RedisCache implements CacheInterface
 				if ($keys !== false) {
 					$count += count($keys);
 				}
-			} while ($cursor != 0);
+			} while ($cursor !== null && $cursor !== 0);
 		} catch (Throwable $e) {
 			$this->dropClientOn($e);
 			$this->logger->error("RedisCache countByPrefix: " . $e->getMessage());
@@ -190,7 +190,7 @@ final class RedisCache implements CacheInterface
 						$deleted += $n;
 					}
 				}
-			} while ($cursor != 0);
+			} while ($cursor !== null && $cursor !== 0);
 		} catch (Throwable $e) {
 			$this->dropClientOn($e);
 			$this->logger->error("RedisCache deleteByPrefix: " . $e->getMessage());
@@ -229,7 +229,7 @@ final class RedisCache implements CacheInterface
 					}
 					$found[$key] = $ttl;
 				}
-			} while ($cursor != 0);
+			} while ($cursor !== null && $cursor !== 0);
 		} catch (Throwable $e) {
 			$this->dropClientOn($e);
 			$this->logger->error("RedisCache listByPrefix: " . $e->getMessage());
