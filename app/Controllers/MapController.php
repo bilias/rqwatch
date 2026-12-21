@@ -1330,7 +1330,7 @@ final class MapController extends ViewController
 		}
 
 		// user is the map entry creator, allow
-		if (($username === $map_creator) && ($map_creator != 'Deleted user')) {
+		if (($username === $map_creator) && ($map_creator !== 'Deleted user')) {
 			return true;
 		}
 

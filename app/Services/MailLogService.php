@@ -1137,7 +1137,7 @@ final class MailLogService
 			$query->orderBy('total_size', 'DESC');
 		} elseif ($mode === 'stored') {
 			$query->orderBy('total_stored', 'DESC');
-		} elseif ($field == 'date' && in_array($mode, ['day', 'month'], true)) {
+		} elseif ($field === 'date' && in_array($mode, ['day', 'month'], true)) {
 			$query->orderByDesc('date');
 		} else {
 			$query->orderBy('total', 'DESC');
@@ -1662,7 +1662,7 @@ final class MailLogService
 			if ($statusCode === Response::HTTP_FORBIDDEN) {
 				$this->logger->error("{$lf} wrong response code: {$statusCode} Forbidden, from API server '{$api_server}'. API server said: '" . mb_strimwidth($mail_file, 0, 200, '...') . "'");
 				// our API returns this
-				if ($mail_file == 'Permission denied') {
+				if ($mail_file === 'Permission denied') {
 					$this->logger->warning("{$lf} Check local and remote MAIL_API_USER, MAIL_API_PASS, MAIL_API_ACL");
 				} else {
 					// apache returns full http response
@@ -1976,7 +1976,7 @@ final class MailLogService
 				$error_msg = $response->getContent(false); // Don't throw on error status
 				$this->logger->error("{$lf} wrong response code: {$statusCode} Forbidden, from API server '{$api_server}'. API server said: '" . mb_strimwidth($error_msg, 0, 200, '...') . "'");
 				// our API returns this
-				if ($error_msg == 'Permission denied') {
+				if ($error_msg === 'Permission denied') {
 					$this->logger->warning("{$lf} Check local and remote MAIL_API_USER, MAIL_API_PASS, MAIL_API_ACL");
 				} else {
 					// apache returns full http response

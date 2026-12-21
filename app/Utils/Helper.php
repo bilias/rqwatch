@@ -108,7 +108,7 @@ final class Helper {
 		$date = date("Y-m-d");
 		$dir_raw = $dir . "/" . $date . "/";
 
-		if (!empty($qid) && $qid != "unknown") {
+		if (!empty($qid) && $qid !== "unknown") {
 			$dir_raw .= self::fileSafeQid($qid);
 		} else {
 			$dir_raw .= "unknown/" . uniqid();
@@ -418,7 +418,7 @@ final class Helper {
 	// "[antivirus: virus]" for an antivirus symbol, else false
 	/** @param array{name: string, options?: list<string>|null, ...} $symbol */
 	public static function check_virus(array $symbol): string|false {
-		if (($symbol['group'] ?? null) == 'antivirus') {
+		if (($symbol['group'] ?? null) === 'antivirus') {
 			$virus = $symbol['options'][0] ?? '';
 			return "[{$symbol['name']}: $virus]";
 		}
@@ -1103,7 +1103,7 @@ Mail details:
 	}
 
 	public static function isLocalOrReservedIp(string $ip): bool {
-		if ($ip == 'unknown') {
+		if ($ip === 'unknown') {
 			return true;
 		}
 

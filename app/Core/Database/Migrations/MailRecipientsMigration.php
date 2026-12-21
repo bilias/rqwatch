@@ -98,7 +98,7 @@ final class MailRecipientsMigration extends AbstractMigration {
 
 		$total = $total - $unknown;
 		$output->writeln("<info>{$total}</info>");
-		if ($total == 0) {
+		if ($total === 0) {
 			return;
 		}
 

@@ -97,7 +97,7 @@ final class MailLogDataMigration extends AbstractMigration {
 		$total = (clone $baseQuery)->count('ml.id');
 
 		$output->writeln("<info>{$total}</info>");
-		if ($total == 0) {
+		if ($total === 0) {
 			return;
 		}
 
