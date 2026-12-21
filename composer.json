@@ -170,6 +170,8 @@
          "@deptrac",
          "@typos",
          "@luacheck",
+         "@betterleaks",
+         "@opengrep",
          "@coverage-guard"
       ],
       "opengrep": "sh qa/opengrep.sh",
@@ -177,8 +179,6 @@
       "post-update-cmd": "@taint-stubs",
       "test": [
          "@static",
-         "@opengrep",
-         "@betterleaks",
          "@test-integration",
          "@test-e2e",
          "@infection"
