@@ -719,8 +719,9 @@ namespace Twig\Extension {
 	use Twig\Node\Expression\Test\NonStringCoercingInputTest;
 	use Twig\Node\Expression\Test\NullTest;
 	use Twig\Node\Expression\Test\OddTest;
+	use Twig\Node\Expression\Test\SameAsFalseTest;
 	use Twig\Node\Expression\Test\SameasTest;
-	use Twig\Node\Expression\Test\TrueTest;
+	use Twig\Node\Expression\Test\SameAsTrueTest;
 	use Twig\Node\Expression\Unary\NegUnary;
 	use Twig\Node\Expression\Unary\NotUnary;
 	use Twig\Node\Expression\Unary\PosUnary;
