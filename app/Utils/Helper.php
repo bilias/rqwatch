@@ -1055,7 +1055,7 @@ Mail details:
 		$seen = [];
 		$unique_relay = [];
 		foreach ($relays as $relay) {
-			if (!in_array($relay['ip'], $seen)) {
+			if (!in_array($relay['ip'], $seen, true)) {
 				$seen[] = $relay['ip'];
 				$relay['country'] = self::getCountry($relay['ip']);
 				$unique_relay[] = $relay;

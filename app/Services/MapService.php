@@ -906,7 +906,7 @@ final class MapService
 		$data = self::trimLower($data);
 
 		// applyUseScope
-		if (!$this->is_admin && !defined('CLI_MODE') && in_array('rcpt_to', $map_fields)) {
+		if (!$this->is_admin && !defined('CLI_MODE') && in_array('rcpt_to', $map_fields, true)) {
 			// what empty() meant: absent, '' and '0' are no rcpt_to
 			$rcpt_to = $data['rcpt_to'] ?? '';
 			if ($rcpt_to === '' || $rcpt_to === '0') {
@@ -976,7 +976,7 @@ final class MapService
 		$data = self::trimLower($data);
 
 		// applyUseScope
-		if (!$this->is_admin && !defined('CLI_MODE') && in_array('rcpt_to', $map_fields)) {
+		if (!$this->is_admin && !defined('CLI_MODE') && in_array('rcpt_to', $map_fields, true)) {
 			// what empty() meant: absent, '' and '0' are no rcpt_to
 			$rcpt_to = $data['rcpt_to'] ?? '';
 			if ($rcpt_to === '' || $rcpt_to === '0') {
