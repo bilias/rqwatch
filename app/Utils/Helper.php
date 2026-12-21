@@ -404,10 +404,8 @@ final class Helper {
 		$bytes = number_format((float) $bytes / 1048576.0, 1, ',', '.') . 'M';
 	} elseif ($bytes >= 1024) {
 		$bytes = number_format((float) $bytes / 1024.0, 1, ',', '.') . 'K';
-	} elseif ($bytes > 1) {
+	} elseif ($bytes >= 1) {
 		$bytes = (string) $bytes . 'B';
-	} elseif ($bytes == 1) {
-		$bytes = $bytes . 'B';
 	} else {
 		$bytes = 'Null';
 	}
