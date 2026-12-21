@@ -2,6 +2,8 @@
 
 ## Master Dev Branch
 
+## Version v2.2.3 - Released: 2026-12-21
+
 ### 2026-12-21
 - Security: update components
 
