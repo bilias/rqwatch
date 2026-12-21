@@ -117,7 +117,7 @@ final class MailLogCleanupTest extends UnitTestCase
 	#[DataProvider('batches')]
 	public function testCleanDb(int $batch, int $limit, array $passes): void {
 		$left = [1, 2, 3, 4, 5];
-		$this->db->answer = function (string $sql, array $bindings) use (&$left, $limit): array {
+		$this->db->answer = /** @return list<array<string, mixed>> */ function (string $sql, array $bindings) use (&$left, $limit): array {
 			return array_map(fn (int $id): array => ['id' => $id], array_slice($left, 0, $limit));
 		};
 		$this->db->affect = function (string $sql, array $bindings) use (&$left): int {

@@ -447,7 +447,7 @@ final class FuzzyControllerTest extends ControllerTestCase
 		$reads = 0;
 		$this->answers = array_merge([
 			// not learned before the learn, learned after it
-			['from `mail_log_fuzzy` where `mail_log_id` = ?', function () use (&$reads): array {
+			['from `mail_log_fuzzy` where `mail_log_id` = ?', /** @return list<array<string, mixed>> */ function () use (&$reads): array {
 				return ++$reads === 1 ? [] : [['id' => 3, 'flag' => 2] + $this->fuzzy];
 			}],
 			['select `fuzzy_hashes` from `mail_log_data`', [['fuzzy_hashes' => '["' . self::A . '"]']]],

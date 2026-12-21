@@ -310,7 +310,7 @@ final class LoginControllerTest extends ControllerTestCase
 	// a user deleted between the password check and the login
 	public function testUserGoneAfterAuth(): void {
 		$reads = 0;
-		$this->answers = array_merge([['from `users` where `username` = ?', function () use (&$reads): array {
+		$this->answers = array_merge([['from `users` where `username` = ?', /** @return list<array<string, mixed>> */ function () use (&$reads): array {
 			return ++$reads === 1 ? [(array) $this->user] : [];
 		}]], $this->answers);
 		[$response, $request] = $this->postLogin('alice');
