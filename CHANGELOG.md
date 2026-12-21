@@ -2,6 +2,12 @@
 
 ## Master Dev Branch
 
+### 2026-12-21
+- Security: update components
+
+### 2026-12-17
+- Security: update guzzlehttp/guzzle
+
 ### 2026-12-16
 - Security: update components
 - Security: more passwords, tokens and other secrets are kept out of PHP stack traces
