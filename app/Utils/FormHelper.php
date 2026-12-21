@@ -148,11 +148,13 @@ final class FormHelper
 		return $list;
 	}
 
-	/*
-	 Tri-state disable_notifications for the user and profile forms.
-	 NULL follows $default; the choices are strings because ChoiceType
-	 cannot carry a null choice value.
-	*/
+	/**
+	 * Tri-state disable_notifications for the user and profile forms.
+	 * NULL follows $default; the choices are strings because ChoiceType
+	 * cannot carry a null choice value.
+	 * @psalm-param FormBuilderInterface<array<string, mixed>> $builder
+	 * @phpstan-param FormBuilderInterface $builder
+	 */
 	public static function addNotificationsField(FormBuilderInterface $builder, bool $default): void {
 		$builder->add('disable_notifications', ChoiceType::class, [
 			'label' => 'Notifications',

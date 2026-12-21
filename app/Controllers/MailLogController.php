@@ -1653,7 +1653,10 @@ final class MailLogController extends ViewController
 
 	// release form of a quarantined mail for the detail and mail pages: [view or null, disabled]
 	// it posts to releaseMail(), which re-checks access and recipients
-	/** @return array{\Symfony\Component\Form\FormView|null, bool} */
+	/**
+	 * @psalm-return array{\Symfony\Component\Form\FormView<array<string, mixed>>|null, bool}
+	 * @phpstan-return array{\Symfony\Component\Form\FormView|null, bool}
+	 */
 	private function releaseFormView(MailLog $log): array {
 		$view = null;
 		/** @psalm-suppress RiskyTruthyFalsyComparison '' and '0' not valid: fail closed */

@@ -1351,7 +1351,10 @@ final class MapController extends ViewController
 		return 'Deleted user';
 	}
 
-	/** @return array{\Symfony\Component\Form\FormInterface, RedirectResponse|null} */
+	/**
+	 * @psalm-return array{\Symfony\Component\Form\FormInterface<array<string, mixed>>, RedirectResponse|null}
+	 * @phpstan-return array{\Symfony\Component\Form\FormInterface, RedirectResponse|null}
+	 */
 	private function handleMapSelectForm(string $model): array {
 		if ($model === 'MapCombined') {
 			$form_name = 'map_combined_form';
