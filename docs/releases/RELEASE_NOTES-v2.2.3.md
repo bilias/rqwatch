@@ -1,3 +1,7 @@
+# WARNING
+PHP 8.3 is no longer supported or tested (it still runs for now). Use PHP 8.4.\
+PHP 8.5 is also CI tested.
+
 # Upgrade
 Follow [How to upgrade](https://github.com/bilias/rqwatch/blob/master/docs/UPGRADE_NOTES.md#how-to-upgrade).
 Nothing to change in `.env` or the config files.
