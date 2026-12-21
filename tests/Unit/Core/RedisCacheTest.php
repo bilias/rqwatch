@@ -304,6 +304,27 @@ final class RedisCacheTest extends UnitTestCase
 		], $this->log->lines);
 	}
 
+	// the client's cursor: a failed first SCAN leaves it null and ends the scan;
+	// past PHP_INT_MAX it is text, still followed
+	public function testScanCursorNullOrText(): void {
+		$scans = [
+			'countByPrefix' => [fn (RedisCache $cache): int => $cache->countByPrefix('p:'), 0, 1],
+			'deleteByPrefix' => [fn (RedisCache $cache): int => $cache->deleteByPrefix('p:'), 0, 0],
+			'listByPrefix' => [fn (RedisCache $cache): array => $cache->listByPrefix('p:'), [], ['p:a' => 60]],
+		];
+		foreach ($scans as $method => [$scan, $none, $found]) {
+			$redis = $this->createStub(Redis::class);
+			$redis->method('scan')->willReturnCallback(self::scanReplies([[false, null]]));
+			$this->assertSame($none, $scan($this->cache($redis)), "{$method}: null cursor");
+
+			$redis = $this->createStub(Redis::class);
+			$redis->method('scan')->willReturnCallback(self::scanReplies([[[], '18446744073709551615'], [['p:a'], 0]]));
+			$redis->method('del')->willReturn(false);
+			$redis->method('ttl')->willReturn(60);
+			$this->assertSame($found, $scan($this->cache($redis)), "{$method}: text cursor");
+		}
+	}
+
 	// key names stay out of the message: the login throttle's are client IPs
 	public function testListByPrefixKeyNotText(): void {
 		$redis = $this->createStub(Redis::class);
@@ -394,7 +415,7 @@ final class RedisCacheTest extends UnitTestCase
 	 * SCAN's replies in turn, each with the cursor it leaves; a call after
 	 * the last is an error, so a loop that does not stop at cursor 0 fails
 	 * at once instead of running until the time limit
-	 * @param list<array{list<mixed>|false, int}> $batches
+	 * @param list<array{list<mixed>|false, int|string|null}> $batches
 	 */
 	private static function scanReplies(array $batches): Closure {
 		return function (mixed &$iterator) use (&$batches): array|bool {
