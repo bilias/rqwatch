@@ -1311,16 +1311,16 @@
         },
         {
             "name": "nesbot/carbon",
-            "version": "3.16.0",
+            "version": "3.16.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CarbonPHP/carbon.git",
-                "reference": "17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c"
+                "reference": "c4507bf22f272f3d632e77322a5e17a86f1de766"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c",
-                "reference": "17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c",
+                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/c4507bf22f272f3d632e77322a5e17a86f1de766",
+                "reference": "c4507bf22f272f3d632e77322a5e17a86f1de766",
                 "shasum": ""
             },
             "require": {
@@ -1409,8 +1409,8 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-17T21:43:21+00:00",
-            "published-time": "2026-12-17T21:57:37+00:00"
+            "time": "2026-12-21T21:25:25+00:00",
+            "published-time": "2026-12-21T21:38:54+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",
@@ -10737,11 +10737,11 @@
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.4.0",
+            "version": "2.4.1",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/ea68c21b4f16a6969196a8c663dcf58e7bae5504",
-                "reference": "ea68c21b4f16a6969196a8c663dcf58e7bae5504",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/bbf7021779e4d878e07921175373886dc8464944",
+                "reference": "bbf7021779e4d878e07921175373886dc8464944",
                 "shasum": ""
             },
             "require": {
@@ -10797,8 +10797,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T09:27:29+00:00",
-            "published-time": "2026-12-04T09:28:08+00:00"
+            "time": "2026-12-21T22:18:31+00:00",
+            "published-time": "2026-12-21T22:18:53+00:00"
         },
         {
             "name": "phpstan/phpstan-deprecation-rules",
@@ -11361,16 +11361,16 @@
         },
         {
             "name": "psalm/plugin-laravel",
-            "version": "v4.29.1",
+            "version": "v4.30.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-laravel.git",
-                "reference": "1a4632800e48d5afb244e1a119d5eeca0b869f94"
+                "reference": "9aefa47247f8c7cc3d58224ac3f164cb17959c9f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-laravel/zipball/1a4632800e48d5afb244e1a119d5eeca0b869f94",
-                "reference": "1a4632800e48d5afb244e1a119d5eeca0b869f94",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-laravel/zipball/9aefa47247f8c7cc3d58224ac3f164cb17959c9f",
+                "reference": "9aefa47247f8c7cc3d58224ac3f164cb17959c9f",
                 "shasum": ""
             },
             "require": {
@@ -11449,8 +11449,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-20T11:21:07+00:00",
-            "published-time": "2026-12-20T11:27:06+00:00"
+            "time": "2026-12-21T13:48:48+00:00",
+            "published-time": "2026-12-21T13:49:21+00:00"
         },
         {
             "name": "psalm/plugin-mockery",
@@ -14110,16 +14110,16 @@
         },
         {
             "name": "vimeo/psalm",
-            "version": "7.46.0",
+            "version": "7.47.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/vimeo/psalm.git",
-                "reference": "69850554cd4efebc0a06623f867636578b9e2982"
+                "reference": "653bc555899e52ff7a4a390966031f03bc60b5ae"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vimeo/psalm/zipball/69850554cd4efebc0a06623f867636578b9e2982",
-                "reference": "69850554cd4efebc0a06623f867636578b9e2982",
+                "url": "https://api.github.com/repos/vimeo/psalm/zipball/653bc555899e52ff7a4a390966031f03bc60b5ae",
+                "reference": "653bc555899e52ff7a4a390966031f03bc60b5ae",
                 "shasum": ""
             },
             "require": {
@@ -14242,8 +14242,8 @@
                 "issues": "https://github.com/vimeo/psalm/issues",
                 "source": "https://github.com/vimeo/psalm"
             },
-            "time": "2026-12-20T23:32:17+00:00",
-            "published-time": "2026-12-21T00:49:10+00:00"
+            "time": "2026-12-22T09:17:39+00:00",
+            "published-time": "2026-12-22T09:27:07+00:00"
         },
         {
             "name": "webmozart/assert",
