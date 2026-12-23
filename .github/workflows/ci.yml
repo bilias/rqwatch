@@ -178,7 +178,7 @@ jobs:
       # version: a finding on several versions shows once for each
       - name: Upload taint results to Security tab
         if: ${{ !cancelled() && hashFiles('psalm-taint.sarif') != '' && github.actor != 'dependabot[bot]' && github.event_name == 'push' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: psalm-taint.sarif
           category: psalm-taint-${{ matrix.php }}
@@ -236,7 +236,7 @@ jobs:
       # it, which anyone who can read the repository sees
       - name: Upload Opengrep results to Security tab
         if: ${{ !cancelled() && hashFiles('opengrep.sarif') != '' && github.actor != 'dependabot[bot]' && github.event_name == 'push' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: opengrep.sarif
           category: opengrep
@@ -530,14 +530,14 @@ jobs:
 
       - name: Upload ZAP results (alice) to Security tab
         if: ${{ !cancelled() && hashFiles('zap-report/rqwatch-zap-alice.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: zap-report/rqwatch-zap-alice.sarif
           category: zap-alice
 
       - name: Upload ZAP results (admin) to Security tab
         if: ${{ !cancelled() && hashFiles('zap-report/rqwatch-zap-admin.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: zap-report/rqwatch-zap-admin.sarif
           category: zap-admin
